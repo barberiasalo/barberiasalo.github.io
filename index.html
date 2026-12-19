@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Turnos Barbería Salo</title>
+<meta name="claude:search" content="Página de reserva de turnos para una barbería. El cliente completa WhatsApp, nombre, apellido, mail y servicio, y elige día y horario en una agenda integrada en la misma página. Diseño negro y dorado con letra manuscrita, un poste de barbero rojo, blanco y azul y un fondo de dibujos de barbería que rotan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Allura&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--tf:Allura,cursive;color-scheme:dark;--bg:#0b0a09;--paper:#15130f;--field:#0f0e0c;--ink:#f4eee2;--soft:#b3a88f;--line:#3a3326;--acc:#d4af5f;--gold:#c9a24e;--gold2:#e9d08f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+nav,main,footer{max-width:1180px;margin:auto;padding-inline:20px}
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:18px;flex-wrap:wrap}
+.logo{font:400 32px/1 var(--tf);letter-spacing:.5px;display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo svg{width:22px;height:34px}
+nav p{margin:0;color:var(--soft);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:40px;align-items:center;padding-block:24px 56px}
+h1{font:400 clamp(44px,6.4vw,68px)/1.05 var(--tf);margin:0 0 16px;color:var(--gold2)}
+.lead{font-size:17px;color:var(--soft);max-width:34ch;margin:0 0 26px}
+.pole{display:flex;gap:28px;align-items:flex-end}
+.pole svg{width:92px;height:auto;flex:none}
+.facts{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.facts li{border-top:1px solid var(--line);padding-top:10px}
+.facts b{display:block;color:var(--acc);font-weight:700}
+.card{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,4vw,34px);box-shadow:0 24px 60px #000a,inset 0 1px #ffffff0d}
+.steps{display:flex;gap:8px;margin-bottom:18px;font-size:14px;color:var(--soft)}
+.steps span{flex:1;border-top:4px solid var(--line);padding-top:6px}
+.steps .on{border-color:var(--gold);color:var(--gold2);font-weight:700}
+h2{font:400 36px/1.1 var(--tf);margin:0 0 18px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:block;font-weight:700;font-size:14px;margin-bottom:14px}
+input{display:block;width:100%;margin-top:6px;font:16px "DM Sans",sans-serif;padding:12px 14px;min-height:48px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
+input:focus,button:focus-visible,.svc input:focus-visible+span{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--gold)}
+.tel{display:flex;align-items:stretch;margin-top:6px}
+.tel span{display:grid;white-space:nowrap;place-items:center;padding:0 12px;border:1.5px solid var(--line);border-right:0;border-radius:10px 0 0 10px;background:#201c14;font-weight:500}
+.tel input{margin:0;border-radius:0 10px 10px 0}
+small{display:block;font-weight:400;color:var(--soft);font-size:13px;margin-top:4px}
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font-weight:700;font-size:14px;margin-bottom:8px}
+.svcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.svc{margin:0;font-weight:500}
+.svc input{position:absolute;opacity:0;width:1px;height:1px}
+.svc span{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;background:var(--field)}
+.svc i{font-style:normal;font-size:22px;line-height:1}
+.svc input:checked+span{border-color:var(--gold);background:#2a2414;box-shadow:inset 0 0 0 1.5px var(--gold)}
+.note{font-size:13px;color:var(--soft);margin:-8px 0 16px}
+button,.go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;border:0;border-radius:12px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#14110a;font:700 17px "DM Sans",sans-serif;cursor:pointer;text-decoration:none}
+button:hover,.go:hover{filter:brightness(1.08)}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);margin-top:10px;min-height:46px;font-size:15px}
+.ghost:hover{background:#201c14}
+.err{color:#ff9b7a;font-size:13px;font-weight:700;min-height:1em;display:block;margin-top:4px}
+#paso2[hidden],#paso1[hidden]{display:none}
+.fondo{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+.fondo svg{position:absolute;inset:-12%;width:124%;height:124%;opacity:0;transition:opacity 2.5s ease;animation:deriva 40s ease-in-out infinite alternate}
+.fondo svg.on{opacity:1}
+.foto{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transform:scale(1.04);transition:opacity 2.5s ease,transform 9s ease-out;filter:saturate(.75) brightness(.55)}
+.foto.on{opacity:1;transform:scale(1.12)}
+.fondo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b0a09e6 0,#0b0a0999 45%,#0b0a09d9 100%),linear-gradient(180deg,#0b0a0966 0,#0b0a09 100%)}
+@keyframes deriva{from{transform:translate(0,0) scale(1)}to{transform:translate(-4%,-3%) scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.fondo svg,.foto{animation:none;transition:none;transform:none}}
+main.agenda{grid-template-columns:minmax(0,1fr)}main.agenda>section:first-child{display:none}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.top h2{margin:0}
+.top .ghost{width:auto;margin:0;padding:0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding:0;list-style:none}.chips li{padding:6px 12px;border:1px solid var(--line);border-radius:99px;font-size:14px;background:#201c14;overflow-wrap:anywhere}
+#agenda{min-height:560px;border-radius:12px;overflow:auto;background:var(--field);border:1px solid var(--line)}
+.aviso{padding:28px;text-align:center;color:var(--soft)}.aviso .go{max-width:320px;margin:14px auto 0}
+.gracias{padding:36px 20px;text-align:center}.gracias h3{font:400 40px/1.1 var(--tf);color:var(--gold2);margin:0 0 8px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0 0 20px;padding:16px;border-radius:12px;background:#201c14}
+dt{color:var(--soft);font-size:14px}dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-block:20px 28px;border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+.stripe{height:6px;background:repeating-linear-gradient(-45deg,var(--gold) 0 14px,#0b0a09 14px 28px)}
+@keyframes up{to{transform:translateY(-56px)}}
+.spin{animation:up 2.4s linear infinite}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);gap:26px}.pole svg{width:64px}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.row,.svcs{grid-template-columns:minmax(0,1fr)}.pole{gap:16px}}
+/* Compacto */
+nav{padding-block:12px}
+main{gap:32px;padding-block:8px 32px}
+h1{font-size:clamp(36px,5vw,56px);margin-bottom:10px}
+.lead{margin-bottom:18px;font-size:16px}
+.pole svg{width:70px}
+.facts{gap:8px}.facts li{padding-top:7px;font-size:15px}
+.card{padding:clamp(16px,3vw,26px)}
+.steps{margin-bottom:10px}
+h2{font-size:32px;margin-bottom:10px}
+.row{gap:10px}
+label{margin-bottom:10px}
+input{min-height:44px;padding:9px 12px;margin-top:4px}
+.tel{margin-top:4px}
+small{font-size:12px;margin-top:3px}
+.err{margin-top:2px;min-height:0}
+fieldset{margin-bottom:14px}legend{margin-bottom:6px}
+.svcs{gap:8px}
+.svc span{min-height:46px;padding:8px 10px;gap:8px;font-size:15px;line-height:1.2}
+.svc i{font-size:19px}
+button,.go{min-height:50px}
+footer{padding-block:14px 18px}
+@media(max-width:820px){
+  main{gap:14px;padding-block:4px 20px}
+  main>section:first-child{text-align:center}
+  h1{font-size:38px;margin-bottom:6px}
+  .lead{margin:0 auto 4px;font-size:15px;max-width:none}
+  .pole{display:none}
+}
+@media(max-width:600px){
+  nav,main,footer{padding-inline:12px}
+  nav{padding-block:10px;gap:4px;justify-content:center;flex-direction:column}
+  .logo{font-size:30px}.logo svg{width:16px;height:26px}
+  nav p{font-size:13px}
+  .card{border-radius:14px;padding:14px}
+  h2{font-size:28px}
+  #paso1>h2{display:none}
+  h1{font-size:34px;line-height:1}
+  .steps{font-size:13px}
+  .row,.svcs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .svc span{font-size:14px;min-height:44px;padding:6px 8px}
+  .svc i{font-size:17px}
+  .top{gap:8px}.top h2{font-size:26px}.top .ghost{min-height:40px;font-size:14px}
+  .chips{gap:6px;margin-bottom:10px}.chips li{font-size:13px;padding:4px 10px}
+  #agenda{min-height:480px;border-radius:10px}
+  footer{justify-content:center;font-size:13px;text-align:center}
+}
+@media(max-width:360px){.svcs{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="fondo" id="fondo" aria-hidden="true"></div>
+<div class="stripe"></div>
+<nav>
+  <a class="logo" href="#"><svg viewBox="0 0 22 34" aria-hidden="true"><rect x="3" y="0" width="16" height="4" rx="2" fill="#d4af5f"/><rect x="5" y="4" width="12" height="26" fill="#fff"/><path d="M5 8l12-6v6L5 14zM5 20l12-6v6L5 26z" fill="#c8202f"/><path d="M5 14l12-6v3L5 17zM5 26l12-6v3L5 29z" fill="#1d4f91"/><rect x="3" y="30" width="16" height="4" rx="2" fill="#d4af5f"/></svg>Barbería Salo</a>
+  <p>Bv. Pedro Candiotti 273</p>
+</nav>
+
+<main>
+  <section>
+    <h1>Reservá tu turno en un minuto</h1>
+    <p class="lead">Completá tus datos y elegí día y horario.</p>
+    <div class="pole">
+      <svg viewBox="0 0 92 300" aria-hidden="true">
+        <defs>
+          <clipPath id="tubo"><rect x="18" y="40" width="56" height="220" rx="6"/></clipPath>
+          <pattern id="rayas" width="56" height="56" patternUnits="userSpaceOnUse" patternTransform="skewY(-30)">
+            <rect width="56" height="56" fill="#fff"/><rect y="0" width="56" height="14" fill="#c8202f"/><rect y="28" width="56" height="14" fill="#1d4f91"/>
+          </pattern>
+          <linearGradient id="brillo" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".35" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient>
+        </defs>
+        <rect x="26" y="0" width="40" height="14" rx="4" fill="#8f6f2c"/>
+        <path d="M10 40 Q46 6 82 40Z" fill="#d4af5f"/>
+        <g clip-path="url(#tubo)"><rect class="spin" x="18" y="40" width="56" height="300" fill="url(#rayas)"/></g>
+        <rect x="18" y="40" width="56" height="220" rx="6" fill="url(#brillo)"/>
+        <rect x="12" y="258" width="68" height="14" rx="4" fill="#d4af5f"/>
+        <rect x="30" y="272" width="32" height="20" fill="#8f6f2c"/><rect x="22" y="290" width="48" height="10" rx="3" fill="#d4af5f"/>
+      </svg>
+      <ul class="facts">
+        <li><b>Turnos de 30 minutos</b>Confirmación al instante</li>
+        <li><b>Recordatorio por WhatsApp</b>Te escribimos antes del turno</li>
+        <li><b>¿Dudas?</b>Escribinos por WhatsApp</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card" aria-live="polite">
+    <div class="steps"><span class="on" id="s1">1. Tus datos</span><span id="s2">2. Día y horario</span></div>
+
+    <form id="paso1" novalidate>
+      <h2>Tus datos</h2>
+      <div class="row">
+        <label for="nombre">Nombre<input id="nombre" name="nombre" autocomplete="given-name" required><span class="err" id="e-nombre"></span></label>
+        <label for="apellido">Apellido<input id="apellido" name="apellido" autocomplete="family-name" required><span class="err" id="e-apellido"></span></label>
+      </div>
+      <label for="whatsapp">Número de WhatsApp
+        <span class="tel"><span>+54 9</span><input id="whatsapp" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="342 5123456" required></span>
+        <small>Sin 0 ni 15. Ej: 342 5123456</small><span class="err" id="e-whatsapp"></span>
+      </label>
+      <label for="email">Mail<input id="email" name="email" type="email" autocomplete="email" placeholder="tunombre@mail.com" required><span class="err" id="e-email"></span></label>
+      <fieldset>
+        <legend>Servicio que querés</legend>
+        <div class="svcs" id="svcs"></div>
+        <span class="err" id="e-servicio"></span>
+      </fieldset>
+      <button type="submit">Elegir día y horario</button>
+    </form>
+
+    <div id="paso2" hidden>
+      <div class="top"><h2>Elegí día y horario, <span id="saludo"></span></h2><button type="button" class="ghost" id="volver">Corregir mis datos</button></div>
+      <ul class="chips" id="resumen"></ul>
+      <div id="agenda"><p class="aviso">Cargando la agenda…</p></div>
+    </div>
+  </section>
+</main>
+
+<footer><span>Barbería Salo · Bv. Pedro Candiotti 273</span></footer>
+<div class="stripe"></div>
+
+<script>
+{
+  const AGENDA = 'https://cal.com/barberiasalo/turnosbarberiasalo';
+  // Identificadores de las preguntas en cal.com (Evento > Avanzado > Preguntas de reserva)
+  const CAMPO_TEL = 'attendeePhoneNumber';
+  const CAMPO_SERVICIO = 'servicios';
+  const CAL_LINK = 'barberiasalo/turnosbarberiasalo';
+  let ultimo = {};
+  // Deben coincidir exactamente con las opciones de la pregunta "servicios" en cal.com
+  const servicios = [
+    '👨‍🦰 Corte para adulto - $18.000',
+    '🧒 Corte para niño - $18.000',
+    '🧔‍♂️ Arreglo de barba - $5.000',
+    '🧔‍♂️ Afeitado - $8.000',
+    '🤨 Perfilado de cejas - $1.000',
+    '💈 Línea simple - $3.000',
+    '💈 Diseño complejo - $3.000'
+  ];
+  const sinPrecio = v => v.replace(/\s*-\s*\$[\d.]+$/, '');
+  const partes = v => { const m = sinPrecio(v).match(/^(\S+)\s+(.*)$/); return m ? [m[1], m[2]] : ['', v]; };
+  const $ = id => document.getElementById(id);
+
+  // Fondo: dibujos de barbería que rotan
+  const ico = {
+    tijera: '<circle cx="26" cy="74" r="10"/><circle cx="48" cy="82" r="10"/><path d="M33 66 88 20 M56 76 70 8"/><circle cx="58" cy="50" r="2.5"/>',
+    peine: '<rect x="10" y="30" width="80" height="14" rx="3"/><path d="M14 44v26M20 44v26M26 44v26M32 44v26M38 44v26M44 44v26M50 44v20M56 44v20M62 44v20M68 44v20M74 44v20M80 44v20M86 44v20"/>',
+    navaja: '<path d="M8 60 Q40 40 70 42 L92 40 Q90 52 72 54 Q42 56 14 66Z"/><path d="M8 60 Q4 70 14 66"/><path d="M70 42 Q74 30 62 22 Q52 16 40 20"/>',
+    brocha: '<path d="M36 56 Q22 36 34 14 Q50 4 66 14 Q78 36 64 56Z"/><rect x="38" y="56" width="24" height="10" rx="2"/><path d="M42 66 Q40 84 36 92 H64 Q60 84 58 66"/>',
+    bigote: '<path d="M50 52 Q40 36 24 44 Q12 50 6 42 Q8 60 26 60 Q42 60 50 52 Q58 60 74 60 Q92 60 94 42 Q88 50 76 44 Q60 36 50 52Z"/>',
+    maquina: '<rect x="30" y="22" width="40" height="70" rx="14"/><path d="M30 34 H70 M34 22 V10 M42 22 V8 M50 22 V8 M58 22 V8 M66 22 V10"/><circle cx="50" cy="60" r="6"/>',
+    poste: '<rect x="38" y="16" width="24" height="68" rx="4"/><path d="M38 30 62 20 M38 46 62 36 M38 62 62 52 M38 78 62 68"/><path d="M34 16 H66 M34 84 H66"/>',
+    silla: '<path d="M30 20 H70 V50 H30Z M24 50 H76 V62 H24Z M20 42 V62 M80 42 V62 M50 62 V82 M30 88 H70"/>'
+  };
+  const escenas = [['tijera','peine',-18],['navaja','brocha',22],['maquina','bigote',-8],['poste','silla',12],['tijera','bigote',30],['brocha','peine',-26]];
+  $('fondo').innerHTML = escenas.slice(0, 1).map(([a, b, r], i) => `<svg${i ? '' : ' class="on"'} xmlns="http://www.w3.org/2000/svg"><defs><pattern id="pt${i}" width="260" height="260" patternUnits="userSpaceOnUse" patternTransform="rotate(${r})"><g fill="none" stroke="#c9a24e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".16"><g transform="translate(20 20)">${ico[a]}</g><g transform="translate(150 140) rotate(${-r * 2} 50 50)">${ico[b]}</g></g><circle cx="140" cy="40" r="1.5" fill="#c9a24e" opacity=".25"/><circle cx="40" cy="190" r="1.5" fill="#c9a24e" opacity=".25"/></pattern></defs><rect width="100%" height="100%" fill="url(#pt${i})"/></svg>`).join('');
+  // Fotos reales (Unsplash, licencia libre). Si no cargan, quedan los dibujos de fondo.
+  const fotos = ['1585747860715-2ba37e788b70','1503951914875-452162b0f3f1','1621605815971-fbc98d665033','1599351431202-1e0f0137899a','1517832606299-7ae9b720a186','1647140655214-e4a2d914971f'];
+  $('fondo').insertAdjacentHTML('beforeend', fotos.map(id => `<div class="foto" style="background-image:url('https://images.unsplash.com/photo-${id}?w=1600&q=70&auto=format&fit=crop')"></div>`).join(''));
+  const capas = $('fondo').querySelectorAll('.foto');
+  let k = 0;
+  capas[0].classList.add('on');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    setInterval(() => { capas[k].classList.remove('on'); k = (k + 1) % capas.length; capas[k].classList.add('on'); }, 7000);
+  $('svcs').innerHTML = servicios.map((v, i) => { const [ic, n] = partes(v);
+    return `<label class="svc"><input type="radio" name="servicio" id="svc${i}" value="${i}"><span><i aria-hidden="true">${ic}</i>${n}</span></label>`; }).join('');
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const err = (k, m) => { $('e-' + k).textContent = m; return !m; };
+
+  $('paso1').addEventListener('submit', e => {
+    e.preventDefault();
+    const nombre = $('nombre').value.trim(), apellido = $('apellido').value.trim();
+    let tel = $('whatsapp').value.replace(/\D/g, '').replace(/^0/, '');
+    tel = tel.replace(/^(\d{2,4})15(\d{6,8})$/, '$1$2');
+    const email = $('email').value.trim();
+    const svc = document.querySelector('input[name=servicio]:checked');
+    const ok = [
+      err('nombre', nombre ? '' : 'Escribí tu nombre'),
+      err('apellido', apellido ? '' : 'Escribí tu apellido'),
+      err('whatsapp', tel.length === 10 ? '' : 'Tienen que ser 10 números, por ejemplo 342 5123456'),
+      err('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : 'Revisá el mail'),
+      err('servicio', svc ? '' : 'Elegí un servicio')
+    ].every(Boolean);
+    if (!ok) { document.querySelector('.err:not(:empty)')?.closest('label,fieldset')?.querySelector('input')?.focus(); return; }
+
+    const datos = ultimo = { name: nombre + ' ' + apellido, email, [CAMPO_TEL]: '+549' + tel, [CAMPO_SERVICIO]: servicios[svc.value] };
+    $('saludo').textContent = nombre;
+    $('resumen').innerHTML = [nombre + ' ' + apellido, '+54 9 ' + tel, email, sinPrecio(servicios[svc.value])]
+      .map(v => `<li>${esc(v)}</li>`).join('');
+    $('paso1').hidden = true; $('paso2').hidden = false;
+    document.querySelector('main').classList.add('agenda');
+    $('s1').className = ''; $('s2').className = 'on';
+    mostrarAgenda(datos);
+    document.querySelector('.card').scrollIntoView({ block: 'start' });
+  });
+
+  // Agenda de cal.com integrada en la página (embed oficial)
+  let calListo = false;
+  function cargarCal() {
+    if (calListo) return;
+    calListo = true;
+    (function (C, A, L) { let p = function (a, ar) { a.q.push(ar); }; let d = C.document; C.Cal = C.Cal || function () { let cal = C.Cal; let ar = arguments; if (!cal.loaded) { cal.ns = {}; cal.q = cal.q || []; const sc = d.createElement('script'); sc.src = A; sc.onerror = sinAgenda; d.head.appendChild(sc); cal.loaded = true; } if (ar[0] === L) { const api = function () { p(api, arguments); }; const namespace = ar[1]; api.q = api.q || []; if (typeof namespace === 'string') { cal.ns[namespace] = cal.ns[namespace] || api; p(cal.ns[namespace], ar); p(cal, ['initNamespace', namespace]); } else p(cal, ar); return; } p(cal, ar); }; })(window, 'https://app.cal.com/embed/embed.js', 'init');
+    Cal('init', 'turnos', { origin: 'https://cal.com' });
+    Cal.ns.turnos('ui', { theme: 'dark', hideEventTypeDetails: true, layout: 'month_view',
+      cssVarsPerTheme: { dark: { 'cal-brand': '#c9a24e', 'cal-brand-text': '#14110a', 'cal-bg': '#0f0e0c', 'cal-bg-muted': '#15130f' } } });
+    Cal.ns.turnos('on', { action: 'bookingSuccessful', callback: () => {
+      $('agenda').innerHTML = '<div class="gracias"><h3>¡Turno reservado!</h3><p>Te llega la confirmación por mail y te escribimos por WhatsApp antes del turno.</p></div>';
+    } });
+  }
+  function mostrarAgenda(datos) {
+    cargarCal();
+    $('agenda').innerHTML = '';
+    Cal.ns.turnos('inline', { elementOrSelector: '#agenda', calLink: CAL_LINK, config: { layout: 'month_view', theme: 'dark', ...datos } });
+    setTimeout(() => { if (!$('agenda').querySelector('iframe')) sinAgenda(); }, 8000);
+  }
+  function sinAgenda() {
+    const url = AGENDA + '?' + new URLSearchParams(ultimo);
+    $('agenda').innerHTML = `<div class="aviso"><p>${/claude|anthropic|usercontent/.test(location.hostname) ? 'Vista previa: acá aparece el calendario de turnos cuando la página está publicada en tu web. Esta vista previa no permite cargarlo.' : 'La agenda no se pudo cargar.'}</p><a class="go" href="${esc(url)}" target="_blank" rel="noopener">Abrir la agenda</a></div>`;
+  }
+
+  $('volver').addEventListener('click', () => {
+    $('paso2').hidden = true; $('paso1').hidden = false;
+    $('s2').className = ''; $('s1').className = 'on';
+    document.querySelector('main').classList.remove('agenda');
+    $('nombre').focus();
+  });
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
