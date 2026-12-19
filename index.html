@@ -24,6 +24,7 @@ h1{font:400 clamp(44px,6.4vw,68px)/1.05 var(--tf);margin:0 0 16px;color:var(--go
 .pole svg{display:none}
 .facts{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .facts li{border-top:1px solid var(--line);padding-top:10px}
+.facts a{color:inherit;font-weight:700;text-underline-offset:3px}
 .facts b{display:block;color:var(--acc);font-weight:700}
 .card{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,4vw,34px);box-shadow:0 24px 60px #000a,inset 0 1px #ffffff0d}
 .steps{display:flex;gap:8px;margin-bottom:18px;font-size:14px;color:var(--soft)}
@@ -146,11 +147,19 @@ nav .logo{justify-self:start}
 :root[data-font] .gracias h3{font-size:calc(40px * var(--k) * 1.1)}
 :root[data-font=josefin]{--tf:"Josefin Sans",sans-serif}:root[data-font=josefin] h1,:root[data-font=josefin] h2{font-weight:300}
 @media(max-width:600px){:root[data-font] h1{font-size:calc(34px * var(--k) * 1.25)}}
+/* Mis turnos */
+#mis[hidden]{display:none}
+#mis{margin:0 0 16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--chip)}
+.mis-t{margin:0 0 6px;font-size:13px;color:var(--soft)}
+.mis-i{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 0}
+.mis-i+.mis-i{border-top:1px solid var(--line)}
+.mis-i b{display:block}.mis-i b::first-letter{text-transform:uppercase}.mis-i span{font-size:14px;color:var(--soft)}
+.mis-b{display:flex;gap:6px}.mis-b .ghost{margin:0;width:auto;min-height:40px;padding:0 12px;font-size:14px}
 </style>
 </head>
 <body>
 <div class="fondo" id="fondo" aria-hidden="true"></div>
-<div class="stripe"></div>
+
 <nav>
     <svg class="mini" viewBox="0 0 30 80" aria-hidden="true"><defs><clipPath id="tuboMini"><rect x="5" y="10" width="20" height="60" rx="3"/></clipPath><pattern id="rayasMini" width="20" height="24" patternUnits="userSpaceOnUse" patternTransform="skewY(-30)"><rect width="20" height="24" fill="#fff"/><rect width="20" height="6" fill="#c8202f"/><rect y="12" width="20" height="6" fill="#1d4f91"/></pattern><linearGradient id="brilloMini" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".3"/><stop offset=".4" stop-color="#fff" stop-opacity=".35"/><stop offset=".65" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient></defs><rect x="3" y="2" width="24" height="9" rx="4" fill="var(--metal)"/><g clip-path="url(#tuboMini)"><rect x="5" y="10" width="20" height="120" fill="url(#rayasMini)"><animateTransform attributeName="transform" type="translate" from="0 0" to="0 -24" dur="1.6s" repeatCount="indefinite"/></rect></g><rect x="5" y="10" width="20" height="60" rx="3" fill="url(#brilloMini)"/><rect x="3" y="69" width="24" height="9" rx="4" fill="var(--metal)"/></svg>
   <a class="logo" href="#" aria-label="Barbería Salo"><span class="marca"></span></a>
@@ -180,7 +189,7 @@ nav .logo{justify-self:start}
       <ul class="facts">
         <li><b>Turnos de 30 minutos</b>Confirmación al instante</li>
         <li><b>Recordatorio por WhatsApp</b>Te escribimos antes del turno</li>
-        <li><b>¿Dudas?</b>Escribinos por WhatsApp</li>
+        <li><b>¿Dudas?</b>Escribinos por <a href="https://wa.me/5493562414613" target="_blank" rel="noopener">WhatsApp</a></li>
       </ul>
     </div>
   </section>
@@ -188,6 +197,7 @@ nav .logo{justify-self:start}
   <section class="card" aria-live="polite">
     <div class="steps"><span class="on" id="s1">1. Tus datos</span><span id="s2">2. Día y horario</span></div>
 
+    <div id="mis" hidden></div>
     <form id="paso1" novalidate>
       <h2>Tus datos</h2>
       <div class="row">
@@ -208,7 +218,7 @@ nav .logo{justify-self:start}
     </form>
 
     <div id="paso2" hidden>
-      <div class="top"><h2>Elegí día y horario, <span id="saludo"></span></h2><button type="button" class="ghost" id="volver">Corregir mis datos</button></div>
+      <div class="top"><h2 id="t2">Elegí día y horario</h2><button type="button" class="ghost" id="volver">Corregir mis datos</button></div>
       <ul class="chips" id="resumen"></ul>
       <div id="agenda"><p class="aviso">Cargando la agenda…</p></div>
     </div>
@@ -216,7 +226,7 @@ nav .logo{justify-self:start}
 </main>
 
 <footer><span>Barbería Salo · Bv. Pedro Candiotti 273</span></footer>
-<div class="stripe"></div>
+
 
 <script>
 {
@@ -286,7 +296,8 @@ nav .logo{justify-self:start}
     if (!ok) { document.querySelector('.err:not(:empty)')?.closest('label,fieldset')?.querySelector('input')?.focus(); return; }
 
     const datos = ultimo = { name: nombre + ' ' + apellido, email, [CAMPO_TEL]: '+549' + tel, [CAMPO_SERVICIO]: servicios[svc.value] };
-    $('saludo').textContent = nombre;
+    $('t2').textContent = 'Elegí día y horario, ' + nombre;
+    modo = 'nuevo'; $('resumen').hidden = false; $('mis').hidden = true;
     $('resumen').innerHTML = [nombre + ' ' + apellido, '+54 9 ' + tel, email, sinPrecio(servicios[svc.value])]
       .map(v => `<li>${esc(v)}</li>`).join('');
     $('paso1').hidden = true; $('paso2').hidden = false;
@@ -303,19 +314,76 @@ nav .logo{justify-self:start}
     calListo = true;
     (function (C, A, L) { let p = function (a, ar) { a.q.push(ar); }; let d = C.document; C.Cal = C.Cal || function () { let cal = C.Cal; let ar = arguments; if (!cal.loaded) { cal.ns = {}; cal.q = cal.q || []; const sc = d.createElement('script'); sc.src = A; sc.onerror = sinAgenda; d.head.appendChild(sc); cal.loaded = true; } if (ar[0] === L) { const api = function () { p(api, arguments); }; const namespace = ar[1]; api.q = api.q || []; if (typeof namespace === 'string') { cal.ns[namespace] = cal.ns[namespace] || api; p(cal.ns[namespace], ar); p(cal, ['initNamespace', namespace]); } else p(cal, ar); return; } p(cal, ar); }; })(window, 'https://app.cal.com/embed/embed.js', 'init');
     Cal('init', 'turnos', { origin: 'https://cal.com' });
-    Cal.ns.turnos('on', { action: 'bookingSuccessful', callback: () => {
-      $('agenda').innerHTML = '<div class="gracias"><h3>¡Turno reservado!</h3><p>Te llega la confirmación por mail y te escribimos por WhatsApp antes del turno.</p><div class="fin"><button type="button" id="otro">Reservar otro turno</button><button type="button" class="ghost" id="inicio">Volver al inicio</button></div></div>';
-      $('volver').hidden = true;
+    Cal.ns.turnos('on', { action: 'bookingSuccessfulV2', callback: e => {
+      const d = e.detail.data || {};
+      if (d.uid) guardarTurno({ uid: d.uid, start: d.startTime, servicio: sinPrecio(ultimo[CAMPO_SERVICIO] || '') });
+      fin('¡Turno reservado!', 'Te llega la confirmación por mail y te escribimos por WhatsApp antes del turno.');
+    } });
+    Cal.ns.turnos('on', { action: 'rescheduleBookingSuccessfulV2', callback: e => {
+      const d = e.detail.data || {}, viejo = turnos().find(t => t.uid === actual);
+      borrarTurno(actual);
+      if (d.uid) guardarTurno({ uid: d.uid, start: d.startTime, servicio: viejo?.servicio || '' });
+      fin('¡Turno reprogramado!', 'Te llega un mail con el nuevo horario.');
+    } });
+    Cal.ns.turnos('on', { action: 'bookingCancelled', callback: () => {
+      borrarTurno(actual);
+      fin('Turno cancelado', 'Cuando quieras, reservá uno nuevo.');
     } });
   }
-  function mostrarAgenda(datos) {
+  function fin(titulo, texto) {
+    $('agenda').innerHTML = `<div class="gracias"><h3>${titulo}</h3><p>${texto}</p><div class="fin"><button type="button" id="otro">Reservar otro turno</button><button type="button" class="ghost" id="inicio">Volver al inicio</button></div></div>`;
+    $('volver').hidden = true;
+  }
+
+  // Turnos guardados en este dispositivo, para reprogramar o cancelar desde la web
+  const CLAVE = 'salo_turnos';
+  let modo = 'nuevo', actual = '';
+  function turnos() {
+    try { return (JSON.parse(localStorage.getItem(CLAVE)) || []).filter(t => t && t.uid && new Date(t.start) > new Date()); } catch { return []; }
+  }
+  function grabar(lista) { try { localStorage.setItem(CLAVE, JSON.stringify(lista)); } catch {} pintarMis(); }
+  function guardarTurno(t) { grabar([...turnos().filter(x => x.uid !== t.uid), t]); }
+  function borrarTurno(uid) { grabar(turnos().filter(x => x.uid !== uid)); }
+  const fecha = iso => {
+    const o = { timeZone: 'America/Argentina/Buenos_Aires' }, d = new Date(iso);
+    const p = t => Object.fromEntries(new Intl.DateTimeFormat('es-AR', { ...o, ...t }).formatToParts(d).map(x => [x.type, x.value]));
+    const a = p({ weekday: 'long', day: '2-digit', month: '2-digit' }), h = p({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    return `${a.weekday} ${a.day}/${a.month}, ${h.hour}:${h.minute} hs`;
+  };
+  function pintarMis() {
+    const l = turnos().sort((a, b) => new Date(a.start) - new Date(b.start));
+    $('mis').hidden = !l.length;
+    $('mis').innerHTML = l.length ? `<p class="mis-t">${l.length > 1 ? 'Tus turnos' : 'Tu turno'}</p>` + l.map(t => `<div class="mis-i"><div><b>${esc(fecha(t.start))}</b>${t.servicio ? `<span>${esc(t.servicio)}</span>` : ''}</div><div class="mis-b"><button type="button" class="ghost" data-r="${esc(t.uid)}">Reprogramar</button><button type="button" class="ghost" data-c="${esc(t.uid)}">Cancelar</button></div></div>`).join('') : '';
+  }
+  $('mis').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    gestionar(b.dataset.r || b.dataset.c, b.dataset.r ? 'reprogramar' : 'cancelar');
+  });
+  function gestionar(uid, m) {
+    actual = uid; modo = m;
+    $('t2').textContent = modo === 'reprogramar' ? 'Elegí el nuevo horario' : 'Cancelar turno';
+    $('resumen').hidden = true;
+    $('paso1').hidden = true; $('mis').hidden = true; $('paso2').hidden = false; $('volver').hidden = false; $('volver').textContent = 'Volver';
+    document.querySelector('main').classList.add('agenda');
+    $('s1').className = ''; $('s2').className = 'on';
+    mostrarAgenda(modo === 'cancelar' ? { cancel: 'true' } : {}, (modo === 'reprogramar' ? 'reschedule/' : 'booking/') + actual);
+    document.querySelector('.card').scrollIntoView({ block: 'start' });
+  }
+  pintarMis();
+  // Enlace directo desde cualquier dispositivo: ?turno=UID&accion=reprogramar|cancelar
+  {
+    const q = new URLSearchParams(location.search), uid = q.get('turno') || '', acc = q.get('accion');
+    if (/^[A-Za-z0-9_-]{6,}$/.test(uid) && (acc === 'reprogramar' || acc === 'cancelar')) gestionar(uid, acc);
+  }
+
+  function mostrarAgenda(datos, link = CAL_LINK) {
     cargarCal();
     $('agenda').innerHTML = '';
     const css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
     const tema = 'dark';
     const vars = { 'cal-brand': v('--gold'), 'cal-brand-text': v('--btnink'), 'cal-bg': v('--field'), 'cal-bg-muted': v('--paper') };
     Cal.ns.turnos('ui', { theme: tema, hideEventTypeDetails: true, layout: 'month_view', cssVarsPerTheme: { light: vars, dark: vars } });
-    Cal.ns.turnos('inline', { elementOrSelector: '#agenda', calLink: CAL_LINK, config: { layout: 'month_view', theme: tema, ...datos } });
+    Cal.ns.turnos('inline', { elementOrSelector: '#agenda', calLink: link, config: { layout: 'month_view', theme: tema, ...datos } });
     setTimeout(() => { if (!$('agenda').querySelector('iframe')) sinAgenda(); }, 8000);
   }
   function sinAgenda() {
@@ -329,6 +397,7 @@ nav .logo{justify-self:start}
     if (limpiar) document.querySelectorAll('input[name=servicio]').forEach(r => r.checked = false);
     document.querySelectorAll('.err').forEach(e => e.textContent = '');
     $('paso2').hidden = true; $('paso1').hidden = false; $('volver').hidden = false;
+    $('volver').textContent = 'Corregir mis datos'; pintarMis();
     $('s2').className = ''; $('s1').className = 'on';
     document.querySelector('main').classList.remove('agenda');
     scrollTo({ top: 0, behavior: 'smooth' });
