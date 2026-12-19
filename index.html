@@ -11,8 +11,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Barbería Salo · Reservá tu turno">
 <meta property="og:description" content="Elegí el servicio, el día y el horario en un minuto.">
-<meta property="og:url" content="https://muchosoft.github.io/barberiasalo/">
-<meta property="og:image" content="https://muchosoft.github.io/barberiasalo/og.jpg">
+<meta property="og:url" content="https://barberiasalo.github.io/">
+<meta property="og:image" content="https://barberiasalo.github.io/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="Página de reserva de turnos para una barbería. El cliente completa WhatsApp, nombre, apellido, mail y servicio, y elige día y horario en una agenda integrada en la misma página. Diseño color carbón con el logo de la barbería, títulos en letra fina, un poste de barbero rojo, blanco y azul y fotos de barbería de fondo.">
@@ -363,7 +363,7 @@ nav p a{color:inherit;text-decoration:none}
   // Galería: muestra las fotos de la carpeta "fotos" del repositorio de GitHub
   (async () => {
     try {
-      const r = await fetch('https://api.github.com/repos/muchosoft/barberiasalo/contents/fotos', { headers: { Accept: 'application/vnd.github+json' } });
+      const r = await fetch('https://api.github.com/repos/barberiasalo/barberiasalo.github.io/contents/fotos', { headers: { Accept: 'application/vnd.github+json' } });
       if (!r.ok) return;
       const fotos = (await r.json()).filter(f => f.type === 'file' && /\.(jpe?g|png|webp)$/i.test(f.name))
         .sort((a, b) => b.name.localeCompare(a.name, 'es', { numeric: true })).slice(0, 12);
