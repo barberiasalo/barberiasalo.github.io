@@ -194,6 +194,17 @@ footer{padding-bottom:84px!important}
 nav p a{color:inherit;text-decoration:none}
 @media(max-width:600px){.donde{padding:0 12px}.donde-txt{padding:18px 16px;gap:14px}.donde h2{font-size:26px}.fila p,.dias{font-size:15px}}
 @media(min-width:821px){.donde-card{max-width:none}.donde-txt{flex-direction:row;align-items:center;justify-content:space-between;gap:36px;padding:22px 28px}.donde h2{flex:none}.nota{border-top:0;padding:0 0 0 28px;border-left:1px solid var(--line);max-width:230px}}
+.trabajos{max-width:1180px;margin:0 auto 24px;padding:0 20px}
+.trabajos[hidden]{display:none}
+.trabajos h2{margin:0 0 12px}
+.galeria{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.galeria a{display:block;aspect-ratio:4/5;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--paper)}
+.galeria img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:820px){.trabajos{padding:0 12px}.galeria{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -12px;padding:0 12px 4px;scroll-padding:0 12px}.galeria a{flex:0 0 42%;scroll-snap-align:start}}
+.trabajos-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}.trabajos-top h2{margin:0}
+.trabajos-top a{color:var(--soft);font-size:15px;text-underline-offset:3px}
+.ig{display:inline-flex;align-items:center;gap:6px;color:var(--soft);text-decoration:none}.ig:hover{color:var(--ink)}
+@media(max-width:600px){footer{padding-bottom:84px}}
 </style>
 </head>
 <body>
@@ -265,6 +276,11 @@ nav p a{color:inherit;text-decoration:none}
   </section>
 </main>
 
+<section class="trabajos" id="trabajos" hidden>
+  <div class="trabajos-top"><h2>Mis trabajos</h2><a href="https://www.instagram.com/barberiasalo/" target="_blank" rel="noopener">Ver más en Instagram</a></div>
+  <div class="galeria" id="galeria"></div>
+</section>
+
 <section class="donde" id="donde">
   <div class="donde-card">
     <div class="donde-txt">
@@ -288,7 +304,7 @@ nav p a{color:inherit;text-decoration:none}
 </section>
 
 <a class="wa" href="https://wa.me/5493562414613?text=Hola%21%20Quer%C3%ADa%20consultar%20por%20un%20turno" target="_blank" rel="noopener" aria-label="Escribime por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7a10.7 10.7 0 0 1-5.5-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.8 8.8 0 0 1-2.6-1.6 9.7 9.7 0 0 1-1.8-2.2c-.2-.3 0-.5.1-.7l.5-.6.3-.5a.6.6 0 0 0 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .8 2.4.7 2.9.6a3.6 3.6 0 0 0 2.3-1.7 2.9 2.9 0 0 0 .2-1.6c0-.2-.3-.3-.6-.4z"/></svg></a>
-<footer><span>Barbería Salo · Bv. Pedro Candiotti 273, San Guillermo</span></footer>
+<footer><span>Barbería Salo · Bv. Pedro Candiotti 273, San Guillermo</span><a class="ig" href="https://www.instagram.com/barberiasalo/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@barberiasalo</a></footer>
 
 
 <script>
@@ -343,6 +359,25 @@ nav p a{color:inherit;text-decoration:none}
   const err = (k, m) => { $('e-' + k).textContent = m; return !m; };
 
 
+
+  // Galería: muestra las fotos de la carpeta "fotos" del repositorio de GitHub
+  (async () => {
+    try {
+      const r = await fetch('https://api.github.com/repos/muchosoft/barberiasalo/contents/fotos', { headers: { Accept: 'application/vnd.github+json' } });
+      if (!r.ok) return;
+      const fotos = (await r.json()).filter(f => f.type === 'file' && /\.(jpe?g|png|webp)$/i.test(f.name))
+        .sort((a, b) => b.name.localeCompare(a.name, 'es', { numeric: true })).slice(0, 12);
+      if (!fotos.length) return;
+      const g = $('galeria');
+      fotos.forEach(f => {
+        const a = document.createElement('a'), img = document.createElement('img');
+        a.href = f.download_url; a.target = '_blank'; a.rel = 'noopener';
+        img.src = f.download_url; img.alt = 'Trabajo de Barbería Salo'; img.loading = 'lazy';
+        a.appendChild(img); g.appendChild(a);
+      });
+      $('trabajos').hidden = false;
+    } catch (e) {}
+  })();
 
   // Resaltar el día de hoy (hora de Argentina)
   {
