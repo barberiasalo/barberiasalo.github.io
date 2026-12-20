@@ -546,7 +546,7 @@ body:has(#agenda.gestion) .wa{display:none}
     try { return (JSON.parse(localStorage.getItem(CLAVE)) || []).filter(t => t && t.uid && new Date(t.start) > new Date()); } catch { return []; }
   }
   function grabar(lista) { try { localStorage.setItem(CLAVE, JSON.stringify(lista)); } catch {} pintarMis(); }
-  function guardarTurno(t) { grabar([...turnos().filter(x => x.uid !== t.uid), t]); }
+  function guardarTurno(t) { grabar([...turnos().filter(x => x.uid !== t.uid && x.start !== t.start), t]); }
   function borrarTurno(uid) { grabar(turnos().filter(x => x.uid !== uid)); }
   const fecha = iso => {
     const o = { timeZone: 'America/Argentina/Buenos_Aires' }, d = new Date(iso);
@@ -589,11 +589,14 @@ body:has(#agenda.gestion) .wa{display:none}
     const vars = { 'cal-brand': v('--gold'), 'cal-brand-text': v('--btnink'), 'cal-bg': v('--field'), 'cal-bg-muted': v('--paper') };
     Cal.ns.turnos('ui', { theme: tema, hideEventTypeDetails: true, layout: 'month_view', cssVarsPerTheme: { light: vars, dark: vars } });
     Cal.ns.turnos('inline', { elementOrSelector: '#agenda', calLink: link, config: { layout: 'month_view', theme: tema, ...datos } });
-    setTimeout(() => { if (!$('agenda').querySelector('iframe')) sinAgenda(); }, 8000);
+    clearTimeout(window.esperaAgenda);
+    window.esperaAgenda = setTimeout(() => { if (!$('agenda').querySelector('iframe')) sinAgenda(); }, 15000);
   }
+  new MutationObserver(() => { const a = $('agenda'); if (a && a.querySelector('iframe')) a.querySelectorAll('.aviso').forEach(x => x.remove()); }).observe(document.getElementById('agenda'), { childList: true, subtree: true });
   function sinAgenda() {
     const url = AGENDA + '?' + new URLSearchParams(ultimo);
-    $('agenda').innerHTML = `<div class="aviso"><p>${/claude|anthropic|usercontent/.test(location.hostname) ? 'Vista previa: acá aparece el calendario de turnos cuando la página está publicada en tu web. Esta vista previa no permite cargarlo.' : 'La agenda no se pudo cargar.'}</p><a class="go" href="${esc(url)}" target="_blank" rel="noopener">Abrir la agenda</a></div>`;
+    if (!$('paso2') || $('paso2').hidden || $('agenda').querySelector('iframe, .aviso')) return;
+    $('agenda').insertAdjacentHTML('afterbegin', `<div class="aviso"><p>${/claude|anthropic|usercontent/.test(location.hostname) ? 'Vista previa: acá aparece el calendario de turnos cuando la página está publicada en tu web. Esta vista previa no permite cargarlo.' : 'La agenda no se pudo cargar.'}</p><a class="go" href="${esc(url)}" target="_blank" rel="noopener">Abrir la agenda</a></div>`);
   }
 
   // Volver al paso 1. limpiar: 'todo' borra el formulario, 'servicio' deja los datos del cliente
