@@ -222,17 +222,12 @@ nav p a{color:inherit;text-decoration:none}
 @media(prefers-reduced-motion:reduce){.santa{animation:none}}
 body:has(#agenda.gestion) .wa{display:none}
 @media(max-width:600px){#agenda.gestion{margin:0 -14px;border-radius:0;border-left:0;border-right:0}#agenda.gestion iframe{zoom:.82;width:calc(100% / .82)!important;max-width:none!important}}
-.barra{display:none}
 @media(max-width:600px){
-.barra{display:flex;align-items:center;justify-content:center;position:fixed;top:0;left:0;right:0;z-index:30;height:56px;padding:0 16px;background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 6px 16px #0009;transform:translateY(-110%);transition:transform .3s ease;cursor:pointer}
-.barra.ver{transform:none}
-.barra .mini{position:absolute;left:16px;top:calc(50% + 4px);transform:translateY(-50%);height:36px;width:auto;overflow:visible}
-.barra .marca{width:80px}
+nav{position:sticky;top:0;z-index:30;transition:background .25s,box-shadow .25s}
+nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 6px 16px #0009}
 }
 .navidad .card,.navidad .donde-card,.navidad .fiestas,.navidad #paso1 button[type=submit],.navidad .resena{position:relative;overflow:visible}
-.navidad .card::after,.navidad .donde-card::after,.navidad .fiestas::after,.navidad #paso1 button[type=submit]::after,.navidad .resena::after{content:"";position:absolute;left:10px;right:10px;top:-7px;height:13px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='16' viewBox='0 0 120 16' preserveAspectRatio='none'%3E%3Cpath fill='%23fbfbfb' d='M0 7 C8 2 16 2 24 5 C32 1 42 1 50 5 C58 3 64 2 72 5 C80 0 90 1 98 5 C106 2 114 3 120 7 L120 12 C112 14 104 12 96 14 C88 12 80 15 72 13 C64 15 56 12 48 14 C40 12 32 15 24 13 C16 15 8 12 0 12 Z'/%3E%3C/svg%3E") repeat-x left top/120px 13px;pointer-events:none;filter:drop-shadow(0 2px 2px #0005);-webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
-.navidad .card::after,.navidad .donde-card::after{left:16px;right:16px;top:-8px;height:15px;background-size:120px 15px}
-.navidad .fiestas::after{left:14px;right:14px;top:-6px;height:10px;background-size:90px 10px}
+.cap-nieve{position:absolute;left:0;top:-22px;width:100%;height:34px;pointer-events:none;z-index:2;overflow:visible;filter:drop-shadow(0 1.5px 1.5px rgba(0,0,0,.45))}
 </style>
 </head>
 <body>
@@ -399,6 +394,50 @@ body:has(#agenda.gestion) .wa{display:none}
     const h = new Date(), m = h.getMonth(), d = h.getDate();
     if (m === 11 || (m === 0 && d <= 6)) {
       $('fiestas').hidden = false; window.FIESTAS = true; document.documentElement.classList.add('navidad');
+      // Nieve acumulada sobre tarjetas y botones: montículos al azar con volumen, textura y brillo
+      const nevar = () => document.querySelectorAll('.card, .donde-card, .fiestas, #paso1 button[type=submit], .resena').forEach((el, k) => {
+        if (el.hidden || !el.offsetWidth) return;
+        el.querySelector(':scope > .cap-nieve')?.remove();
+        const w = el.offsetWidth, H = 34, base = 22, r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8, 20);
+        let seed = k * 97 + w; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+        const grande = w > 300, alto = grande ? 15 : 9, ini = r * .4, fin = w - r * .4;
+        // contorno de arriba: montículos de distinto tamaño, más altos hacia el centro
+        let d = `M${ini} ${base + 3} C${ini} ${base - 2} ${ini + 4} ${base - 5} ${ini + 10} ${base - 5}`, x = ini + 10;
+        while (x < fin - 26) {
+          const paso = 16 + rnd() * 34, centro = 1 - Math.abs((x / w) - .5) * 1.3, h = base - 5 - (2 + rnd() * alto) * Math.max(.35, centro);
+          const c1 = x + paso * (.2 + rnd() * .15), c2 = x + paso * (.65 + rnd() * .15);
+          d += ` C${c1} ${h} ${c2} ${h} ${x + paso} ${base - 5 - rnd() * 4}`; x += paso;
+        }
+        d += ` C${fin - 4} ${base - 5} ${fin} ${base - 2} ${fin} ${base + 3}`;
+        // borde de abajo: apoyado sobre el borde, con alguna gota que cuelga
+        let b = fin;
+        while (b > ini + 10) {
+          const paso = 16 + rnd() * 34, nx = Math.max(ini, b - paso);
+          if (rnd() < .3 && b - nx > 16) { const c = (b + nx) / 2, g = 4 + rnd() * 7, a = 2.2 + rnd() * 1.5; d += ` L${c + a + 2} ${base + 3} C${c + a} ${base + 4} ${c + a * .7} ${base + 3 + g} ${c} ${base + 3 + g} C${c - a * .7} ${base + 3 + g} ${c - a} ${base + 4} ${c - a - 2} ${base + 3}`; }
+          d += ` Q${(b + nx) / 2} ${base + 5} ${nx} ${base + 3}`; b = nx;
+        }
+        d += ' Z';
+        let brillos = '';
+        for (let i = 0; i < w / 18; i++) brillos += `<circle cx="${ini + 10 + rnd() * (fin - ini - 20)}" cy="${base - 4 - rnd() * alto * .8}" r="${.4 + rnd() * .7}" fill="#fff" opacity="${.6 + rnd() * .4}"/>`;
+        el.insertAdjacentHTML('afterbegin', `<svg class="cap-nieve" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" aria-hidden="true">
+          <defs>
+            <linearGradient id="gn${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f3f6fa"/><stop offset=".85" stop-color="#e2e9f1"/><stop offset="1" stop-color="#cdd7e2"/></linearGradient>
+            <filter id="fx${k}" x="-2%" y="-40%" width="104%" height="180%" color-interpolation-filters="sRGB">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="b"/>
+              <feSpecularLighting in="b" surfaceScale="4" specularConstant=".55" specularExponent="14" lighting-color="#ffffff" result="s"><feDistantLight azimuth="250" elevation="55"/></feSpecularLighting>
+              <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+              <feDiffuseLighting in="b" surfaceScale="3" diffuseConstant="1" lighting-color="#ffffff" result="l"><feDistantLight azimuth="250" elevation="62"/></feDiffuseLighting>
+              <feComposite in="SourceGraphic" in2="l" operator="arithmetic" k1=".45" k2=".6" k3="0" k4="0" result="sombreado"/>
+              <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="${k + 3}" result="n"/>
+              <feColorMatrix in="n" type="matrix" values="0 0 0 0 .80  0 0 0 0 .85  0 0 0 0 .92  0 0 0 -2.6 1.1" result="n2"/>
+              <feComposite in="n2" in2="SourceAlpha" operator="in" result="grano"/>
+              <feMerge><feMergeNode in="sombreado"/><feMergeNode in="grano"/><feMergeNode in="s2"/></feMerge>
+            </filter>
+          </defs>
+          <path d="${d}" fill="url(#gn${k})" filter="url(#fx${k})"/>${brillos}</svg>`);
+      });
+      nevar(); addEventListener('resize', () => { clearTimeout(window.tn); window.tn = setTimeout(nevar, 200); });
+      setTimeout(nevar, 1500); window.nevar = nevar;
       // Gorro de Papá Noel sobre el poste
       const mini = document.querySelector('.mini');
       if (mini) { mini.style.overflow = 'visible'; mini.insertAdjacentHTML('beforeend', '<g class="gorro"><path d="M2 4 Q10 -14 31 -12 Q24 -6 28 4 Z" fill="#c8202f"/><path d="M14 -8 Q22 -13 31 -12" stroke="#a3121f" stroke-width="1.5" fill="none"/><rect x="0" y="1" width="30" height="7" rx="3.5" fill="#fff"/><circle cx="31" cy="-12" r="4" fill="#fff"/></g>'); }
@@ -422,16 +461,10 @@ body:has(#agenda.gestion) .wa{display:none}
     }
   }
 
-  // Barra con el logo que aparece al bajar (celular). Va después del toque navideño para copiar el gorro.
+  // Logo fijo arriba al bajar (celular): mismo tamaño, solo aparece el fondo
   {
-    const nav = document.querySelector('nav'), barra = document.createElement('div');
-    barra.className = 'barra'; barra.setAttribute('aria-hidden', 'true');
-    const mini = nav.querySelector('.mini');
-    if (mini) barra.appendChild(mini.cloneNode(true));
-    barra.insertAdjacentHTML('beforeend', '<span class="marca"></span>');
-    barra.addEventListener('click', () => document.querySelector('.logo').click());
-    document.body.appendChild(barra);
-    const ver = () => barra.classList.toggle('ver', nav.getBoundingClientRect().bottom < 0);
+    const nav = document.querySelector('nav');
+    const ver = () => nav.classList.toggle('fijo', scrollY > 10);
     addEventListener('scroll', ver, { passive: true }); ver();
   }
 
