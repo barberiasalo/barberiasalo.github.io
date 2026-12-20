@@ -222,13 +222,12 @@ nav p a{color:inherit;text-decoration:none}
 @media(prefers-reduced-motion:reduce){.santa{animation:none}}
 body:has(#agenda.gestion) .wa{display:none}
 @media(max-width:600px){#agenda.gestion{margin:0 -14px;border-radius:0;border-left:0;border-right:0}#agenda.gestion iframe{zoom:.82;width:calc(100% / .82)!important;max-width:none!important}}
+.barra{display:none}
 @media(max-width:600px){
-nav{position:sticky;top:0;z-index:30;transition:padding .25s,background .25s}
-nav .marca,nav .mini{transition:width .25s,height .25s}
-nav.fijo{background:rgba(22,22,22,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding-block:12px 6px;box-shadow:0 6px 16px #0009}
-nav.fijo p{display:none}
-nav.fijo .marca{width:82px}
-nav.fijo .mini{height:calc(82px * 470 / 900)}
+.barra{display:flex;align-items:center;justify-content:center;position:fixed;top:0;left:0;right:0;z-index:30;height:56px;padding:0 16px;background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 6px 16px #0009;transform:translateY(-110%);transition:transform .3s ease;cursor:pointer}
+.barra.ver{transform:none}
+.barra .mini{position:absolute;left:16px;top:calc(50% + 4px);transform:translateY(-50%);height:36px;width:auto;overflow:visible}
+.barra .marca{width:80px}
 }
 </style>
 </head>
@@ -391,16 +390,6 @@ nav.fijo .mini{height:calc(82px * 470 / 900)}
 
 
 
-  // Logo fijo arriba al bajar (celular)
-  {
-    const nav = document.querySelector('nav');
-    addEventListener('scroll', () => {
-      const y = scrollY;
-      if (y > 90 && !nav.classList.contains('fijo')) nav.classList.add('fijo');
-      else if (y < 20 && nav.classList.contains('fijo')) nav.classList.remove('fijo');
-    }, { passive: true });
-  }
-
   // ===== Toque navideño: se muestra solo del 1/12 al 6/1 =====
   {
     const h = new Date(), m = h.getMonth(), d = h.getDate();
@@ -427,6 +416,19 @@ nav.fijo .mini{height:calc(82px * 470 / 900)}
         })();
       }
     }
+  }
+
+  // Barra con el logo que aparece al bajar (celular). Va después del toque navideño para copiar el gorro.
+  {
+    const nav = document.querySelector('nav'), barra = document.createElement('div');
+    barra.className = 'barra'; barra.setAttribute('aria-hidden', 'true');
+    const mini = nav.querySelector('.mini');
+    if (mini) barra.appendChild(mini.cloneNode(true));
+    barra.insertAdjacentHTML('beforeend', '<span class="marca"></span>');
+    barra.addEventListener('click', () => document.querySelector('.logo').click());
+    document.body.appendChild(barra);
+    const ver = () => barra.classList.toggle('ver', nav.getBoundingClientRect().bottom < 0);
+    addEventListener('scroll', ver, { passive: true }); ver();
   }
 
   // ===== Configuración rápida =====
