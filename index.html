@@ -152,6 +152,7 @@ nav .logo{justify-self:start}
 /* Recorta el pie de marca del calendario */
 #agenda:has(iframe){overflow:clip;min-height:0!important}
 #agenda iframe{margin-bottom:-64px!important;display:block}
+#agenda.gestion iframe{margin-bottom:0!important}#agenda.gestion{padding-bottom:24px}
 /* Tipografía de títulos: Josefin Sans fina */
 :root[data-font]{--k:.62}
 :root[data-font] h1{font-size:calc(clamp(44px,6.4vw,68px) * var(--k));line-height:1.15;letter-spacing:.01em}
@@ -580,6 +581,7 @@ nav p a{color:inherit;text-decoration:none}
   function mostrarAgenda(datos, link = CAL_LINK) {
     cargarCal();
     $('agenda').innerHTML = '';
+    $('agenda').classList.toggle('gestion', link.startsWith('booking/'));
     const css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
     const tema = 'dark';
     const vars = { 'cal-brand': v('--gold'), 'cal-brand-text': v('--btnink'), 'cal-bg': v('--field'), 'cal-bg-muted': v('--paper') };
