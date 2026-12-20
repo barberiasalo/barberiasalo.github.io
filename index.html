@@ -220,6 +220,8 @@ nav p a{color:inherit;text-decoration:none}
 .santa{font-size:56px;line-height:1;margin-bottom:6px;animation:saludo 2.4s ease-in-out infinite;transform-origin:50% 90%}
 @keyframes saludo{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
 @media(prefers-reduced-motion:reduce){.santa{animation:none}}
+body:has(#agenda.gestion) .wa{display:none}
+@media(max-width:600px){#agenda.gestion{margin:0 -14px;border-radius:0;border-left:0;border-right:0}#agenda.gestion iframe{zoom:.82;width:calc(100% / .82)!important;max-width:none!important}}
 </style>
 </head>
 <body>
