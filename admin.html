@@ -156,7 +156,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var trayendo = 0, falloTraer = false, vuelta = 0; // la actualización por detrás
   var hechas = {}; // marcas de WhatsApp recién guardadas
   var C = null, leido = 0; // lo mismo, de los clientes
-  var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'darPremio', 'sacarPremio', 'guardarReglas'];
+  var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'darPremio', 'sacarPremio', 'guardarReglas', 'pedidoCliente', 'probarMailCumple', 'cumpleAvisado'];
   var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, salir: false, bq: '', filtro: 0, reglas: null, dia: '', anota: null, mueve: null, sube: [], ord: null, foto: '', saca: false, permiso: false, amp: null, sem: null, semVer: false, falta: false, abierto: '', camb: false, de: '', tocados: {}, vistos: {}, foco: '', irFoco: false, cancela: '', carteles: '', car: null, edF: -1, av: null };
   var reloj, deshacer = null, ocupado = false;
 
@@ -190,7 +190,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   // Va solo lo que hace falta para mostrarla: sin mails ni cumpleaños.
   var GUARDA = 'salo_agenda';
   function copia() {
-    var x = Object.assign({}, E, { traspaso: undefined, noti: undefined, pendientes: undefined, antes: undefined, movido: undefined, anotado: undefined, noAnoto: undefined, pideMail: undefined });
+    var x = Object.assign({}, E, { traspaso: undefined, noti: undefined, pendientes: undefined, antes: undefined, movido: undefined, anotado: undefined, noAnoto: undefined, pideMail: undefined, codigo: undefined });
     x.turnos = E.turnos.map(function (t) { return { uid: t.uid, n: t.n, s: t.s, t: t.t, f: t.f, h: t.h, a: t.a, movido: t.movido }; });
     return JSON.stringify(x);
   }
@@ -815,7 +815,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
 
   function solapas() {
-    return '<h1>Mi web</h1><div class="dos tres">' + [['', 'Servicios'], ['1', 'Carteles'], ['fotos', 'Fotos']].map(function (x) {
+    return '<h1>Mi web</h1><div class="dos">' + [['', 'Servicios'], ['1', 'Carteles'], ['fotos', 'Fotos'], ['cuenta', 'Mi cuenta']].map(function (x) {
       return boton('solapa', x[1], ' data-v="' + x[0] + '" class="' + (u.carteles === x[0] ? 'on' : '') + '" aria-pressed="' + (u.carteles === x[0]) + '"');
     }).join('') + '</div>';
   }
@@ -940,6 +940,41 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return true;
   }
 
+  function vistaCuenta() {
+    if (E.cuenta === undefined) return solapas() + '<div class="ojo"><p>Falta pegar el código nuevo en Apps Script y actualizar la implementación "web".</p></div>';
+    return solapas() + (E.webCuenta ? '' : '<div class="ojo"><p>Primero subí la web nueva. Hasta entonces, tus clientes no la ven.</p></div>') +
+      '<div class="card col"><div class="r"><h2>Mi cuenta, para tus clientes</h2>' + llave('cuentaOn', E.cuenta, 'Mostrar Mi cuenta en la web') + '</div><p>' + (E.cuenta ? 'Está prendida: en tu web aparece "Mi cuenta".' : 'Está apagada: en tu web no aparece.') + '</p>' +
+      '<p class="s">El cliente entra con su mail y un código que le llega ahí. Ve sus turnos, sus visitas y cuánto le falta para el premio. No ve tus notas ni los "No vino".</p>' +
+      '<p class="s">Con tu propio mail no se puede entrar. Al apagarla, se cierran todas las cuentas abiertas.</p>' +
+      (E.cuenta && E.webCuenta ? '<a class="bot" target="_blank" rel="noopener" href="./#mi-cuenta">Ver cómo queda</a>' : '') + '</div>' + vistaCorreo();
+  }
+
+  // El mail de la barbería: un código chiquito en esa cuenta, que manda lo que pide la admin.
+  function vistaCorreo() {
+    if (E.correo && !u.correo) return '<div class="card col"><h2>Mail de la barbería</h2><p>Los mails a tus clientes salen de <b>' + esc(E.correo) + '</b>.</p>' + boton('correoVer', 'Volver a conectarlo') + '</div>';
+    if (!u.correo) return '<div class="card col"><h2>Mail de la barbería</h2><p>Falta conectar la cuenta desde donde salen los mails. Se hace una sola vez, y es más cómodo en la compu.</p>' + boton('correoVer', 'Ver los pasos', ' class="pri"') + '</div>';
+    return '<div class="card col"><h2>Mail de la barbería</h2>' +
+      '<p>1. Copiá este código. Tiene una clave adentro: no se lo pases a nadie.</p>' + boton('correoCopia', 'Copiar el código') +
+      '<p>2. Abrí una ventana de incógnito, entrá a <b>script.google.com/create</b> y poné la cuenta de la <b>barbería</b>, no la personal.</p>' +
+      '<p>3. Borrá lo que aparece, pegá el código y guardalo.</p>' +
+      '<p>4. Arriba elegí <b>autorizar</b>, tocá <b>Ejecutar</b> y aceptá los permisos. Si dice que Google no la verificó: Configuración avanzada > Ir a.</p>' +
+      '<p>5. Tocá Implementar > Nueva implementación > <b>Aplicación web</b>. En "Ejecutar como" va <b>Yo</b>, y en "Quién tiene acceso", <b>Cualquier persona</b>. Tocá Implementar.</p>' +
+      '<p>6. Copiá el link que aparece y pegalo acá.</p>' +
+      '<label>Link<input type="url" id="correoLink" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label><div class="dos">' + boton('correoNo', 'Ahora no') + boton('correoSi', 'Conectar', ' class="on"') + '</div></div>';
+  }
+
+  // Lo que un cliente quiso corregir desde Mi cuenta, o un mail que hay que confirmar.
+  function vistaPedidos() {
+    var que = { n: 'el nombre', t: 'el WhatsApp' };
+    return (C.pedidos || []).map(function (p) {
+      var v = ' data-v="' + esc(p.id) + '"', mail = p.cambia.filter(function (x) { return x.k === 'm'; })[0], otros = p.cambia.filter(function (x) { return x.k !== 'm'; });
+      return '<div class="ojo col"><b>' + (otros.length ? esc(p.n) + ' quiere corregir sus datos' : '¿Es el mail de ' + esc(p.n) + '?') + '</b>' +
+        otros.map(function (x) { return '<p>Cambiar ' + que[x.k] + (x.de ? ' de <b>' + esc(x.de) + '</b>' : '') + ' a <b>' + esc(x.a) + '</b></p>'; }).join('') +
+        (mail ? '<p>Alguien reservó a su nombre con <b>' + esc(mail.a) + '</b>' + (mail.de ? ', pero en su ficha está ' + esc(mail.de) : '') + '. Si le decís que sí, con ese mail va a poder ver sus turnos y visitas.</p>' : '') +
+        '<div class="dos">' + boton('pedidoNo', 'No', v) + boton('pedidoSi', otros.length ? 'Sí, cambiar' : 'Sí, es suyo', v) + '</div></div>';
+    }).join('');
+  }
+
   function vistaCarteles() {
     if (!E.car) return solapas() + '<div class="ojo"><p>Falta pegar el código nuevo en Apps Script y actualizar las dos implementaciones.</p></div>';
     var c = u.car, l = c.libre, avisos = E.cerrados.filter(function (x) { return x.av; });
@@ -1002,8 +1037,28 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function sucias() { return !!C && !!u.reglas && JSON.stringify(u.reglas) !== JSON.stringify(C.reglas); }
   function saludo(c) {
     var g = C.reglas, h = new Date(Date.parse(C.hoy) + (faltan(c.cum) + g.cv) * 864e5).toISOString().slice(0, 10);
-    return g.msj.split('\n').filter(function (l) { return g.cumOn || l.indexOf('{descuento}') < 0; }).join('\n')
-      .split('{nombre}').join(c.n.split(' ')[0]).split('{descuento}').join(g.cum).split('{fecha}').join(dia(h));
+    if (!g.cumOn) return conNombre(g.msj.split('\n').filter(function (l) { return !/\{(descuento|fecha)\}/.test(l); }).join('\n').replace(' y un regalito! 🎁', '!').trim(), c.n, h);
+    return conNombre(g.msj, c.n, h);
+  }
+  function conNombre(texto, n, hasta, g) {
+    return texto.split('{nombre}').join(n.split(' ')[0]).split('{descuento}').join((g || C.reglas).cum).split('{fecha}').join(dia(hasta));
+  }
+  // A los que ya les empezó el regalo y no les llega el mail solo.
+  function porAvisar() { return C.clientes.filter(function (c) { return c.regalo && !c.regalo.ya && (!c.regalo.solo || C.cumpleFallo) && faltan(c.cum); }); }
+  function vistaMailCumple(g) {
+    var hoy = C.clientes.filter(function (c) { return c.regalo && !c.regalo.ya && c.m; }).length, h = new Date(Date.parse(C.hoy) + 2 * g.cv * 864e5).toISOString().slice(0, 10);
+    return '<div class="linea col"><div class="r"><b>Mail automático</b>' + llave('mailOn', g.mailOn, 'Mail automático de cumpleaños') + '</div><p class="s">Se manda solo cuando empieza el regalo' + (g.cv ? ', ' + pl(g.cv, 'día', 'días') + ' antes del cumple' : '') + '. Uno por persona y por año.' + (g.mailOn && !C.reglas.mailOn && hoy ? ' <b>Al guardar, le llega a quien ya le empezó: ' + pl(hoy, 'cliente', 'clientes') + '.</b>' : '') + '</p>' +
+      '<label>Qué dice el mail<textarea rows="9" maxlength="1500" data-g="msjMail">' + esc(g.msjMail) + '</textarea></label>' +
+      '<details><summary>Ver cómo queda</summary><p id="verMail" style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(conNombre(g.msjMail, 'Martín', h, g)) + '</p></details>' + boton('mailPrueba', 'Mandarme uno de prueba') + '</div>';
+  }
+  function vistaPorAvisar() {
+    var l = porAvisar();
+    if (!l.length && !C.cumpleFallo) return '';
+    return '<div class="card col"><h2>Avisales de su regalo 🎁</h2>' + (C.cumpleFallo ? '<p>' + esc(C.cumpleFallo) + '</p>' : '') + (l.length ? '<p class="s">Ya les empezó el descuento de cumpleaños y no les sale el mail automático.</p>' : '') + l.map(function (c) {
+      var v = ' data-v="' + esc(c.id) + '" aria-label="';
+      return '<div class="r linea"><div><b>' + esc(c.n) + '</b><p class="s">Vale hasta el ' + dia(c.regalo.hasta) + '.' + (c.t ? '' : ' No tengo su WhatsApp.') + '</p></div>' +
+        (c.t ? '<a class="bot" target="_blank" rel="noopener" data-a="avisado"' + v + 'Avisarle a ' + esc(c.n) + '" href="https://wa.me/549' + esc(c.t) + '?text=' + encodeURIComponent(conNombre(C.reglas.msjMail, c.n, c.regalo.hasta)) + '">Avisarle</a>' : boton('avisado', 'Listo', v + 'Ya le avisé a ' + esc(c.n) + '"')) + '</div>';
+    }).join('') + '</div>';
   }
 
   function vistaReglas() {
@@ -1016,8 +1071,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       '<label>Contar desde el día (vacío: todo lo que haya)<input type="date" data-g="desde" value="' + esc(g.desde) + '"></label></div>' +
       '<div class="card col"><h2>A quién contás como fiel</h2><p class="s">Con cualquiera de las dos.</p>' + paso('fc', 'Cortes en ' + pl(g.fd, 'mes', 'meses'), 1, 1, 30) + paso('fd', 'En cuántos meses', 1, 1, 12) + paso('fm', 'Meses en los que vino', 1, 1, 24) + '</div>' +
       '<div class="card col"><h2>Qué suma como corte</h2>' + E.servicios.map(function (s) { return '<div class="r"><span>' + esc(s.n) + '</span>' + llave('suma', esCorte(s.n), s.n + ' suma como corte', ' data-v="' + esc(s.n) + '"') + '</div>'; }).join('') + '</div>' +
-      '<div class="card col"><div class="r"><h2>Regalo de cumpleaños</h2>' + llave('cumOn', g.cumOn, 'Regalo de cumpleaños') + '</div>' + (g.cumOn ? paso('cum', 'Descuento', 5, 5, 100, '%') + '<p class="s">' + preciosCorte(g.cum) + '</p>' + paso('cv', 'Vale estos días antes y después', 1, 0, 30) : '') +
-      '<label>Mensaje de WhatsApp<textarea rows="8" maxlength="1000" data-g="msj">' + esc(g.msj) + '</textarea></label><p class="s">Lo que está entre llaves se completa solo. ' + (g.cumOn ? '' : 'Con el regalo apagado, no sale el renglón del descuento.') + '</p></div></div>' +
+      '<div class="card col"><div class="r"><h2>Regalo de cumpleaños</h2>' + llave('cumOn', g.cumOn, 'Regalo de cumpleaños') + '</div>' + (g.cumOn ? paso('cum', 'Descuento', 5, 5, 100, '%') + '<p class="s">' + preciosCorte(g.cum) + '</p>' + paso('cv', 'Vale estos días antes y después', 1, 0, 30) + vistaMailCumple(g) : '') +
+      '<label>Saludo por WhatsApp, el día del cumple<textarea rows="8" maxlength="1000" data-g="msj">' + esc(g.msj) + '</textarea></label><p class="s">Lo que está entre llaves se completa solo. ' + (g.cumOn ? '' : 'Con el regalo apagado, no sale lo del descuento.') + '</p></div></div>' +
       '<div class="dos" id="guardarG"' + (sucias() ? '' : ' hidden') + ' style="position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));background:#161616;padding:8px 0">' + boton('reglasNo', 'Descartar') + boton('reglasSi', 'Guardar', ' class="pri"') + '</div>';
   }
 
@@ -1043,12 +1098,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (u.id && cliente()) return vistaFicha(cliente());
     if (u.id === 'reglas') return vistaReglas();
     var d = C.duda, listos = C.clientes.filter(function (c) { return c.premio.listo; }).length, cumples = C.clientes.filter(function (c) { return c.cum && faltan(c.cum) <= 30; }).sort(function (a, b) { return faltan(a.cum) - faltan(b.cum); });
-    return '<div class="r"><h1>Clientes</h1>' + boton('ficha', 'Reglas de premios', ' data-v="reglas"') + '</div>' +
+    return '<div class="r"><h1>Clientes</h1>' + boton('ficha', 'Reglas de premios', ' data-v="reglas"') + '</div>' + vistaPedidos() +
       (d ? '<div class="ojo col"><b>¿Es el mismo cliente?</b><p>' + esc(d.n) + ' y ' + esc(d.no) + ' reservaron con ' + d.por + '.</p><div class="dos">' + boton('distintos', 'No, son dos') + boton('unir', 'Sí, es el mismo') + '</div></div>' : '') +
-      (cumples.length ? '<div class="card col"><h2>Próximos cumpleaños</h2>' + cumples.map(function (c) {
+      vistaPorAvisar() + (cumples.length ? '<div class="card col"><h2>Próximos cumpleaños</h2>' + cumples.map(function (c) {
         var n = faltan(c.cum);
         return '<div class="r linea"><div><b>' + esc(c.n) + '</b><p class="s">' + (n === 0 ? '¡Cumple hoy! 🎂' : n === 1 ? 'Cumple mañana.' : 'El ' + Number(c.cum.slice(0, 2)) + ' de ' + MES[c.cum.slice(3) - 1] + ', faltan ' + n + ' días.') + '</p></div>' +
-          (c.t ? '<a class="bot" target="_blank" rel="noopener" href="https://wa.me/549' + esc(c.t) + '?text=' + encodeURIComponent(saludo(c)) + '" aria-label="Saludar a ' + esc(c.n) + '">Saludar</a>' : '') + '</div>';
+          (c.t ? '<a class="bot" target="_blank" rel="noopener" href="https://wa.me/549' + esc(c.t) + '?text=' + encodeURIComponent(saludo(c)) + '"' + (c.regalo && !c.regalo.ya ? ' data-a="avisado" data-v="' + esc(c.id) + '"' : '') + ' aria-label="Saludar a ' + esc(c.n) + '">Saludar</a>' : '') + '</div>';
       }).join('') + '</div>' : '') +
       '<label>Buscar por nombre, WhatsApp o mail<input type="search" id="bq" autocomplete="off" value="' + esc(u.bq) + '"></label><div class="fila" style="gap:8px">' + ['Todos', 'Les toca premio' + (listos ? ' (' + listos + ')' : ''), 'Fieles'].map(function (t, i) { return boton('filtro', t, ' data-v="' + i + '" class="' + (u.filtro === i ? 'on' : '') + '" aria-pressed="' + (u.filtro === i) + '"'); }).join('') + '</div><div class="col" style="gap:10px" id="lista">' + listaClientes() + '</div>' +
       '<p class="s">Las visitas se cuentan desde que usás esta agenda. Todo se guarda en <a href="' + esc(C.planilla) + '" target="_blank" rel="noopener">una planilla privada tuya</a>.</p>';
@@ -1102,7 +1157,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!u.car && E.car) u.car = JSON.parse(JSON.stringify(E.car));
     var corrida = $('tira') ? $('tira').scrollLeft : 0, corridaA = $('tiraA') ? $('tiraA').scrollLeft : 0;
     $('m').innerHTML = vistaClave() + (E.modo === 'prueba' ? '<p class="prueba"><b>Modo prueba.</b> Tocá tranquilo: tu agenda y tu web no cambian.' + (/^https:\/\//.test(E.link) ? ' <a href="' + esc(E.link) + '" target="_blank" rel="noopener">Ver la agenda de prueba</a> (no confirmes turnos ahí).' : '') + '</p>' : '') +
-      '<div class="col">' + (u.ver === 'agenda' ? vistaAgenda() : u.ver === 'libre' ? vistaLibre() + vistaPrueba() : u.ver === 'clientes' ? vistaClientes() : u.carteles === 'fotos' ? vistaFotos() : u.carteles ? vistaCarteles() : vistaServicios()) + '</div><p style="margin-top:28px;text-align:center">' + boton('salir', 'Cerrar sesión en todos lados', ' class="s" style="border:0"') + '</p>';
+      '<div class="col">' + (u.ver === 'agenda' ? vistaAgenda() : u.ver === 'libre' ? vistaLibre() + vistaPrueba() : u.ver === 'clientes' ? vistaClientes() : u.carteles === 'cuenta' ? vistaCuenta() : u.carteles === 'fotos' ? vistaFotos() : u.carteles ? vistaCarteles() : vistaServicios()) + '</div><p style="margin-top:28px;text-align:center">' + boton('salir', 'Cerrar sesión en todos lados', ' class="s" style="border:0"') + '</p>';
     acomodar('tira', corrida, u.dia);
     if (u.anota || u.mueve) acomodar('tiraA', corridaA, (u.anota || u.mueve).f);
     $('nav').hidden = false;
@@ -1134,6 +1189,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       pedir('guardarAviso', [c.d, c.h, null], function () { u.av = u.verAv = null; avisar('Aviso sacado. El día sigue anulado.'); });
     },
     solapa: function (v) { u.carteles = v; u.foto = ''; if (v === 'fotos' && !G) return traerFotos(); },
+    cuentaOn: function () {
+      var on = !E.cuenta;
+      pedir('cuentaWeb', [on], function () { avisar(on ? 'Listo. En tu web puede tardar un minuto en aparecer.' : 'Listo, quedó apagada.'); });
+    },
+    pedidoSi: function (v) { pedir('pedidoCliente', [v, true], function () { avisar('Listo, quedó cambiado.'); }); },
+    pedidoNo: function (v) { pedir('pedidoCliente', [v, false], function () { avisar('Listo, queda como estaba.'); }); },
     traerFotos: function () { return traerFotos(); },
     irPermiso: function () { u.ver = 'web'; u.carteles = 'fotos'; u.permiso = true; limpiar(); scrollTo(0, 0); if (!G) return traerFotos(); },
     permisoNo: function () { u.permiso = false; },
@@ -1252,6 +1313,16 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     paso: function (v) { var p = v.split(','); u.reglas[p[0]] = Math.min(Number(p[3]), Math.max(Number(p[2]), u.reglas[p[0]] + Number(p[1]))); },
     suma: function (n) { u.reglas.suma[sinTildes(n)] = !esCorte(n); },
     cumOn: function () { u.reglas.cumOn = !u.reglas.cumOn; },
+    correoVer: function () { pedir('correoCodigo', [], function (r) { u.correo = r.codigo; avisar(''); }); },
+    correoCopia: function () { navigator.clipboard.writeText(u.correo).then(function () { avisar('Código copiado.'); }, function () { avisar('No pude copiarlo. Probá con otro navegador.'); }); return true; },
+    correoNo: function () { u.correo = ''; },
+    correoSi: function () { pedir('correoLink', [$('correoLink').value], function () { u.correo = ''; avisar('Listo, los mails salen de ' + E.correo + '.'); }); },
+    mailOn: function () { u.reglas.mailOn = !u.reglas.mailOn; },
+    mailPrueba: function () { pedir('probarMailCumple', [u.reglas], function () { avisar('Listo, fijate en tu mail. Si no está, mirá en correo no deseado.'); }); },
+    avisado: function (id) { // sigue aunque se abra WhatsApp
+      mandar('cumpleAvisado', [id], true).then(function (r) { ponerClientes(r); if (u.ver === 'clientes' && !u.id && !ocupado) dibujar(); }, function (e) { avisar(e.message); });
+      return true;
+    },
     reglasNo: function () { u.reglas = null; },
     reglasSi: function () { pedir('guardarReglas', [u.reglas], function () { u.reglas = null; avisar('Reglas guardadas.'); }); },
     volver: function () { if (fichaSucia()) u.salir = true; else { if (sucias()) avisar('Las reglas quedaron sin guardar. Volvé a entrar para guardarlas.'); cerrarFicha(); } scrollTo(0, 0); },
@@ -1378,7 +1449,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       return;
     }
     if (e.target.id === 'bq') { u.bq = e.target.value; $('lista').innerHTML = listaClientes(); return; }
-    if (e.target.dataset.g) { u.reglas[e.target.dataset.g] = e.target.value; $('guardarG').hidden = !sucias(); return; }
+    if (e.target.dataset.g) { u.reglas[e.target.dataset.g] = e.target.value; $('guardarG').hidden = !sucias(); if ($('verMail')) $('verMail').textContent = conNombre(u.reglas.msjMail, 'Martín', new Date(Date.parse(C.hoy) + 2 * u.reglas.cv * 864e5).toISOString().slice(0, 10), u.reglas); return; }
     if (e.target.dataset.f) { u.ficha[e.target.dataset.f] = e.target.value; $('guardarF').hidden = !fichaSucia(); return; }
     var k = e.target.dataset.s;
     if (!k) return;
