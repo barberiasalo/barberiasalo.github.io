@@ -401,8 +401,9 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   const CAMPO_SERVICIO = 'servicios';
   const CAL_LINK = 'barberiasalo/turnosbarberiasalo';
   let ultimo = {};
-  // Deben coincidir exactamente con las opciones de la pregunta "servicios" en cal.com
-  const servicios = [
+  // servicios-en-vivo: la lista se lee de la agenda, así siempre coincide con lo que se cambia en la admin.
+  // Estos son los de respaldo, por si la agenda no contesta.
+  let servicios = [
     '👨‍🦰 Corte para adulto - $18.000',
     '🧒 Corte para niño - $18.000',
     '🧔‍♂️ Arreglo de barba - $5.000',
@@ -412,7 +413,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     '💈 Diseño complejo - $3.000'
   ];
   const sinPrecio = v => v.replace(/\s*-\s*\$[\d.]+$/, '');
-  const partes = v => { const m = sinPrecio(v).match(/^(\S+)\s+(.*)$/); return m ? [m[1], m[2]] : ['', v]; };
+  const partes = v => { const t = sinPrecio(v), m = t.match(/^(\S+)\s+(.*)$/); return m && /\p{Extended_Pictographic}/u.test(m[1]) ? [m[1], m[2]] : ['', t]; };
   const $ = id => document.getElementById(id);
 
 
@@ -438,11 +439,31 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   capas[0].classList.add('on');
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
     setInterval(() => { capas[k].classList.remove('on'); k = (k + 1) % capas.length; capas[k].classList.add('on'); }, 7000);
-  $('svcs').innerHTML = servicios.map((v, i) => { const [ic, n] = partes(v);
-    return `<label class="svc"><input type="radio" name="servicio" id="svc${i}" value="${i}"><span><i aria-hidden="true">${ic}</i>${n}</span></label>`; }).join('');
-
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const err = (k, m) => { $('e-' + k).textContent = m; return !m; };
+
+  function pintarServicios() {
+    const antes = document.querySelector('input[name=servicio]:checked')?.dataset.n;
+    $('svcs').innerHTML = servicios.map((v, i) => { const [ic, n] = partes(v);
+      return `<label class="svc"><input type="radio" name="servicio" id="svc${i}" value="${i}" data-n="${esc(n)}"${n === antes ? ' checked' : ''}><span>${ic ? `<i aria-hidden="true">${esc(ic)}</i>` : ''}${esc(n)}</span></label>`; }).join('');
+  }
+  pintarServicios();
+
+  // Lee los servicios de la agenda. Si tarda o falla, quedan los que ya estaban.
+  let leidos = 0;
+  async function leerServicios() {
+    if (Date.now() - leidos < 60000) return;
+    const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 4000);
+    try {
+      const [username, eventSlug] = CAL_LINK.split('/');
+      const r = await fetch('https://api.cal.com/v2/event-types?' + new URLSearchParams({ username, eventSlug }), { headers: { 'cal-api-version': '2026-06-12' }, signal: corte.signal });
+      const lista = (await r.json()).data[0].bookingFields.find(c => c.slug === CAMPO_SERVICIO).options;
+      if (!lista.length) return;
+      leidos = Date.now();
+      if (JSON.stringify(lista) !== JSON.stringify(servicios)) { servicios = lista; pintarServicios(); }
+    } catch {} finally { clearTimeout(reloj); }
+  }
+  leerServicios();
 
 
 
@@ -740,8 +761,12 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   });
   cargarCliente();
 
-  $('paso1').addEventListener('submit', e => {
+  $('paso1').addEventListener('submit', async e => {
     e.preventDefault();
+    const enviar = e.target.querySelector('[type=submit]');
+    if (enviar.disabled) return;
+    enviar.disabled = true;
+    try { await leerServicios(); } finally { enviar.disabled = false; }
     const nombre = $('nombre').value.trim(), apellido = $('apellido').value.trim();
     let tel = $('whatsapp').value.replace(/\D/g, '').replace(/^0/, '');
     tel = tel.replace(/^(\d{2,4})15(\d{6,8})$/, '$1$2');
@@ -887,6 +912,17 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   $('agenda').addEventListener('click', e => {
     if (e.target.id === 'otro') irAlInicio('servicio');
     if (e.target.id === 'inicio') irAlInicio('todo');
+  });
+  // Ingreso a la admin: 5 toques seguidos en el logo. La protege la cuenta de Google.
+  const ADMIN = 'https://script.google.com/macros/s/AKfycbzkzGXJ3NB7gzWXhAbO-K140puw9hX-sgMyA4HLps_dsCT7VIC7XpV1k3d8rNq1uD73Lw/exec';
+  let toques = 0, ultimoToque = 0;
+  document.querySelectorAll('.logo, .logo-col').forEach(l => {
+    l.style.touchAction = 'manipulation';
+    l.addEventListener('click', () => {
+      toques = Date.now() - ultimoToque < 700 ? toques + 1 : 1;
+      ultimoToque = Date.now();
+      if (toques === 5 && ADMIN.startsWith('https://script.google.com/')) { toques = 0; location.href = ADMIN; }
+    });
   });
   document.querySelector('.logo').addEventListener('click', e => { e.preventDefault(); if (!$('paso2').hidden) irAlInicio(); else scrollTo({ top: 0, behavior: 'smooth' }); });
 }
