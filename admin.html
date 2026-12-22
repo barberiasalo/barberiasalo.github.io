@@ -34,9 +34,10 @@ a.bot{display:flex;align-items:center;justify-content:center;font-weight:500;col
 .turno{display:grid;grid-template-columns:52px 1fr 12px;gap:10px;align-items:center;text-align:left;width:100%;border:0;border-radius:0;padding:10px 0}.turno b{display:block}
 .tur{border-top:1px solid #363636}
 .wa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-bottom:12px}
-.wa a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:5px 8px;border:1.5px solid #f3a14a;border-radius:10px;font-size:14px;font-weight:700;line-height:1.2;text-decoration:none}
+.wa a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:5px 3px;border:1.5px solid #f3a14a;border-radius:10px;font-size:14px;font-weight:700;line-height:1.2;text-decoration:none}
 .wa a::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:#f3a14a}
 .wa a.ok{border-color:#363636;color:#7fd094;font-weight:500}.wa a.ok::before{content:'✔';width:auto;height:auto;background:none}
+.hr{white-space:nowrap}
 .wa p{grid-column:1/-1}
 .s.falta{color:#f3a14a}.s.listo{color:#7fd094}
 .dato b{display:block;overflow-wrap:anywhere}.dato .gr{font-size:26px;line-height:1.2}
@@ -255,14 +256,45 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       (u.conf ? conf() : u.desde && u.hasta ? (u.hasta < u.desde ? '<p class="s">La segunda fecha tiene que ser después de la primera.</p>' : boton('cerrarVarios', 'Anular ' + rango(u.desde, u.hasta).toLowerCase(), ' class="pri"')) : '');
   }
 
-  // Los dos botones de WhatsApp son los mismos de Google Calendar: al tocarlos quedan hechos en los dos lados.
+  // Los mismos mensajes que arma tu script de recordatorios. Si cambiás uno allá, hay que cambiarlo también acá.
+  var CANCELAR = '\n\nSi necesitás *reprogramar* o *cancelar* tu turno:\n' +
+    '• Desde el celular donde reservaste: entrá a https://barberiasalo.github.io y tocá *Reprogramar* o *Cancelar* en "Tu turno".\n' +
+    '• Desde cualquier otro lado: usá los botones del mail de confirmación que te llegó.\n' +
+    'Así el horario queda libre para otro cliente. ¡Gracias!';
+  var MENSAJE = {
+    c: '¡Hola {nombre}! 💈 Tu turno en *Barbería Salo* quedó confirmado para el *{fecha}* a las *{hora} hs.*\n\n¡Te espero!' + CANCELAR,
+    cambio: '¡Hola {nombre}! Tu turno en *Barbería Salo* se cambió para el *{fecha}* a las *{hora} hs.*\n\n¡Te espero!' + CANCELAR,
+    r: '¡Hola {nombre}! Te recuerdo que hoy a las *{hora} hs.* tenés turno en *Barbería Salo*.\n\n_Si llegás a tener algún inconveniente para asistir, avisame por acá._\n\n¡Nos vemos en un rato! 💈'
+  };
+  var ANTES = 30; // minutos antes del turno en que sale el recordatorio
+  function horaAviso(t) { var n = min(t.h) - ANTES; return dos(Math.floor(n / 60)) + ':' + dos(n % 60); }
+
+  // Abre el chat con el mensaje escrito. En Android va directo a WhatsApp Business; en el resto, por wa.me.
+  function linkWa(t, k, cambio) {
+    var nombre = t.n.replace(/\b(turno|corte|barba|reserva|cita|de|con|para)\b/gi, ' ').replace(/[\d\-–|:,()\/+.]+/g, ' ').trim().split(/\s+/)[0];
+    var texto = encodeURIComponent(MENSAJE[k === 'c' && cambio ? 'cambio' : k].split('{nombre}').join(nombre).split('{fecha}').join(sem(t.f) + ' ' + dia(t.f)).split('{hora}').join(t.h).replace(/¡Hola\s+!/, '¡Hola!'));
+    var web = 'https://wa.me/549' + t.t + '?text=' + texto;
+    return /Android/i.test(navigator.userAgent)
+      ? 'intent://send?phone=549' + t.t + '&text=' + texto + '#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'
+      : web;
+  }
+  // Le avisa a tu script que lo tocaste, para que ponga la ✔ en Calendar. Sigue aunque te vayas a WhatsApp.
+  function registrar(x) {
+    var p = x.split(' '), m = E.wa && E.wa[p[0]];
+    u.tocados[x].n++;
+    if (m) fetch(m[p[1]].l, { mode: 'no-cors', credentials: 'omit', cache: 'no-store', keepalive: true }).catch(function () {});
+  }
+
+  // Los dos botones de WhatsApp de cada turno. La marca de hecho es la misma de Google Calendar.
   function botonesWa(t) {
     if (!E.wa) return '';
     var m = E.wa[t.uid];
     if (!m) return '<div class="wa"><p class="s">' + (Date.parse(t.f) - Date.parse(E.hoy) >= 30 * 864e5 ? 'Los botones de WhatsApp aparecen 30 días antes.' : 'Los botones de WhatsApp todavía no están en tu Google Calendar.') + '</p></div>';
     function uno(k, falta, listo) {
       var si = hecho(t.uid, k);
-      return '<a target="_blank" rel="noopener noreferrer" href="' + esc(m[k].l) + '" data-wa="' + esc(t.uid) + '" data-k="' + k + '" class="' + (si ? 'ok' : '') + '" aria-label="' + (si ? listo + ', hecho' : 'Falta: ' + falta) + ', ' + esc(t.n) + '">' + (si ? listo : falta) + '</a>';
+      // Sin un celular completo no se puede armar acá: va por la página de siempre, que también lo marca.
+      var link = t.t ? linkWa(t, k, m.c.cambio) : m[k].l;
+      return '<a' + (link.indexOf('intent:') ? ' target="_blank"' : '') + ' rel="noopener noreferrer" href="' + esc(link) + '" data-wa="' + esc(t.uid) + '" data-k="' + k + '" class="' + (si ? 'ok' : '') + '" aria-label="' + (si ? listo + ', hecho' : 'Falta: ' + falta) + ', ' + esc(t.n) + '"><span>' + (si ? listo : falta) + (k === 'r' ? ' <span class="hr">' + horaAviso(t) + '</span>' : '') + '</span></a>';
     }
     return '<div class="wa">' + uno('r', 'Programar recordatorio', 'Recordatorio') + (m.c.cambio ? uno('c', 'Avisar el cambio', 'Cambio avisado') : uno('c', 'Enviar confirmación', 'Confirmación')) + '</div>';
   }
@@ -292,7 +324,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         Object.keys(u.tocados).forEach(function (x) {
           var p = x.split(' '), m = E.wa && E.wa[p[0]];
           if (m && m[p[1]].ok) delete u.tocados[x];
-          else if (Date.now() - u.tocados[x] > 120000) { delete u.tocados[x]; perdidos++; }
+          else if (Date.now() - u.tocados[x].al > 120000 && u.tocados[x].n > 1) { delete u.tocados[x]; perdidos++; }
+          else if (Date.now() - u.tocados[x].al > 10000) registrar(x); // por si el primer aviso se cortó
         });
         if (perdidos) avisar('En tu Google Calendar no quedó marcado ' + (perdidos > 1 ? 'lo que tocaste' : 'ese WhatsApp') + '. Tocalo de nuevo.');
         if (!ocupado && u.ver === 'agenda' && !$('clave')) dibujar();
@@ -308,7 +341,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       de[t.f].push(t);
     });
     var ver = u.mas ? dias : dias.slice(0, 4), resto = dias.slice(ver.length).reduce(function (n, f) { return n + de[f].length; }, 0);
-    return '<h1>Agenda</h1>' + (de[E.hoy] ? '' : '<p class="s">' + (dias.length ? 'Hoy no te quedan turnos.' : 'No tenés turnos reservados.') + '</p>') + (E.wa === null ? '<p class="s">No pude leer tu Google Calendar, así que no sé qué WhatsApp faltan. En Apps Script, ejecutá "autorizar".</p>' : '') + '<div class="g">' +
+    return '<h1>Agenda</h1>' + (de[E.hoy] ? '' : '<p class="s">' + (dias.length ? 'Hoy no te quedan turnos.' : 'No tenés turnos reservados.') + '</p>') + (E.wa && E.turnos.some(function (t) { return E.wa[t.uid] && !hecho(t.uid, 'r'); }) ? '<p class="s">Para programar un recordatorio: en WhatsApp, mantené apretado Enviar y elegí el día del turno y la hora que dice el botón.</p>' : '') + (E.wa === null ? '<p class="s">No pude leer tu Google Calendar, así que no sé qué WhatsApp faltan. En Apps Script, ejecutá "autorizar".</p>' : '') + '<div class="g">' +
       ver.map(function (f) {
         return '<div class="card"><div class="r" style="padding-bottom:10px"><div><b style="font-size:18px">' + (f === E.hoy ? 'Hoy, ' + sem(f) : mayus(sem(f))) + ' ' + dia(f) + '</b>' + resumenWa(de[f]) + '</div><span class="s" style="flex:none">' + pl(de[f].length, 'turno', 'turnos') + '</span></div>' +
           de[f].map(function (t) { return '<div class="tur"><button type="button" class="turno" data-a="turno" data-v="' + esc(t.uid) + '"><b>' + t.h + '</b><span><b>' + esc(t.n) + '</b><span class="s">' + esc(t.s) + '</span></span>' + flecha('m3 6 6 6-6 6') + '</button>' + botonesWa(t) + '</div>'; }).join('') + '</div>';
@@ -594,9 +627,11 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 
   document.addEventListener('click', function (e) {
     var w = e.target.closest('[data-wa]');
-    if (w) { // se abre tu página de WhatsApp en otra pestaña, y acá ya queda hecho
+    if (w) { // el link abre WhatsApp, y acá ya queda hecho
       if (!hecho(w.dataset.wa, w.dataset.k)) {
-        u.tocados[w.dataset.wa + ' ' + w.dataset.k] = Date.now();
+        var x = w.dataset.wa + ' ' + w.dataset.k;
+        u.tocados[x] = { al: Date.now(), n: 0 };
+        registrar(x);
         clearTimeout(espera);
         espera = setTimeout(refrescar, 15000);
         setTimeout(function () { if (E && !ocupado && u.ver === 'agenda') dibujar(); }); // recién después de que se abra el link
