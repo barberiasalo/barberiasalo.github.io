@@ -675,14 +675,20 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function vistaEspera() {
     var l = E.espera || [];
     if (!l.length) return '';
-    var hay = l.filter(function (x) { return libres(x.f).length; }).length;
-    var abre = '<button type="button" class="camb"' + (hay ? '' : ' style="border-color:#4a4a4a"') + ' data-a="esp" aria-expanded="' + !!u.esp + '"><span>' + (hay ? '🙌 Se liberó lugar: ' + pl(hay, 'cliente lo espera', 'clientes lo esperan') : '⏳ Lista de espera: ' + l.length) + '</span>' + flecha(u.esp ? 'm1 14 5-5 5 5' : 'm1 10 5 5 5-5') + '</button>';
+    // Los horarios libres de ese día que no le estoy guardando a nadie.
+    function quedan(f) { return libres(f).filter(function (h) { return !l.some(function (x) { return x.f === f && x.o && x.o.h === h; }); }); }
+    function aMano(x) { return !x.o && !(E.esperaSola && x.m && !(x.ya || []).length) && quedan(x.f).length > 0; }
+    var hay = l.filter(aMano).length, dados = l.filter(function (x) { return x.o; }).length;
+    var abre = '<button type="button" class="camb"' + (hay ? '' : ' style="border-color:#4a4a4a"') + ' data-a="esp" aria-expanded="' + !!u.esp + '"><span>' + (hay ? '🙌 Se liberó lugar: ' + pl(hay, 'cliente lo espera', 'clientes lo esperan') : '⏳ Lista de espera: ' + l.length + (dados ? ', ' + pl(dados, 'lugar ofrecido', 'lugares ofrecidos') : '')) + '</span>' + flecha(u.esp ? 'm1 14 5-5 5 5' : 'm1 10 5 5 5-5') + '</button>';
     if (!u.esp) return abre;
+    var cuenta = {};
     return abre + '<div class="card col">' + l.map(function (x) {
-      var hs = libres(x.f), v = ' data-v="' + esc(x.id) + '" aria-label="';
+      var n = cuenta[x.f] = (cuenta[x.f] || 0) + 1, primero = n === 1 ? '<b>' + tituloDia(x.f) + ': ' + l.filter(function (y) { return y.f === x.f; }).length + ' en espera</b>' : '';
+      var hs = quedan(x.f), v = ' data-v="' + esc(x.id) + '" aria-label="', va = aMano(x);
       var m = '¡Hola ' + x.n.split(' ')[0] + '! Se liberó lugar en *Barbería Salo* para el *' + sem(x.f) + ' ' + dia(x.f) + '*: ' + franjas(hs) + '.\n\nSi te sirve, reservalo en barberiasalo.github.io antes de que lo tome otro cliente.';
-      return '<div class="col linea" style="gap:8px"><div><b>' + esc(x.n) + '</b><p class="s">' + mayus(sem(x.f)) + ' ' + dia(x.f) + (x.s ? ', ' + esc(x.s) : '') + '.' + (hs.length ? ' Libre: ' + franjas(hs) + '.' : ' Sigue completo.') + (x.av ? ' Ya se lo ofreciste.' : '') + '</p></div><div class="' + (hs.length ? 'dos' : '') + '">' +
-        boton('esperaSaca', 'Sacar', v + 'Sacar de la espera a ' + esc(x.n) + '"') + (hs.length ? '<a class="bot" rel="noopener noreferrer"' + (/Android/i.test(navigator.userAgent) ? '' : ' target="_blank"') + ' data-a="esperaVa"' + v + 'Ofrecerle el lugar a ' + esc(x.n) + '" href="' + esc(chat(x.t, encodeURIComponent(m))) + '">Ofrecerle</a>' : '') + '</div></div>';
+      var como = x.o ? (x.o.x ? '<b>Le ofrecí las ' + x.o.h + '. Tiene hasta las ' + new Date(x.o.x - 108e5).toISOString().slice(11, 16) + '.</b>' : '<b>Le guardo las ' + x.o.h + '. El mail le sale a las 9.</b>') : (hs.length ? 'Libre: ' + franjas(hs) + '.' : 'Sigue completo.') + ((x.ya || []).length ? ' Dejó pasar: ' + x.ya.join(', ') + '.' : '') + (x.mal ? ' No le llegó el mail.' : E.esperaSola && !x.m ? ' No tengo su mail: avisale vos.' : '') + (x.av ? ' Ya se lo ofreciste.' : '');
+      return primero + '<div class="col linea" style="gap:8px"><div><b>' + n + '.º ' + esc(x.n) + '</b><p class="s">' + (x.s ? esc(x.s) + '. ' : '') + como + '</p></div><div class="' + (va ? 'dos' : '') + '">' +
+        boton('esperaSaca', 'Sacar', v + 'Sacar de la espera a ' + esc(x.n) + '"') + (va ? '<a class="bot" rel="noopener noreferrer"' + (/Android/i.test(navigator.userAgent) ? '' : ' target="_blank"') + ' data-a="esperaVa"' + v + 'Ofrecerle el lugar a ' + esc(x.n) + '" href="' + esc(chat(x.t, encodeURIComponent(m))) + '">Ofrecerle</a>' : '') + '</div></div>';
     }).join('') + '</div>';
   }
 
@@ -1099,6 +1105,10 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return '<div class="card col"><div class="r"><h2>Mail de agradecimiento</h2>' + llave('grOn', g.grOn, 'Mail de agradecimiento') + '</div><p class="s">Sale solo, una hora después del turno. Si viene varias veces en el mes, le llega uno solo. No le llega a quien canceló ni a quien marques como "No vino".</p>' + (g.grOn ?
       '<label>Qué dice el mail<textarea rows="12" maxlength="1500" data-g="msjGr">' + esc(g.msjGr) + '</textarea></label><p class="s">Donde dice {nombre} va el nombre del cliente.</p>' + boton('mailPrueba', 'Mandarme uno de prueba', ' data-v="gracias"') : '') + '</div>';
   }
+  function vistaEsperaSola(g) {
+    return '<div class="card col"><div class="r"><h2>Lista de espera automática</h2>' + llave('esOn', g.esOn, 'Lista de espera automática') + '</div><p class="s">Cuando se libera un lugar en un día completo, se lo guardo al primero de la lista y le mando un mail. Si no lo confirma a tiempo, pasa al que sigue. Si no lo quiere nadie, queda libre para todos.</p>' + (g.esOn ?
+      '<div class="r"><span>Tiempo para confirmar</span><span class="paso">' + boton('paso', '−', ' data-v="esMin,-5,10,60" aria-label="Bajar: tiempo para confirmar"') + '<b>' + g.esMin + ' min</b>' + boton('paso', '+', ' data-v="esMin,5,10,60" aria-label="Subir: tiempo para confirmar"') + '</span></div><p class="s">De 21 a 9 no mando mails: guardo el lugar y le aviso a las 9.</p>' + boton('mailPrueba', 'Mandarme uno de prueba', ' data-v="espera"') : '') + '</div>';
+  }
   function vistaPorAvisar() {
     var l = porAvisar();
     if (!l.length && !C.cumpleFallo) return '';
@@ -1120,7 +1130,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       '<div class="card col"><h2>A quién contás como fiel</h2><p class="s">Con cualquiera de las dos.</p>' + paso('fc', 'Cortes en ' + pl(g.fd, 'mes', 'meses'), 1, 1, 30) + paso('fd', 'En cuántos meses', 1, 1, 12) + paso('fm', 'Meses en los que vino', 1, 1, 24) + '</div>' +
       '<div class="card col"><h2>Qué suma como corte</h2>' + E.servicios.map(function (s) { return '<div class="r"><span>' + esc(s.n) + '</span>' + llave('suma', esCorte(s.n), s.n + ' suma como corte', ' data-v="' + esc(s.n) + '"') + '</div>'; }).join('') + '</div>' +
       '<div class="card col"><div class="r"><h2>Regalo de cumpleaños</h2>' + llave('cumOn', g.cumOn, 'Regalo de cumpleaños') + '</div>' + (g.cumOn ? paso('cum', 'Descuento', 5, 5, 100, '%') + '<p class="s">' + preciosCorte(g.cum) + '</p>' + paso('cv', 'Vale estos días antes y después', 1, 0, 30) + vistaMailCumple(g) : '') +
-      '<label>Saludo por WhatsApp, el día del cumple<textarea rows="8" maxlength="1000" data-g="msj">' + esc(g.msj) + '</textarea></label><p class="s">Lo que está entre llaves se completa solo. ' + (g.cumOn ? '' : 'Con el regalo apagado, no sale lo del descuento.') + '</p></div>' + (g.msjGr ? vistaGracias(g) : '') + '</div>' +
+      '<label>Saludo por WhatsApp, el día del cumple<textarea rows="8" maxlength="1000" data-g="msj">' + esc(g.msj) + '</textarea></label><p class="s">Lo que está entre llaves se completa solo. ' + (g.cumOn ? '' : 'Con el regalo apagado, no sale lo del descuento.') + '</p></div>' + (g.msjGr ? vistaGracias(g) : '') + (g.esMin ? vistaEsperaSola(g) : '') + '</div>' +
       '<div class="dos" id="guardarG"' + (sucias() ? '' : ' hidden') + ' style="position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));background:#161616;padding:8px 0">' + boton('reglasNo', 'Descartar') + boton('reglasSi', 'Guardar', ' class="pri"') + '</div>';
   }
 
@@ -1405,6 +1415,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     correoNo: function () { u.correo = ''; },
     correoSi: function () { pedir('correoLink', [$('correoLink').value], function () { u.correo = ''; avisar('Listo, los mails salen de ' + E.correo + '.'); }); },
     mailOn: function () { u.reglas.mailOn = !u.reglas.mailOn; },
+    esOn: function () { u.reglas.esOn = !u.reglas.esOn; },
     grOn: function () { u.reglas.grOn = !u.reglas.grOn; },
     mailPrueba: function (cual) { pedir('probarMailCumple', [u.reglas, cual], function () { avisar('Listo, fijate en tu mail. Si no está, mirá en correo no deseado.'); }); },
     avisado: function (id) { // sigue aunque se abra WhatsApp

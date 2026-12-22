@@ -335,6 +335,12 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 @media(max-width:345px){.con-cuenta #irCuenta{padding:0 8px;font-size:12.5px}}
 .en-cuenta main,.en-cuenta .trabajos,.en-cuenta .donde,.en-cuenta #irCuenta{display:none!important}
 #cuenta[hidden]{display:none}
+.en-lugar main,.en-lugar .trabajos,.en-lugar .donde,.en-lugar #irCuenta{display:none!important}
+#lugar[hidden]{display:none}#lugar{max-width:560px;margin:0 auto 32px;padding:8px 12px 0}
+#lugar h1{font-size:30px;margin:0 0 12px}#lugar p{margin:0 0 12px}#lugar .go{margin-top:4px}
+#lugar .cuando{font-size:22px;font-weight:700}#lugar .cuando::first-letter{text-transform:uppercase}
+#lugar .cuenta-atras{font-variant-numeric:tabular-nums}#lugar button[disabled]{opacity:.6;cursor:default}
+#lugar .dice{margin:12px 0 0;font-weight:700}#lugar .dice:empty{display:none}
 #cuenta{max-width:560px;margin:0 auto 32px;padding:8px 12px 0;display:grid;gap:14px}
 #cuenta .card{position:relative}
 #cuenta h1{font-size:30px;margin:0}
@@ -367,6 +373,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   <a id="irCuenta" href="#mi-cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Mi cuenta</a>
 </nav>
 <!-- mi-cuenta-en-vivo: se prende y se apaga desde la admin -->
+<section id="lugar" aria-label="Tu lugar guardado" hidden></section>
 <section id="cuenta" aria-label="Mi cuenta" hidden></section>
 
 <main>
@@ -435,7 +442,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       <div class="top"><h2 id="t2">Elegí día y horario</h2><button type="button" class="ghost" id="volver">Corregir mis datos</button></div>
       <ul class="chips" id="resumen"></ul>
       <p class="ayuda-agenda" id="ayudaAgenda">Si al tocar un día no aparecen horarios, es porque ya está completo. Elegí otro día.</p>
-      <details id="espera" hidden><summary>⏳ ¿Está completo el día que querés? Sumate a la lista de espera</summary><div><p>Tocá el día. Si se libera un lugar, te escribo por WhatsApp.</p><div class="dias" id="espDias"></div><p id="espDice" role="status"></p></div></details>
+      <details id="espera" hidden><summary>⏳ ¿Está completo el día que querés? Sumate a la lista de espera</summary><div><p>Tocá el día. <span id="espComo"></span></p><div class="dias" id="espDias"></div><p id="espDice" role="status"></p></div></details>
       <div id="agenda"><p class="aviso">Cargando la agenda…</p></div>
     </div>
   </section>
@@ -1012,12 +1019,13 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   });
 
   // Lista de espera: los días completos los dice la admin. Si no contesta, no aparece.
-  var llenos, llenosAl;
+  var llenos, llenosAl, cola = {}, esperaMail = false;
   async function traerLlenos() {
     if (llenosAl && Date.now() - llenosAl < 120000) return;
     llenosAl = Date.now();
     try {
       const r = await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: 'dias' }) })).json();
+      cola = r.cola || {}; esperaMail = r.mail === true;
       llenos = (Array.isArray(r.dias) ? r.dias : []).filter(f => /^\d{4}-\d\d-\d\d$/.test(f));
     } catch { llenosAl = 0; }
     if (!$('paso2').hidden && modo === 'nuevo' && $('espera').hidden && !$('volver').hidden) pintarEspera();
@@ -1027,7 +1035,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     $('espera').hidden = !llenos || !llenos.length;
     $('espera').open = false;
     $('espDice').textContent = '';
-    $('espDias').innerHTML = (llenos || []).map(f => `<button type="button" class="ghost" data-f="${f}">${esc(diaEspera(f))}</button>`).join('');
+    $('espComo').textContent = esperaMail ? 'Si se libera un lugar, te lo guardo unos minutos y te mando un mail para que lo confirmes. Si no contestás, pasa al que sigue.' : 'Si se libera un lugar, te escribo por WhatsApp.';
+    $('espDias').innerHTML = (llenos || []).map(f => `<button type="button" class="ghost" data-f="${f}">${esc(diaEspera(f))}${cola[f] ? ` <small>· ${cola[f]} en espera</small>` : ''}</button>`).join('');
   }
   $('espDias').addEventListener('click', async e => {
     const b = e.target.closest('button');
@@ -1037,12 +1046,67 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     $('espDice').textContent = 'Anotándote…';
     let r;
     try {
-      r = await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: 'anotar', datos: { f: b.dataset.f, n: ultimo.name, t: ultimo[CAMPO_TEL].slice(4), s: ultimoServicio } }) })).json();
+      r = await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: 'anotar', datos: { f: b.dataset.f, n: ultimo.name, t: ultimo[CAMPO_TEL].slice(4), m: ultimo.email, s: ultimoServicio } }) })).json();
     } catch { r = { error: 'No me pude conectar. Probá de nuevo.' }; }
     todos.forEach(x => { x.disabled = estaban.includes(x) || (x === b && r.listo); });
-    if (r.listo) b.textContent = '✔ ' + b.textContent;
-    $('espDice').textContent = r.listo ? 'Listo, te anoté para el ' + diaEspera(b.dataset.f) + '. Si se libera un lugar, te escribo.' : r.error || 'No pude anotarte. Probá de nuevo.';
+    if (r.listo) b.textContent = '✔ ' + diaEspera(b.dataset.f);
+    $('espDice').textContent = r.listo ? 'Listo, te anoté para el ' + diaEspera(b.dataset.f) + '.' + (r.puesto ? ' Sos el ' + r.puesto + '.º de la lista.' : '') + (esperaMail ? ' Estate atento a tu mail.' : ' Si se libera un lugar, te escribo.') : r.error || 'No pude anotarte. Probá de nuevo.';
   });
+
+  // El link del mail de la lista de espera: el lugar está guardado a su nombre por unos minutos.
+  {
+    const caja = $('lugar'), clave = () => (location.hash.match(/^#lugar-(\w+)$/) || [])[1];
+    let reloj, vence = 0;
+    const pedirLugar = async que => {
+      try { return await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: que, lugar: clave() }) })).json(); } catch { return { error: 'No me pude conectar. Probá de nuevo.', red: true }; }
+    };
+    const cartel = (titulo, html) => { clearInterval(reloj); caja.innerHTML = `<div class="card"><h1>${titulo}</h1>${html}</div>`; };
+    const inicio = '<a class="go" href="./">Ir a la web</a>';
+    const cuando = l => `${esc(diaEspera(l.f))}, ${esc(l.h)} hs`;
+    const contar = () => {
+      const q = Math.max(0, Math.ceil((vence - Date.now()) / 1000));
+      if (!q) return cartel('Se pasó el tiempo', '<p>Ese lugar ya se lo ofrezco al que sigue. Seguís en la lista: si se libera otro, te aviso.</p>' + inicio);
+      caja.querySelector('.cuenta-atras').textContent = `${Math.floor(q / 60)}:${String(q % 60).padStart(2, '0')}`;
+    };
+    const confirmado = t => {
+      guardarTurno({ uid: t.uid, start: new Date(`${t.f}T${t.h}:00-03:00`).toISOString(), servicio: t.s });
+      cartel('¡Turno reservado!', `<p class="cuando">${cuando(t)}</p><p>${esc(t.s)}</p><p>Te llega la confirmación por mail. Si no podés venir, cancelá o reprogramá desde esta misma web.</p>${inicio}`);
+    };
+    const mostrarLugar = async () => {
+      const si = !!clave();
+      document.body.classList.toggle('en-lugar', si);
+      caja.hidden = !si;
+      clearInterval(reloj);
+      if (!si) return;
+      scrollTo(0, 0);
+      cartel('Un segundo', '<p>Buscando tu lugar…</p>');
+      const r = await pedirLugar('ver');
+      if (r.prueba) return cartel('Es una prueba', '<p>Acá el cliente ve el día y la hora que le guardaste, cuánto tiempo le queda, y el botón para confirmar.</p>' + inicio);
+      if (r.turno) return confirmado(r.turno);
+      if (!r.lugar) return cartel(r.red ? 'Sin conexión' : 'Lugar no disponible', `<p>${esc(r.error || 'Probá de nuevo en un rato.')}</p>${r.red ? '<button type="button" data-l="ver">Probar de nuevo</button>' : inicio}`);
+      cartel(`¡Hola, ${esc(r.lugar.n)}!`, `<p>Te guardé este lugar:</p><p class="cuando">${cuando(r.lugar)}</p><p>${esc(r.lugar.s)}</p><p>Te quedan <b class="cuenta-atras"></b> para confirmarlo.</p>
+        <button type="button" data-l="si">Confirmar mi turno</button><button type="button" class="ghost" data-l="no">Ese horario no me sirve</button><button type="button" class="ghost" data-l="salir">Salir de la lista de espera</button><p class="dice" role="status"></p>`);
+      vence = Date.now() + r.lugar.q;
+      contar();
+      if (vence > Date.now()) reloj = setInterval(contar, 1000);
+    };
+    caja.addEventListener('click', async e => {
+      const que = e.target.dataset.l, todos = [...caja.querySelectorAll('button')], dice = caja.querySelector('.dice');
+      if (!que) return;
+      if (que === 'ver') return mostrarLugar();
+      todos.forEach(b => { b.disabled = true; });
+      dice.textContent = que === 'si' ? 'Reservando tu turno…' : 'Un segundo…';
+      if (que === 'si') clearInterval(reloj); // ya contestó a tiempo
+      const r = await pedirLugar(que);
+      if (r.turno) return confirmado(r.turno);
+      if (r.paso) return cartel('Gracias por avisar', `<p>${r.paso === 'no' ? 'Se lo ofrezco al que sigue. Vos seguís en la lista: si se libera otro horario ese día, te aviso.' : 'Ya no estás en la lista de espera de ese día.'}</p>${inicio}`);
+      todos.forEach(b => { b.disabled = false; });
+      dice.textContent = r.error || 'No pude hacerlo. Probá de nuevo.';
+      if (que === 'si') { clearInterval(reloj); reloj = setInterval(contar, 1000); }
+    });
+    addEventListener('hashchange', mostrarLugar);
+    if (clave()) setTimeout(mostrarLugar);
+  }
 
   // Agenda de cal.com integrada en la página (embed oficial)
   let calListo = false;
