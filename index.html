@@ -53,8 +53,15 @@ input:focus,button:focus-visible,.svc input:focus-visible+span{outline:3px solid
 small{display:block;font-weight:400;color:var(--soft);font-size:13px;margin-top:4px}
 fieldset{border:0;padding:0;margin:0 0 18px}
 legend{font-weight:700;font-size:14px;margin-bottom:8px}
+.svc{position:relative}
+.svc .globo{position:absolute;z-index:3;top:-15px;right:8px;padding:0 9px;border-radius:9px;background:#fff;color:#161616;font-size:14px;font-weight:700;line-height:22px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.svc .globo::after{content:"";position:absolute;top:100%;right:12px;border:5px solid transparent;border-top-color:#fff;border-bottom:0}
+@media(prefers-reduced-motion:no-preference){.svc .globo{animation:globo .18s ease-out}@keyframes globo{from{opacity:0;transform:translateY(4px) scale(.9)}}}
 .cumple[hidden]{display:none}
-.cumple legend{margin-bottom:0}.cumple legend small{display:inline;margin:0}
+.cumple{margin:-6px 0 18px}.cumple[open]{margin-bottom:28px}
+.cumple summary{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--soft);cursor:pointer;list-style:none}.cumple summary::-webkit-details-marker{display:none}
+.cumple summary::after{content:"";flex:none;width:7px;height:7px;margin-top:-4px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}.cumple[open] summary::after{margin-top:4px;transform:rotate(-135deg)}
+.cumple summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
 .cumple p{margin:2px 0 0;font-size:14px;color:var(--soft)}
 .cumple .fecha{display:grid;grid-template-columns:2fr 3fr;gap:10px;margin-top:8px}
 .cumple select{width:100%;min-width:0;font:16px "DM Sans",sans-serif;padding:9px 12px;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
@@ -351,17 +358,17 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
         <small>Sin 0 ni 15. Ej: 3562 123456</small><span class="err" id="e-whatsapp"></span>
       </label>
       <label for="email">Mail<input id="email" name="email" type="email" autocomplete="email" placeholder="tunombre@mail.com" required><span class="err" id="e-email"></span></label>
-      <fieldset id="cumple" class="cumple">
-        <legend>🎂 ¿Cuándo cumplís años? <small>(opcional)</small></legend>
-        <p>Dejame tu fecha y en tu cumple tenés un regalo.</p>
-        <div class="fecha"><select id="cumDia" aria-label="Día de tu cumpleaños"><option value="">Día</option></select><select id="cumMes" aria-label="Mes de tu cumpleaños"><option value="">Mes</option></select></div>
-        <p id="cumAviso" role="status"></p>
-      </fieldset>
       <fieldset>
-        <legend>Servicio que querés</legend>
+        <legend style="margin-bottom:16px">Servicio que querés</legend>
         <div class="svcs" id="svcs"></div>
         <span class="err" id="e-servicio"></span>
       </fieldset>
+      <details id="cumple" class="cumple">
+        <summary><span id="cumTexto">🎂 ¿Querés un regalo en tu cumple?</span></summary>
+        <p>Decime qué día cumplís. Es opcional.</p>
+        <div class="fecha"><select id="cumDia" aria-label="Día de tu cumpleaños"><option value="">Día</option></select><select id="cumMes" aria-label="Mes de tu cumpleaños"><option value="">Mes</option></select></div>
+        <p id="cumAviso" role="status"></p>
+      </details>
       <button type="submit">Elegir día y horario</button>
     </form>
 
@@ -464,6 +471,18 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   }
   pintarServicios();
 
+  // El precio del servicio elegido. Solo si se pudo leer de la agenda: antes que uno viejo, no muestra nada.
+  const precioDe = v => leidos && v ? (v.match(/\$\s*[\d.]+$/) || [''])[0].replace(/\s/g, '') : '';
+  function verPrecio() {
+    const e = document.querySelector('input[name=servicio]:checked'), p = precioDe(servicios[e?.value]), hay = document.querySelector('.globo');
+    if (hay && hay.parentNode === e?.parentNode && hay.textContent === p) return;
+    hay?.remove();
+    if (!p) return;
+    const g = document.createElement('b'); // un globito sobre el elegido: no ocupa lugar ni tapa los toques
+    g.className = 'globo'; g.textContent = p; e.parentNode.append(g);
+  }
+  $('svcs').addEventListener('change', () => { verPrecio(); leerServicios(); });
+
   // Lee los servicios de la agenda. Si tarda o falla, quedan los que ya estaban.
   let leidos = 0;
   async function leerServicios() {
@@ -473,10 +492,10 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       const [username, eventSlug] = CAL_LINK.split('/');
       const r = await fetch('https://api.cal.com/v2/event-types?' + new URLSearchParams({ username, eventSlug }), { headers: { 'cal-api-version': '2026-06-12' }, signal: corte.signal });
       const lista = (await r.json()).data[0].bookingFields.find(c => c.slug === CAMPO_SERVICIO).options;
-      if (!lista.length) return;
+      if (!lista.length) throw 0;
       leidos = Date.now();
       if (JSON.stringify(lista) !== JSON.stringify(servicios)) { servicios = lista; pintarServicios(); }
-    } catch {} finally { clearTimeout(reloj); }
+    } catch { leidos = 0; } finally { clearTimeout(reloj); verPrecio(); }
   }
   leerServicios();
 
@@ -488,31 +507,31 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     const h = new Date(), m = h.getMonth(), d = h.getDate();
     if (m === 11 && d <= 24) {
       $('fiestas').hidden = false; window.FIESTAS = '🎅'; document.documentElement.classList.add('navidad');
-      // Nieve acumulada sobre tarjetas y botones: montículos al azar con volumen, textura y brillo
+      // Una capa fina de nieve sobre tarjetas y botones: montículos bajos al azar, con volumen, textura y brillo
       const nevar = () => document.querySelectorAll('.card, .donde-card, .fiestas, #paso1 button[type=submit], .resena').forEach((el, k) => {
         if (el.hidden || !el.offsetWidth) return;
         el.querySelector(':scope > .cap-nieve')?.remove();
         const w = el.offsetWidth, H = 34, base = 22, r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 8, 20);
         let seed = k * 97 + w; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-        const grande = w > 300, alto = grande ? 15 : 9, ini = r * .4, fin = w - r * .4;
+        const alto = w > 300 ? 5 : 3, ini = r * .4, fin = w - r * .4;
         // contorno de arriba: montículos de distinto tamaño, más altos hacia el centro
-        let d = `M${ini} ${base + 3} C${ini} ${base - 2} ${ini + 4} ${base - 5} ${ini + 10} ${base - 5}`, x = ini + 10;
+        let d = `M${ini} ${base + 3} C${ini} ${base - 1} ${ini + 4} ${base - 2} ${ini + 10} ${base - 2}`, x = ini + 10;
         while (x < fin - 26) {
-          const paso = 16 + rnd() * 34, centro = 1 - Math.abs((x / w) - .5) * 1.3, h = base - 5 - (2 + rnd() * alto) * Math.max(.35, centro);
+          const paso = Math.min(16 + rnd() * 34, fin - 8 - x), centro = 1 - Math.abs((x / w) - .5) * 1.3, h = base - 2 - (1 + rnd() * alto) * Math.max(.35, centro);
           const c1 = x + paso * (.2 + rnd() * .15), c2 = x + paso * (.65 + rnd() * .15);
-          d += ` C${c1} ${h} ${c2} ${h} ${x + paso} ${base - 5 - rnd() * 4}`; x += paso;
+          d += ` C${c1} ${h} ${c2} ${h} ${x + paso} ${base - 2 - rnd() * 1.5}`; x += paso;
         }
-        d += ` C${fin - 4} ${base - 5} ${fin} ${base - 2} ${fin} ${base + 3}`;
+        d += ` C${fin - 4} ${base - 2} ${fin} ${base - 2} ${fin} ${base + 3}`;
         // borde de abajo: apoyado sobre el borde, con alguna gota que cuelga
         let b = fin;
         while (b > ini + 10) {
           const paso = 16 + rnd() * 34, nx = Math.max(ini, b - paso);
-          if (rnd() < .3 && b - nx > 16) { const c = (b + nx) / 2, g = 4 + rnd() * 7, a = 2.2 + rnd() * 1.5; d += ` L${c + a + 2} ${base + 3} C${c + a} ${base + 4} ${c + a * .7} ${base + 3 + g} ${c} ${base + 3 + g} C${c - a * .7} ${base + 3 + g} ${c - a} ${base + 4} ${c - a - 2} ${base + 3}`; }
+          if (rnd() < .08 && b - nx > 16) { const c = (b + nx) / 2, g = 2 + rnd() * 3, a = 2.2 + rnd() * 1.5; d += ` L${c + a + 2} ${base + 3} C${c + a} ${base + 4} ${c + a * .7} ${base + 3 + g} ${c} ${base + 3 + g} C${c - a * .7} ${base + 3 + g} ${c - a} ${base + 4} ${c - a - 2} ${base + 3}`; }
           d += ` Q${(b + nx) / 2} ${base + 5} ${nx} ${base + 3}`; b = nx;
         }
         d += ' Z';
         let brillos = '';
-        for (let i = 0; i < w / 18; i++) brillos += `<circle cx="${ini + 10 + rnd() * (fin - ini - 20)}" cy="${base - 4 - rnd() * alto * .8}" r="${.4 + rnd() * .7}" fill="#fff" opacity="${.6 + rnd() * .4}"/>`;
+        for (let i = 0; i < w / 36; i++) brillos += `<circle cx="${ini + 10 + rnd() * (fin - ini - 20)}" cy="${base - 1 - rnd() * alto * .8}" r="${.4 + rnd() * .7}" fill="#fff" opacity="${.6 + rnd() * .4}"/>`;
         el.insertAdjacentHTML('afterbegin', `<svg class="cap-nieve" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" aria-hidden="true">
           <defs>
             <linearGradient id="gn${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f3f6fa"/><stop offset=".85" stop-color="#e2e9f1"/><stop offset="1" stop-color="#cdd7e2"/></linearGradient>
@@ -820,6 +839,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   function verCumple() {
     const d = $('cumDia').value, m = $('cumMes').value;
     $('cumple').hidden = !d && !m && !!cumpleGuardado();
+    const listo = cumpleElegido();
+    $('cumTexto').textContent = listo ? '🎂 Tu cumple: ' + Number(d) + ' de ' + $('cumMes').selectedOptions[0].text.toLowerCase() : '🎂 ¿Querés un regalo en tu cumple?';
     $('cumAviso').textContent = !d === !m ? (d && !cumpleElegido() ? 'Esa fecha no existe, revisá el día.' : '') : d ? 'Te falta elegir el mes.' : 'Te falta elegir el día.';
   }
   ['nombre', 'apellido', 'cumDia', 'cumMes'].forEach(id => $(id).addEventListener('input', verCumple));
@@ -839,7 +860,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   $('yo').addEventListener('click', e => {
     if (e.target.id !== 'noSoy') return;
     try { localStorage.removeItem('salo_cliente'); } catch {}
-    $('paso1').reset(); $('yo').hidden = true; verCumple(); $('nombre').focus();
+    $('paso1').reset(); $('yo').hidden = true; $('cumple').open = false; verPrecio(); verCumple(); $('nombre').focus();
   });
   cargarCliente();
 
@@ -871,7 +892,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     if (cumple) datos['metadata[cumple]'] = cumple; // viaja con la reserva y termina en la ficha del cliente
     $('t2').textContent = 'Elegí día y horario, ' + nombre;
     modo = 'nuevo'; $('resumen').hidden = false; $('mis').hidden = true;
-    $('resumen').innerHTML = [nombre + ' ' + apellido, '+54 9 ' + tel, email, sinPrecio(servicios[svc.value])]
+    $('resumen').innerHTML = [nombre + ' ' + apellido, '+54 9 ' + tel, email, [sinPrecio(servicios[svc.value]), precioDe(servicios[svc.value])].filter(Boolean).join(' · ')]
       .map(v => `<li>${esc(v)}</li>`).join('');
     $('paso1').hidden = true; $('paso2').hidden = false;
     document.querySelector('main').classList.add('agenda');
@@ -1017,9 +1038,10 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   // Volver al paso 1. limpiar: 'todo' borra el formulario, 'servicio' deja los datos del cliente
   function irAlInicio(limpiar) {
     if (limpiar === 'todo') $('paso1').reset();
-    if (limpiar) $('cumDia').value = $('cumMes').value = '';
+    if (limpiar) { $('cumDia').value = $('cumMes').value = ''; $('cumple').open = false; }
     cargarCliente();
     if (limpiar) document.querySelectorAll('input[name=servicio]').forEach(r => r.checked = false);
+    verPrecio();
     document.querySelectorAll('.err').forEach(e => e.textContent = '');
     $('paso2').hidden = true; $('paso1').hidden = false; $('volver').hidden = false;
     $('volver').textContent = 'Corregir mis datos'; pintarMis(); revisarTurnos();
