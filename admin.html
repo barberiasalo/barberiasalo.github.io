@@ -31,7 +31,14 @@ input,select,textarea{display:block;width:100%;font:400 16px/1.4 "DM Sans",sans-
 @media(pointer:coarse){.fecha.v input:not(:focus){color:transparent}.fecha.v input:not(:focus)+i{display:block;position:absolute;left:14px;top:50%;transform:translateY(-50%);font-style:normal;font-size:16px;font-weight:400;color:#b5b2ad;pointer-events:none}}
 a.bot{display:flex;align-items:center;justify-content:center;font-weight:500;color:#f3f1ee;text-decoration:none;border:1.5px solid #4a4a4a;border-radius:10px;min-height:44px;padding:8px 14px;flex:none}
 .cli{display:grid;grid-template-columns:1fr auto 12px;gap:12px;align-items:center;text-align:left;width:100%;padding:14px 16px;background:#202020;border-color:#363636;border-radius:14px}.cli b{display:block;font-size:18px}
-.turno{display:grid;grid-template-columns:52px 1fr 12px;gap:10px;align-items:center;text-align:left;width:100%;border:0;border-radius:0;border-top:1px solid #363636;padding:10px 0}.turno b{display:block}
+.turno{display:grid;grid-template-columns:52px 1fr 12px;gap:10px;align-items:center;text-align:left;width:100%;border:0;border-radius:0;padding:10px 0}.turno b{display:block}
+.tur{border-top:1px solid #363636}
+.wa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-bottom:12px}
+.wa a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:5px 8px;border:1.5px solid #f3a14a;border-radius:10px;font-size:14px;font-weight:700;line-height:1.2;text-decoration:none}
+.wa a::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:#f3a14a}
+.wa a.ok{border-color:#363636;color:#7fd094;font-weight:500}.wa a.ok::before{content:'✔';width:auto;height:auto;background:none}
+.wa p{grid-column:1/-1}
+.s.falta{color:#f3a14a}.s.listo{color:#7fd094}
 .dato b{display:block;overflow-wrap:anywhere}.dato .gr{font-size:26px;line-height:1.2}
 .et{flex:none;font-size:14px;font-weight:700;border:1.5px solid #f3f1ee;border-radius:8px;padding:2px 9px}.et.lleno{background:#f3f1ee;color:#161616}
 .bar{height:14px;border-radius:7px;background:#363636;overflow:hidden}.bar div{height:100%;border-radius:7px;background:repeating-linear-gradient(120deg,#f3f1ee 0 8px,#c8202f 8px 16px,#f3f1ee 16px 24px,#1d4f91 24px 32px)}
@@ -54,6 +61,9 @@ label{display:block;font-size:14px;font-weight:500;color:#c4c1bc}
 .ojo{border:1.5px solid #8fb8ee;border-radius:10px;padding:12px}
 #conf{scroll-margin-bottom:200px}
 .ojo ul{margin:0;padding-left:20px}
+.franja{background:#f3f1ee;color:#161616;border-radius:8px;text-align:center;font-weight:500;padding:10px 12px;overflow-wrap:anywhere}
+button.lk{border:0;padding:0;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+#avi{scroll-margin-bottom:120px}
 .prueba{background:#1b2a3d;border-radius:12px;padding:12px 14px;margin-bottom:18px;font-size:15px}
 .dib{display:flex;flex-wrap:wrap;gap:6px}.dib button{width:46px;padding:0;font-size:22px}
 nav{position:fixed;left:0;right:0;bottom:0;background:#202020;border-top:1px solid #363636;display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
@@ -73,7 +83,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 <button type="button" data-a="ir" data-v="agenda"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg>Agenda</button>
 <button type="button" data-a="ir" data-v="libre"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>Disponibilidad</button>
 <button type="button" data-a="ir" data-v="clientes"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c.8-4 4-6 8-6s7.2 2 8 6"/></svg>Clientes</button>
-<button type="button" data-a="ir" data-v="servicios"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.8 20 17M8.5 16.2 20 7"/></svg>Servicios</button>
+<button type="button" data-a="ir" data-v="web"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.8 20 17M8.5 16.2 20 7"/></svg>Mi web</button>
 </div></nav>
 <div id="aviso" role="status"></div>
 <script>
@@ -97,8 +107,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var visto = 0; // cuándo
   var C = null, leido = 0; // lo mismo, de los clientes
   var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'darPremio', 'sacarPremio', 'guardarReglas'];
-  var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, salir: false, bq: '', filtro: 0, reglas: null, mas: false, de: '' };
-  var reloj, deshacer = null, ocupado = false;
+  var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, salir: false, bq: '', filtro: 0, reglas: null, mas: false, de: '', tocados: {}, carteles: false, car: null, edF: -1, av: null };
+  var espera, reloj, deshacer = null, ocupado = false;
 
   function $(id) { return document.getElementById(id); }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -177,17 +187,23 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return '<div class="ojo r" style="margin-bottom:18px"><p>' + (E.claveQueda ? 'En unos ' + E.claveQueda + ' días vence la clave de cal.com.' : 'La clave de cal.com está por vencer.') + ' Tu web sigue andando igual, pero la admin la necesita.</p>' + boton('clave', 'Cambiarla', ' style="flex:none"') + '</div>';
   }
 
-  function cerradoOk(texto) {
-    return function (r) { u.d = u.desde = u.hasta = ''; u.abiertas = null; avisar(texto, r.antes); };
+  // f: el primer día que se acaba de anular, para ofrecer avisarlo en la web.
+  function cerradoOk(texto, f, h) {
+    return function (r) {
+      u.d = u.desde = u.hasta = ''; u.abiertas = null; u.av = null;
+      avisar(texto, r.antes);
+      if (f) E.cerrados.some(function (c, i) { if (c.d <= (h || f) && c.h >= f && !c.av) { abrirAviso(i); return true; } });
+    };
   }
 
   // Si en lo que se anula hay turnos dados, primero los muestra.
   function anular(funcion, datos, texto, fechas, horas) {
+    var listo = cerradoOk(texto, fechas[0], fechas[1]);
     var dados = E.turnos.filter(function (t) {
       return t.f >= fechas[0] && t.f <= fechas[1] && (!horas || horas.some(function (h) { return min(h) < min(t.a) && min(t.h) < min(h) + E.dura; }));
     });
-    if (dados.length) { u.conf = { funcion: funcion, datos: datos, listo: cerradoOk(texto), turnos: dados }; avisar(''); return dibujar(); }
-    pedir(funcion, datos.concat([[]]), cerradoOk(texto));
+    if (dados.length) { u.conf = { funcion: funcion, datos: datos, listo: listo, turnos: dados }; avisar(''); return dibujar(); }
+    pedir(funcion, datos.concat([[]]), listo);
   }
 
   function conf() {
@@ -196,6 +212,18 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       c.turnos.map(function (t) { return '<li>' + mayus(sem(t.f)) + ' ' + dia(t.f) + ', ' + t.h + ', ' + esc(t.n) + (t.s ? ' (' + esc(t.s) + ')' : '') + '</li>'; }).join('') +
       '</ul><p>Anular no ' + (varios ? 'los cancela: siguen en pie hasta que los canceles vos.' : 'lo cancela: sigue en pie hasta que lo canceles vos.') + '</p><div class="dos">' +
       boton('confNo', 'Dejar como está') + boton('confSi', 'Anular igual', ' class="on"') + '</div></div>';
+  }
+
+  function abrirAviso(i) { var c = E.cerrados[i]; u.av = { d: c.d, m: c.av ? c.av.m : '', s: c.av && c.av.s > E.hoy ? c.av.s : '' }; }
+  function textoAviso(c, m) { m = m.trim(); return (m ? m + ': ' + c.txt : mayus(c.txt)) + '.' + (c.d > E.hoy ? ' ¡Reservá con tiempo!' : ''); }
+  function faltaWeb() { return E.webCarteles ? '' : '<p class="s falta">Todavía no está subido el index.html nuevo, así que esto no se va a ver en tu web.</p>'; }
+
+  function vistaAviso(c) {
+    return '<div class="ojo col" id="avi"><b>' + (c.av ? 'Aviso en tu web' : '¿Lo avisás en tu web?') + '</b>' + faltaWeb() +
+      '<label>Motivo (opcional)<input type="text" maxlength="60" placeholder="Vacaciones" data-v="m" value="' + esc(u.av.m) + '"></label>' +
+      '<label>Mostrarlo desde<span class="fecha' + (u.av.s ? '' : ' v') + '"><input type="date" data-v="s" min="' + E.hoy + '" max="' + c.d + '" value="' + u.av.s + '"><i aria-hidden="true">Hoy</i></span></label>' +
+      '<p class="franja" id="avPrev">' + esc(textoAviso(c, u.av.m)) + '</p><p class="s">Se saca solo cuando pasa.</p><div class="dos">' +
+      (c.av ? boton('avisoSacar', 'Sacar el aviso') : boton('avisoNo', 'Ahora no')) + boton('avisoSi', c.av ? 'Guardar' : 'Avisar', ' class="on"') + '</div></div>';
   }
 
   function vistaDia() {
@@ -227,6 +255,51 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       (u.conf ? conf() : u.desde && u.hasta ? (u.hasta < u.desde ? '<p class="s">La segunda fecha tiene que ser después de la primera.</p>' : boton('cerrarVarios', 'Anular ' + rango(u.desde, u.hasta).toLowerCase(), ' class="pri"')) : '');
   }
 
+  // Los dos botones de WhatsApp son los mismos de Google Calendar: al tocarlos quedan hechos en los dos lados.
+  function botonesWa(t) {
+    if (!E.wa) return '';
+    var m = E.wa[t.uid];
+    if (!m) return '<div class="wa"><p class="s">' + (Date.parse(t.f) - Date.parse(E.hoy) >= 30 * 864e5 ? 'Los botones de WhatsApp aparecen 30 días antes.' : 'Los botones de WhatsApp todavía no están en tu Google Calendar.') + '</p></div>';
+    function uno(k, falta, listo) {
+      var si = hecho(t.uid, k);
+      return '<a target="_blank" rel="noopener noreferrer" href="' + esc(m[k].l) + '" data-wa="' + esc(t.uid) + '" data-k="' + k + '" class="' + (si ? 'ok' : '') + '" aria-label="' + (si ? listo + ', hecho' : 'Falta: ' + falta) + ', ' + esc(t.n) + '">' + (si ? listo : falta) + '</a>';
+    }
+    return '<div class="wa">' + uno('r', 'Programar recordatorio', 'Recordatorio') + (m.c.cambio ? uno('c', 'Avisar el cambio', 'Cambio avisado') : uno('c', 'Enviar confirmación', 'Confirmación')) + '</div>';
+  }
+  function resumenWa(l) {
+    if (!E.wa) return '';
+    var r = 0, c = 0, sin = 0;
+    l.forEach(function (t) { var m = E.wa[t.uid]; if (!m) sin++; else { if (!hecho(t.uid, 'r')) r++; if (!hecho(t.uid, 'c')) c++; } });
+    if (!r && !c) return sin ? '' : '<p class="s listo">✔ Todo hecho</p>';
+    return '<p class="s falta">Falta' + (r + c > 1 ? 'n ' : ' ') + (r ? pl(r, 'recordatorio', 'recordatorios') : '') + (r && c ? ' y ' : '') + (c ? pl(c, 'confirmación', 'confirmaciones') : '') + '</p>';
+  }
+  // Al tocar un botón queda verde en el momento. Después se compara con Calendar por detrás: si a los
+  // dos minutos la marca sigue sin estar, vuelve a figurar como faltante.
+  function hecho(uid, k) { return E.wa[uid][k].ok || !!u.tocados[uid + ' ' + k]; }
+  function refrescar() {
+    clearTimeout(espera);
+    if (!Object.keys(u.tocados).length) return;
+    fetch(PUERTA, { method: 'POST', credentials: 'omit', body: JSON.stringify({ pase: pase, accion: 'marcas', datos: [] }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (r.entrar) return pedirIngreso();
+        if (r.error || !r.wa) throw new Error();
+        if (E) { E.turnos = r.turnos; E.wa = r.wa; }
+      }).catch(function () {})
+      .then(function () {
+        if (!E) return;
+        var perdidos = 0;
+        Object.keys(u.tocados).forEach(function (x) {
+          var p = x.split(' '), m = E.wa && E.wa[p[0]];
+          if (m && m[p[1]].ok) delete u.tocados[x];
+          else if (Date.now() - u.tocados[x] > 120000) { delete u.tocados[x]; perdidos++; }
+        });
+        if (perdidos) avisar('En tu Google Calendar no quedó marcado ' + (perdidos > 1 ? 'lo que tocaste' : 'ese WhatsApp') + '. Tocalo de nuevo.');
+        if (!ocupado && u.ver === 'agenda' && !$('clave')) dibujar();
+        if (Object.keys(u.tocados).length) espera = setTimeout(refrescar, 15000);
+      });
+  }
+
   // Los turnos reservados, por día: los cuatro primeros días con turnos y el resto con "ver más".
   function vistaAgenda() {
     var dias = [], de = {};
@@ -235,10 +308,10 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       de[t.f].push(t);
     });
     var ver = u.mas ? dias : dias.slice(0, 4), resto = dias.slice(ver.length).reduce(function (n, f) { return n + de[f].length; }, 0);
-    return '<h1>Agenda</h1>' + (de[E.hoy] ? '' : '<p class="s">' + (dias.length ? 'Hoy no te quedan turnos.' : 'No tenés turnos reservados.') + '</p>') + '<div class="g">' +
+    return '<h1>Agenda</h1>' + (de[E.hoy] ? '' : '<p class="s">' + (dias.length ? 'Hoy no te quedan turnos.' : 'No tenés turnos reservados.') + '</p>') + (E.wa === null ? '<p class="s">No pude leer tu Google Calendar, así que no sé qué WhatsApp faltan. En Apps Script, ejecutá "autorizar".</p>' : '') + '<div class="g">' +
       ver.map(function (f) {
-        return '<div class="card"><div class="r" style="padding-bottom:10px"><b style="font-size:18px">' + (f === E.hoy ? 'Hoy, ' + sem(f) : mayus(sem(f))) + ' ' + dia(f) + '</b><span class="s" style="flex:none">' + pl(de[f].length, 'turno', 'turnos') + '</span></div>' +
-          de[f].map(function (t) { return '<button type="button" class="turno" data-a="turno" data-v="' + esc(t.uid) + '"><b>' + t.h + '</b><span><b>' + esc(t.n) + '</b><span class="s">' + esc(t.s) + '</span></span>' + flecha('m3 6 6 6-6 6') + '</button>'; }).join('') + '</div>';
+        return '<div class="card"><div class="r" style="padding-bottom:10px"><div><b style="font-size:18px">' + (f === E.hoy ? 'Hoy, ' + sem(f) : mayus(sem(f))) + ' ' + dia(f) + '</b>' + resumenWa(de[f]) + '</div><span class="s" style="flex:none">' + pl(de[f].length, 'turno', 'turnos') + '</span></div>' +
+          de[f].map(function (t) { return '<div class="tur"><button type="button" class="turno" data-a="turno" data-v="' + esc(t.uid) + '"><b>' + t.h + '</b><span><b>' + esc(t.n) + '</b><span class="s">' + esc(t.s) + '</span></span>' + flecha('m3 6 6 6-6 6') + '</button>' + botonesWa(t) + '</div>'; }).join('') + '</div>';
       }).join('') + '</div>' + (resto ? boton('mas', 'Ver más (' + pl(resto, 'turno', 'turnos') + ')') : u.mas && dias.length > 4 ? boton('mas', 'Ver menos') : '');
   }
 
@@ -247,19 +320,43 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       boton('uno', 'Un día', ' class="' + (u.uno ? 'on' : '') + '" aria-pressed="' + u.uno + '"') + boton('varios', 'Varios días', ' class="' + (u.uno ? '' : 'on') + '" aria-pressed="' + !u.uno + '"') + '</div>' +
       (u.uno ? vistaDia() : vistaVarios()) + '</div><div class="card col"><h2>Ya anulados</h2>' +
       (E.cerrados.length ? E.cerrados.map(function (c, i) {
-        return '<div class="r linea"><div><b>' + rango(c.d, c.h) + '</b><p class="s">' + (c.abre ? 'Horario especial: atendés ' + franjas(c.abre) : c.hs ? mayus(franjas(c.hs)) : 'Todo el día') + '</p></div>' +
-          (c.abre ? boton('cambiar', 'Cambiar', ' data-v="' + c.d + '"') : boton('quitar', 'Quitar', ' data-v="' + i + '" aria-label="Quitar: ' + rango(c.d, c.h) + '"')) + '</div>';
+        return '<div class="col linea"><div class="r"><div><b>' + rango(c.d, c.h) + '</b><p class="s">' + (c.abre ? 'Horario especial: atendés ' + franjas(c.abre) : c.hs ? mayus(franjas(c.hs)) : 'Todo el día') + '. ' + (c.av ? 'Avisado en tu web' + (c.av.s > E.hoy ? ' desde el ' + dia(c.av.s) : '') + '.' : 'Sin aviso en tu web.') + '</p></div>' +
+          (c.abre ? boton('cambiar', 'Cambiar', ' data-v="' + c.d + '"') : boton('quitar', 'Quitar', ' data-v="' + i + '" aria-label="Quitar: ' + rango(c.d, c.h) + '"')) + '</div>' +
+          (!c.txt ? '' : u.av && u.av.d === c.d ? vistaAviso(c) : boton('aviso', c.av ? 'Cambiar el aviso' : 'Avisar en la web', ' data-v="' + i + '" style="align-self:flex-start;margin-top:-4px" aria-label="' + (c.av ? 'Cambiar el aviso' : 'Avisar en la web') + ': ' + rango(c.d, c.h) + '"')) + '</div>';
       }).join('') : '<p class="s">No tenés nada anulado.</p>') + '</div></div>';
+  }
+
+  function solapas() {
+    return '<h1>Mi web</h1><div class="dos">' + boton('solapa', 'Servicios', ' data-v="" class="' + (u.carteles ? '' : 'on') + '" aria-pressed="' + !u.carteles + '"') + boton('solapa', 'Carteles', ' data-v="1" class="' + (u.carteles ? 'on' : '') + '" aria-pressed="' + u.carteles + '"') + '</div>';
+  }
+  function carSucio() { return !!u.car && JSON.stringify(u.car) !== JSON.stringify(E.car); }
+  function campoFecha(texto, k, v, vacio) { return '<label>' + texto + '<span class="fecha' + (v ? '' : ' v') + '"><input type="date" data-w="' + k + '" value="' + esc(v) + '"><i aria-hidden="true">' + vacio + '</i></span></label>'; }
+
+  function vistaCarteles() {
+    if (!E.car) return solapas() + '<div class="ojo"><p>Falta pegar el código nuevo en Apps Script y actualizar las dos implementaciones.</p></div>';
+    var c = u.car, l = c.libre, avisos = E.cerrados.filter(function (x) { return x.av; });
+    return solapas() + faltaWeb() + '<div class="g"><div class="card col"><div class="r"><h2>Cartel libre</h2>' + llave('carOn', l.on, 'Mostrar el cartel') + '</div><p class="s">Sale arriba de todo en tu web. Para los días que no atendés, el aviso se pone en Disponibilidad.</p>' +
+      '<label>Qué dice<textarea rows="3" maxlength="160" data-w="t" placeholder="El 24 y el 31 atiendo de 8 a 14 hs.">' + esc(l.t) + '</textarea></label>' +
+      '<div class="dos">' + campoFecha('Desde', 'd', l.d, 'Hoy') + campoFecha('Hasta', 'h', l.h, 'Sin fecha') + '</div>' +
+      (avisos.length ? '<p class="s">Además, tenés ' + pl(avisos.length, 'aviso', 'avisos') + ' de días que no atendés.</p>' : '') + '</div>' +
+      '<div class="card col"><h2>Fiestas</h2><p class="s">El saludo sale debajo del título de tu web, y se pone y se saca solo todos los años.</p>' + c.fiestas.map(function (f, i) {
+        var ed = u.edF === i, v = ' data-v="' + i + '"';
+        return '<div class="col linea" style="gap:4px"><div class="r"><div><b>' + esc(f.n || 'Fiesta nueva') + '</b><p class="s">' + (f.d && f.h ? rango(f.d, f.h) + '.' : 'Falta la fecha.') + ' ' + esc(f.deco) + '</p></div>' + llave('fOn', f.on, f.n, v) + '</div>' +
+          (ed ? (f.id ? '' : '<label>Nombre<input type="text" maxlength="40" data-w="fn" value="' + esc(f.n) + '"></label><div class="dos">' + campoFecha('Desde', 'fd', f.d, 'Elegí') + campoFecha('Hasta', 'fh', f.h, 'Elegí') + '</div>') +
+            '<label>Saludo' + (f.deco ? ' (vacío: el de siempre)' : '') + '<textarea rows="2" maxlength="90" data-w="ft">' + esc(f.t) + '</textarea></label>' : '') +
+          '<div class="fila">' + boton('fEd', ed ? 'Listo' : f.id ? 'Cambiar el saludo' : 'Editar', v + ' class="lk" aria-expanded="' + ed + '" aria-label="' + (ed ? 'Listo: ' : 'Editar: ') + esc(f.n) + '"') + (ed && !f.id ? boton('fBorra', 'Borrar fiesta', v) : '') + '</div></div>';
+      }).join('') + boton('fMas', 'Agregar otra fiesta') + '</div></div>' +
+      '<div class="dos" id="guardarW"' + (carSucio() ? '' : ' hidden') + ' style="position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));background:#161616;padding:8px 0">' + boton('carNo', 'Descartar') + boton('carSi', 'Guardar', ' class="pri"') + '</div>';
   }
 
   function sucio() { return JSON.stringify(u.serv) !== JSON.stringify(E.servicios); }
 
   function vistaServicios() {
     if (!E.webLista) {
-      return '<h1>Servicios</h1><div class="ojo"><p>Para cambiarlos desde acá, primero hay que subir la web nueva. Así tu web y tu agenda muestran siempre lo mismo.</p></div><div class="card col">' +
+      return solapas() + '<div class="ojo"><p>Para cambiarlos desde acá, primero hay que subir la web nueva. Así tu web y tu agenda muestran siempre lo mismo.</p></div><div class="card col">' +
         E.servicios.map(function (s) { return '<div class="r linea"><b>' + esc(s.e + ' ' + s.n) + '</b><span class="s">' + pesos(s.p) + '</span></div>'; }).join('') + '</div>';
     }
-    return '<h1>Servicios</h1><p class="s">Tu web los muestra en este orden, sin el precio.</p><div class="g">' + u.serv.map(function (s, i) {
+    return solapas() + '<p class="s">Tu web los muestra en este orden, sin el precio.</p><div class="g">' + u.serv.map(function (s, i) {
       var ed = u.ed === i, v = ' data-v="' + i + '"', x = '<div class="card col"><div class="r"><div' + (s.on ? '' : ' style="opacity:.6"') + '><b style="font-size:18px">' + esc((s.e ? s.e + ' ' : '') + (s.n || 'Servicio nuevo')) + '</b><p class="s">' + pesos(s.p) + (s.on ? '' : '. No se puede reservar') + '</p></div>' + boton('editar', ed ? 'Listo' : 'Editar', v + ' aria-expanded="' + ed + '"') + '</div>';
       if (!ed) return x + '</div>';
       var dib = DIBUJOS.slice();
@@ -383,22 +480,42 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 
   function dibujar() {
     if (!u.serv) u.serv = JSON.parse(JSON.stringify(E.servicios));
+    if (!u.car && E.car) u.car = JSON.parse(JSON.stringify(E.car));
     $('m').innerHTML = vistaClave() + (E.modo === 'prueba' ? '<p class="prueba"><b>Modo prueba.</b> Tocá tranquilo: tu agenda y tu web no cambian.' + (/^https:\/\//.test(E.link) ? ' <a href="' + esc(E.link) + '" target="_blank" rel="noopener">Ver la agenda de prueba</a> (no confirmes turnos ahí).' : '') + '</p>' : '') +
-      '<div class="col">' + (u.ver === 'agenda' ? vistaAgenda() : u.ver === 'libre' ? vistaLibre() + vistaPrueba() : u.ver === 'clientes' ? vistaClientes() : vistaServicios()) + '</div><p style="margin-top:28px;text-align:center">' + boton('salir', 'Cerrar sesión en todos lados', ' class="s" style="border:0"') + '</p>';
+      '<div class="col">' + (u.ver === 'agenda' ? vistaAgenda() : u.ver === 'libre' ? vistaLibre() + vistaPrueba() : u.ver === 'clientes' ? vistaClientes() : u.carteles ? vistaCarteles() : vistaServicios()) + '</div><p style="margin-top:28px;text-align:center">' + boton('salir', 'Cerrar sesión en todos lados', ' class="s" style="border:0"') + '</p>';
     $('nav').hidden = false;
     [].forEach.call($('nav').querySelectorAll('button'), function (b) { if (b.dataset.v === u.ver) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (u.conf) $('conf').scrollIntoView({ block: 'nearest' });
+    if ($('avi') && u.verAv !== u.av.d) { u.verAv = u.av.d; $('avi').scrollIntoView({ block: 'nearest' }); }
   }
 
   function mover(a) { var s = u.serv.splice(u.ed, 1)[0]; u.ed += a; u.serv.splice(u.ed, 0, s); }
   function cerrarFicha() { u.id = ''; u.ficha = null; u.salir = false; if (u.de) u.ver = u.de; u.de = ''; }
-  function limpiar() { u.abiertas = null; u.conf = null; }
+  function limpiar() { u.abiertas = null; u.conf = null; u.av = u.verAv = null; }
 
   var HACER = {
     cargar: function () {
-      var igual = E && u.serv && !sucio();
-      pedir('cargar', [], function () { if (igual) u.serv = null; avisar(''); });
+      var igual = E && u.serv && !sucio(), carIgual = E && !carSucio();
+      pedir('cargar', [], function () { if (igual) u.serv = null; if (carIgual) u.car = null; avisar(''); });
     },
+    aviso: function (i) { abrirAviso(i); },
+    avisoNo: function () { u.av = u.verAv = null; },
+    avisoSi: function () {
+      var c = E.cerrados.filter(function (x) { return x.d === u.av.d; })[0];
+      pedir('guardarAviso', [c.d, c.h, u.av], function () { u.av = u.verAv = null; avisar('Listo, el aviso ' + (c.av ? 'quedó cambiado.' : 'ya está puesto.')); });
+    },
+    avisoSacar: function () {
+      var c = E.cerrados.filter(function (x) { return x.d === u.av.d; })[0];
+      pedir('guardarAviso', [c.d, c.h, null], function () { u.av = u.verAv = null; avisar('Aviso sacado. El día sigue anulado.'); });
+    },
+    solapa: function (v) { u.carteles = !!v; },
+    carOn: function () { u.car.libre.on = !u.car.libre.on; },
+    fOn: function (i) { u.car.fiestas[i].on = !u.car.fiestas[i].on; if (u.car.fiestas[i].on && !u.car.fiestas[i].id && !u.car.fiestas[i].t) u.edF = Number(i); },
+    fEd: function (i) { u.edF = u.edF === Number(i) ? -1 : Number(i); },
+    fMas: function () { u.car.fiestas.push({ id: '', n: '', deco: '', t: '', on: true, d: '', h: '' }); u.edF = u.car.fiestas.length - 1; },
+    fBorra: function (i) { u.car.fiestas.splice(i, 1); u.edF = -1; },
+    carNo: function () { u.car = null; u.edF = -1; },
+    carSi: function () { pedir('guardarCarteles', [u.car], function () { u.car = null; u.edF = -1; avisar('Guardado. En tu web puede tardar un minuto.'); }); },
     mas: function () { u.mas = !u.mas; },
     turno: function (uid) {
       function abrir() {
@@ -476,6 +593,16 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   };
 
   document.addEventListener('click', function (e) {
+    var w = e.target.closest('[data-wa]');
+    if (w) { // se abre tu página de WhatsApp en otra pestaña, y acá ya queda hecho
+      if (!hecho(w.dataset.wa, w.dataset.k)) {
+        u.tocados[w.dataset.wa + ' ' + w.dataset.k] = Date.now();
+        clearTimeout(espera);
+        espera = setTimeout(refrescar, 15000);
+        setTimeout(function () { if (E && !ocupado && u.ver === 'agenda') dibujar(); }); // recién después de que se abra el link
+      }
+      return;
+    }
     var b = e.target.closest('[data-a]');
     if (!b || ocupado) return;
     var ya = HACER[b.dataset.a](b.dataset.v); // true: ya dibujó otra cosa
@@ -483,6 +610,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   });
   document.addEventListener('change', function (e) {
     if (e.target.dataset.g === 'desde') { u.reglas.desde = e.target.value; return dibujar(); }
+    if (e.target.dataset.w && e.target.type === 'date') return dibujar();
+    if (e.target.dataset.v === 's' && u.av) return dibujar();
     if (!e.target.dataset.c || ocupado) return;
     u[e.target.dataset.c] = e.target.value;
     limpiar();
@@ -490,6 +619,13 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   });
   // Mientras escribe no se vuelve a dibujar, para no perder el cursor.
   document.addEventListener('input', function (e) {
+    var w = e.target.dataset.w, v = e.target.value;
+    if (w) { if (w.length > 1) u.car.fiestas[u.edF][w[1]] = v; else u.car.libre[w] = v; $('guardarW').hidden = !carSucio(); return; }
+    if (u.av && e.target.closest('#avi')) {
+      u.av[e.target.dataset.v] = v;
+      $('avPrev').textContent = textoAviso(E.cerrados.filter(function (x) { return x.d === u.av.d; })[0], u.av.m);
+      return;
+    }
     if (e.target.id === 'bq') { u.bq = e.target.value; $('lista').innerHTML = listaClientes(); return; }
     if (e.target.dataset.g) { u.reglas[e.target.dataset.g] = e.target.value; $('guardarG').hidden = !sucias(); return; }
     if (e.target.dataset.f) { u.ficha[e.target.dataset.f] = e.target.value; $('guardarF').hidden = !fichaSucia(); return; }
@@ -500,6 +636,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   });
   // Al volver a la admin después de un rato, trae los turnos nuevos, salvo que haya algo a medio hacer.
   document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && E && Object.keys(u.tocados).length && !ocupado) return refrescar();
     if (!document.hidden && E && !$('clave') && !ocupado && (u.ver === 'agenda' || u.ver === 'libre') && !u.abiertas && !u.conf && Date.now() - visto > 120000) HACER.cargar();
   });
   if (pase) HACER.cargar(); else pedirIngreso();

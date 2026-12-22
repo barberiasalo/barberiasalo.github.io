@@ -224,6 +224,8 @@ nav p a{color:inherit;text-decoration:none}
 .ig{display:inline-flex;align-items:center;gap:6px;color:var(--soft);text-decoration:none}.ig:hover{color:var(--ink)}
 @media(max-width:600px){footer{padding-bottom:84px}}
 .aviso-top{background:#f3f1ee;color:#161616;text-align:center;padding:10px 16px;font:500 15px/1.4 "DM Sans",sans-serif}
+.aviso-top p{margin:0;max-width:900px;margin-inline:auto;overflow-wrap:anywhere}.aviso-top p+p{margin-top:6px;padding-top:6px;border-top:1px solid #1616162e}
+.sin-fiesta #nieve,.sin-fiesta #fuegos,.sin-fiesta .cap-nieve,.sin-fiesta .luces,.sin-fiesta .estela,.sin-fiesta .gorrito,.sin-fiesta .papa{display:none!important}
 .aviso-top[hidden],.resena[hidden]{display:none}
 .resena{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:40px;padding:0 14px;border:1.5px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;font-size:15px;white-space:nowrap}
 .gracias small{display:block;margin-top:8px;color:var(--soft);font-size:14px}
@@ -480,6 +482,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 
 
 
+  const logoSiempre = document.querySelector('.logo-col').innerHTML;
   // ===== Toque navideño: se muestra solo del 1/12 al 24/12 (después sigue el de Año Nuevo) =====
   {
     const h = new Date(), m = h.getMonth(), d = h.getDate();
@@ -651,6 +654,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     }
   }
 
+  leerCarteles();
+
   // Estrella fugaz que recorre despacio el borde de las letras del logo, del 1/12 al 31/12
   if (new Date().getMonth() === 11 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     // Contorno del logo (x y x y...), en las medidas del dibujo: 900 x 470
@@ -720,16 +725,45 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   const RESENA_URL = 'https://g.page/r/CeMNmjzsf5iFEBM/review';
   if (RESENA_URL) { $('resena').href = RESENA_URL; $('resena').hidden = false; }
 
-  // Cartel de aviso: se escribe en el archivo aviso.txt del repositorio (vacío o borrado = sin cartel).
-  // Opcional, en la primera línea: "hasta: 10/01/2027" para que se oculte solo después de esa fecha.
-  fetch('aviso.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
-    let lineas = t.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-    const h = lineas[0] && lineas[0].match(/^hasta:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i);
-    if (h) { if (new Date() > new Date(+h[3], h[2] - 1, +h[1], 23, 59)) return; lineas = lineas.slice(1); }
-    const txt = lineas.join(' ');
-    if (!txt || /<html/i.test(t)) return;
-    $('avisoTop').textContent = txt; $('avisoTop').hidden = false;
-  }).catch(() => {});
+  // carteles-en-vivo: los carteles y saludos se manejan desde la admin (Mi web > Carteles y Disponibilidad).
+  // Si no contesta, la web queda como siempre: sin cartel, y con Navidad y Año Nuevo en sus fechas.
+  function leerCarteles() {
+    const raiz = document.documentElement, chip = $('fiestas'), logo = document.querySelector('.logo-col');
+    const de = ['navidad', 'anio', 'enero'].filter(k => raiz.classList.contains(k));
+    const antes = { chip: chip.innerHTML, logo: logo.innerHTML, dibujo: window.FIESTAS };
+    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+    const lista = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x.t === 'string' && x.t && x.d <= hoy && x.h >= hoy);
+
+    let conLogo = true, dice = '';
+
+    function poner(c) {
+      $('avisoTop').replaceChildren(...lista(c.carteles).map(x => {
+        const p = document.createElement('p');
+        p.textContent = x.t + (x.i > hoy ? ' ¡Reservá con tiempo!' : '');
+        return p;
+      }));
+      $('avisoTop').hidden = !$('avisoTop').children.length;
+
+      // Navidad y Año Nuevo salen siempre, salvo que se apaguen desde la admin
+      const suya = de.length ? c[de[0]] || {} : null, deco = !!suya && suya.on !== false;
+      de.forEach(k => raiz.classList.toggle(k, deco));
+      raiz.classList.toggle('sin-fiesta', !!suya && !deco);
+      if (de.includes('enero') && deco !== conLogo) { logo.innerHTML = deco ? antes.logo : logoSiempre; conLogo = deco; }
+      window.FIESTAS = deco ? antes.dibujo : '';
+      const saludo = (deco ? suya.t : (lista(c.fiestas)[0] || {}).t) || '';
+      if (saludo !== dice) { if (saludo) chip.textContent = saludo; else chip.innerHTML = antes.chip; dice = saludo; window.nevar?.(); }
+      chip.hidden = !deco && !saludo;
+    }
+
+    try { const g = JSON.parse(localStorage.getItem('salo_carteles')); if (g && Date.now() - g.al < 864e5) poner(g.c); } catch {}
+    const corte = new AbortController();
+    setTimeout(() => corte.abort(), 15000);
+    fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec?carteles=1', { credentials: 'omit', signal: corte.signal }).then(r => r.json()).then(c => {
+      if (!c || !Array.isArray(c.carteles)) return;
+      poner(c);
+      localStorage.setItem('salo_carteles', JSON.stringify({ al: Date.now(), c }));
+    }).catch(() => {});
+  }
 
   // Instalar como app
   if ('serviceWorker' in navigator && location.protocol === 'https:' && /github\.io$|barberiasalo/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
