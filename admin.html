@@ -114,7 +114,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var C = null, leido = 0; // lo mismo, de los clientes
   var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'darPremio', 'sacarPremio', 'guardarReglas'];
   var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, salir: false, bq: '', filtro: 0, reglas: null, mas: false, de: '', tocados: {}, vistos: {}, ayuda: false, foco: '', irFoco: false, cancela: '', carteles: false, car: null, edF: -1, av: null };
-  var espera, reloj, deshacer = null, ocupado = false;
+  var reloj, deshacer = null, ocupado = false;
 
   function $(id) { return document.getElementById(id); }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -163,7 +163,11 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         if (r.entrar) { fin(); return pedirIngreso(); }
         if (r.error) return mal(r.error, r.clave);
         fin();
-        if (DE_CLIENTES.indexOf(funcion) >= 0) { C = r; leido = Date.now(); if (C.reglas) C.reglas.msj = C.reglas.msj.replace(/https?:\/\/(barberiasalo\.github\.io)\/?/g, '$1'); } else { E = r; visto = Date.now(); }
+        if (DE_CLIENTES.indexOf(funcion) >= 0) { C = r; leido = Date.now(); if (C.reglas) C.reglas.msj = C.reglas.msj.replace(/https?:\/\/(barberiasalo\.github\.io)\/?/g, '$1'); } else {
+          E = r; visto = Date.now();
+          E.wa = E.wa || {};
+          E.turnos.forEach(function (t) { E.wa[t.uid] = E.wa[t.uid] || { r: {}, c: { cambio: t.movido } }; });
+        }
         if (r.pendientes) { avisar(''); u.conf = { funcion: funcion, datos: datos, listo: listo, turnos: r.pendientes }; return dibujar(); }
         u.conf = null;
         listo(r);
@@ -291,66 +295,49 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       ? 'intent://send?phone=549' + tel + (texto ? '&text=' + texto : '') + '#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'
       : web;
   }
-  // Le avisa a tu script que lo tocaste, para que ponga la ✔ en Calendar. Sigue aunque te vayas a WhatsApp.
+  // Guarda la marca por detrás. Sigue aunque te vayas a WhatsApp, y si se corta vuelve a probar.
   function registrar(x) {
-    var p = x.split(' '), m = E.wa && E.wa[p[0]];
-    u.tocados[x].n++;
-    if (m) fetch(m[p[1]].l, { mode: 'no-cors', credentials: 'omit', cache: 'no-store', keepalive: true }).catch(function () {});
+    var p = x.split(' '), t = E && E.turnos.filter(function (y) { return y.uid === p[0]; })[0];
+    if (!t || !u.tocados[x]) { delete u.tocados[x]; return; }
+    u.tocados[x]++;
+    mandar('marcar', [p[0], p[1], t.f], true).then(function () {
+      if (E && E.wa[p[0]]) E.wa[p[0]][p[1]].ok = true;
+      delete u.tocados[x];
+    }, function () {
+      if (!u.tocados[x] || !E) return;
+      if (u.tocados[x] < 4) return setTimeout(function () { registrar(x); }, 8000);
+      delete u.tocados[x];
+      avisar('No se pudo guardar que ya hiciste ese WhatsApp de ' + t.n + '. Tocalo de nuevo.');
+      redibujar();
+    });
   }
 
-  // Los dos botones de WhatsApp de cada turno. La marca de hecho es la misma de Google Calendar.
+  // Los dos botones de WhatsApp de cada turno. Las marcas las guarda la admin.
   function botonesWa(t) {
-    if (!E.wa) return '';
-    var m = E.wa[t.uid], cambio = m && (m.c.cambio || t.movido);
-    if (!m) return '<div class="wa"><p class="s">' + (Date.parse(t.f) - Date.parse(E.hoy) >= 30 * 864e5 ? 'Los botones de WhatsApp aparecen 30 días antes.' : 'Los botones de WhatsApp todavía no están en tu Google Calendar.') + '</p></div>';
+    var cambio = E.wa[t.uid].c.cambio;
+    if (!t.t) return '<div class="wa"><p class="s">No dejó un celular completo, así que no se le puede escribir desde acá.</p></div>';
     function uno(k, falta, listo) {
       var si = hecho(t.uid, k);
-      // Sin un celular completo no se puede armar acá: va por la página de siempre, que también lo marca.
-      var link = t.t ? linkWa(t, k, cambio) : m[k].l;
+      var link = linkWa(t, k, cambio);
       return '<a' + (link.indexOf('intent:') ? ' target="_blank"' : '') + ' rel="noopener noreferrer" href="' + esc(link) + '" data-wa="' + esc(t.uid) + '" data-k="' + k + '" class="' + (si ? 'ok' : '') + '" aria-label="' + (si ? listo + ', hecho' : 'Falta: ' + falta) + ', ' + esc(t.n) + '"><span>' + (si ? listo : falta) + (k === 'r' ? ' <span class="hr">' + horaAviso(t) + '</span>' : '') + '</span></a>';
     }
     return '<div class="wa">' + uno('r', 'Programar recordatorio', 'Recordatorio') + (cambio ? uno('c', 'Avisar el cambio', 'Cambio avisado') : uno('c', 'Enviar confirmación', 'Confirmación')) + '</div>';
   }
   function resumenWa(l) {
-    if (!E.wa) return '';
-    var r = 0, c = 0, sin = 0;
-    l.forEach(function (t) { var m = E.wa[t.uid]; if (!m) sin++; else { if (!hecho(t.uid, 'r')) r++; if (!hecho(t.uid, 'c')) c++; } });
-    if (!r && !c) return sin ? '' : '<p class="s listo">✔ Todo hecho</p>';
+    var r = 0, c = 0;
+    l = l.filter(function (t) { return t.t; });
+    l.forEach(function (t) { if (!hecho(t.uid, 'r')) r++; if (!hecho(t.uid, 'c')) c++; });
+    if (!r && !c) return l.length ? '<p class="s listo">✔ Todo hecho</p>' : '';
     return '<p class="s falta">Falta' + (r + c > 1 ? 'n ' : ' ') + (r ? pl(r, 'recordatorio', 'recordatorios') : '') + (r && c ? ' y ' : '') + (c ? pl(c, 'confirmación', 'confirmaciones') : '') + '</p>';
   }
-  // Al tocar un botón queda verde en el momento. Después se compara con Calendar por detrás: si a los
-  // dos minutos la marca sigue sin estar, vuelve a figurar como faltante.
+  // Al tocar un botón queda verde en el momento y se guarda por detrás.
   function hecho(uid, k) { return E.wa[uid][k].ok || !!u.tocados[uid + ' ' + k]; }
-  function refrescar() {
-    clearTimeout(espera);
-    if (!Object.keys(u.tocados).length) return;
-    fetch(PUERTA, { method: 'POST', credentials: 'omit', body: JSON.stringify({ pase: pase, accion: 'marcas', datos: [] }) })
-      .then(function (r) { return r.json(); })
-      .then(function (r) {
-        if (r.entrar) return pedirIngreso();
-        if (r.error || !r.wa) throw new Error();
-        if (E) { E.turnos = r.turnos; E.wa = r.wa; E.nov = r.nov; }
-      }).catch(function () {})
-      .then(function () {
-        if (!E) return;
-        var perdidos = 0;
-        Object.keys(u.tocados).forEach(function (x) {
-          var p = x.split(' '), m = E.wa && E.wa[p[0]];
-          if (m && m[p[1]].ok) delete u.tocados[x];
-          else if (Date.now() - u.tocados[x].al > 120000 && u.tocados[x].n > 1) { delete u.tocados[x]; perdidos++; }
-          else if (Date.now() - u.tocados[x].al > 10000) registrar(x); // por si el primer aviso se cortó
-        });
-        if (perdidos) avisar('En tu Google Calendar no quedó marcado ' + (perdidos > 1 ? 'lo que tocaste' : 'ese WhatsApp') + '. Tocalo de nuevo.');
-        if (!ocupado && u.ver === 'agenda' && !$('clave')) dibujar();
-        if (Object.keys(u.tocados).length) espera = setTimeout(refrescar, 15000);
-      });
-  }
 
   // Notificaciones en este aparato. "aca" es su huella si ya está anotado en el navegador.
   var aca = '', PUEDE = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   function elegido(v) { try { if (v) localStorage.setItem('salo_avisos', v); return localStorage.getItem('salo_avisos'); } catch (e) { return ''; } }
-  function mandar(accion, datos) {
-    return fetch(PUERTA, { method: 'POST', credentials: 'omit', body: JSON.stringify({ pase: pase, accion: accion, datos: datos }) })
+  function mandar(accion, datos, seguir) {
+    return fetch(PUERTA, { method: 'POST', credentials: 'omit', keepalive: !!seguir, body: JSON.stringify({ pase: pase, accion: accion, datos: datos }) })
       .then(function (r) { return r.json(); }, function () { throw new Error('No me pude conectar. Probá de nuevo.'); })
       .then(function (r) {
         if (r.entrar) { pedirIngreso(); throw new Error('Volvé a entrar y probá de nuevo.'); }
@@ -393,6 +380,15 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     suscribir().then(redibujar, function () { aca = ''; redibujar(); });
   }
   function avisosAca() { return !!aca && E.noti.ids.indexOf(aca) >= 0; }
+  // El script viejo de recordatorios ya no hace falta, pero recién cuando sus marcas están guardadas acá.
+  function vistaTraspaso() {
+    var x = E.traspaso;
+    if (x === null) return '<div class="ojo col" style="margin-bottom:14px"><p><b>No apagues todavía el script viejo de recordatorios.</b> No pude leer tu Google Calendar para traer lo que ya hiciste.</p><p class="s">En Apps Script, "Admin Barbería Salo", elegí "autorizar", tocá Ejecutar y después actualizá esta página.</p></div>';
+    var visto;
+    try { visto = localStorage.getItem('salo_traspaso'); } catch (e) {}
+    if (!x || visto) return '';
+    return '<div class="ojo col" style="margin-bottom:14px"><p><b>✔ Ya podés apagar el script viejo de recordatorios.</b> La admin ahora guarda todo por su cuenta. De Google Calendar traje ' + pl(x.r, 'recordatorio', 'recordatorios') + ' y ' + pl(x.c, 'confirmación', 'confirmaciones') + ' que ya habías hecho.</p>' + boton('traspasoVisto', 'Entendido', ' style="align-self:flex-start"') + '</div>';
+  }
   function vistaActivar() {
     if (!E.noti || !PUEDE || elegido()) return '';
     return '<div class="card col" style="margin-bottom:14px"><div><b>🔔 ¿Te aviso acá?</b><p class="s">Te llega una notificación cuando entra, cambia o se cancela un turno, aunque la admin esté cerrada.</p></div><div class="dos">' +
@@ -473,7 +469,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       de[t.f].push(t);
     });
     var ver = u.mas ? dias : dias.slice(0, 4), resto = dias.slice(ver.length).reduce(function (n, f) { return n + de[f].length; }, 0);
-    return '<h1>Agenda</h1>' + vistaActivar() + vistaCambios() + (de[E.hoy] ? '' : '<p class="s">' + (dias.length ? 'Hoy no te quedan turnos.' : 'No tenés turnos reservados.') + '</p>') + (E.wa && E.turnos.some(function (t) { return E.wa[t.uid] && !hecho(t.uid, 'r'); }) ? '<p class="s">Para programar un recordatorio: en WhatsApp, mantené apretado Enviar y elegí el día del turno y la hora que dice el botón.</p>' : '') + (E.wa === null ? '<p class="s">No pude leer tu Google Calendar, así que no sé qué WhatsApp faltan. En Apps Script, ejecutá "autorizar".</p>' : '') + '<div class="g">' +
+    return '<h1>Agenda</h1>' + vistaTraspaso() + vistaActivar() + vistaCambios() + (de[E.hoy] ? '' : '<p class="s">' + (dias.length ? 'Hoy no te quedan turnos.' : 'No tenés turnos reservados.') + '</p>') + (E.turnos.some(function (t) { return t.t && !hecho(t.uid, 'r'); }) ? '<p class="s">Para programar un recordatorio: en WhatsApp, mantené apretado Enviar y elegí el día del turno y la hora que dice el botón.</p>' : '') + '<div class="g">' +
       ver.map(function (f) {
         return '<div class="card"><div class="r" style="padding-bottom:10px"><div><b style="font-size:18px">' + (f === E.hoy ? 'Hoy, ' + sem(f) : mayus(sem(f))) + ' ' + dia(f) + '</b>' + resumenWa(de[f]) + '</div><span class="s" style="flex:none">' + pl(de[f].length, 'turno', 'turnos') + '</span></div>' +
           de[f].map(function (t) { return '<div class="tur' + (t.uid === u.foco ? ' foco' : '') + '"><button type="button" class="turno" data-a="turno" data-v="' + esc(t.uid) + '"><b>' + t.h + '</b><span><b>' + esc(t.n) + '</b><span class="s">' + esc(t.s) + '</span></span>' + flecha('m3 6 6 6-6 6') + '</button>' + vistaReprogramado(t) + botonesWa(t) + vistaCancelar(t) + '</div>'; }).join('') + '</div>';
@@ -684,6 +680,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     carNo: function () { u.car = null; u.edF = -1; },
     carSi: function () { pedir('guardarCarteles', [u.car], function () { u.car = null; u.edF = -1; avisar('Guardado. En tu web puede tardar un minuto.'); }); },
     cambioVisto: cambioVisto,
+    traspasoVisto: function () { try { localStorage.setItem('salo_traspaso', 'si'); } catch (e) {} E.traspaso = undefined; },
     verTurno: irAlTurno,
     cancela: function (uid) { u.cancela = uid; },
     cancelaNo: function () { u.cancela = ''; },
@@ -794,10 +791,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (w) { // el link abre WhatsApp, y acá ya queda hecho
       if (!hecho(w.dataset.wa, w.dataset.k)) {
         var x = w.dataset.wa + ' ' + w.dataset.k;
-        u.tocados[x] = { al: Date.now(), n: 0 };
+        u.tocados[x] = 1;
         registrar(x);
-        clearTimeout(espera);
-        espera = setTimeout(refrescar, 15000);
         setTimeout(function () { if (E && !ocupado && u.ver === 'agenda') dibujar(); }); // recién después de que se abra el link
       }
       return;
@@ -840,7 +835,6 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   });
   // Al volver a la admin después de un rato, trae los turnos nuevos, salvo que haya algo a medio hacer.
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && E && Object.keys(u.tocados).length && !ocupado) return refrescar();
     if (!document.hidden && E && !$('clave') && !ocupado && (u.ver === 'agenda' || u.ver === 'libre') && !u.abiertas && !u.conf && Date.now() - visto > 120000) HACER.cargar();
   });
   if (pase) HACER.cargar(); else pedirIngreso();
