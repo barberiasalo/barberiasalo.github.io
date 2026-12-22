@@ -215,10 +215,22 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
   function poner(r, cuando) {
     E = r; visto = cuando; vieja = false;
+    corregir(E.corr);
     E.wa = E.wa || {};
     E.turnos.forEach(function (t) { E.wa[t.uid] = E.wa[t.uid] || { r: {}, c: { cambio: t.movido } }; });
     // Lo que marcaste mientras viajaba esta respuesta también vale.
     Object.keys(hechas).forEach(function (x) { var p = x.split(' '); if (E.wa[p[0]]) E.wa[p[0]][p[1]].ok = true; });
+  }
+  // Vale el nombre y el celular de la ficha, no los que se escribieron al reservar.
+  function corregir(l) {
+    if (!E) return;
+    [E.turnos, E.pasados, E.nov, E.espera].forEach(function (lista) {
+      (lista || []).forEach(function (t) {
+        var va = (l || {})[sinTildes(t.n).replace(/\s+/g, ' ').trim() + '|' + (t.t || '')];
+        if (va) { t.n = va.n || t.n; if (va.t) t.t = va.t; }
+      });
+    });
+    E.turnos.forEach(function (t) { var c = !t.t && fichaDe(t.uid); if (c && c.t) t.t = c.t; }); // reservó sin celular y se lo cargaste después
   }
   // Mientras hay algo a medio hacer, lo que llega por detrás no se lo toca.
   function editando() {
@@ -276,6 +288,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function ponerClientes(r) {
     C = r; leido = Date.now();
     C.clientes.forEach(function (c) { c.fi = c.fi || []; c.debe = c.debe || 0; });
+    corregir(C.corr);
+    if (E && !vieja) guardarCopia();
     if (C.reglas) C.reglas.msj = C.reglas.msj.replace(/https?:\/\/(barberiasalo\.github\.io)\/?/g, '$1');
   }
 
@@ -894,7 +908,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     (C ? C.clientes : []).forEach(function (c) { (c.uids || []).forEach(function (uid) { estan[uid] = true; }); });
     // Cada diez minutos, o antes si entró un turno nuevo.
     if (C && Date.now() - leido < (E.turnos.every(function (t) { return estan[t.uid]; }) ? 6e5 : 6e4)) return;
-    function descuentos() { return JSON.stringify(E.turnos.concat(E.pasados || []).map(function (t) { var c = fichaDe(t.uid); return [descDe(t.uid) || 0, c ? c.debe : 0]; })); }
+    function descuentos() { return JSON.stringify(E.turnos.concat(E.pasados || []).map(function (t) { var c = fichaDe(t.uid); return [descDe(t.uid) || 0, c ? c.debe : 0, t.n, t.t]; })); }
     mandar('cargarClientes', []).then(function (r) {
       var era = descuentos();
       ponerClientes(r);
