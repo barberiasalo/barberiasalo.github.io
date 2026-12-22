@@ -769,6 +769,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 
     function poner(c) {
       ponerSemana(c.semana);
+      if (Array.isArray(c.fotos)) { ordenFotos = c.fotos; pintarFotos(); }
       $('avisoTop').replaceChildren(...lista(c.carteles).map(x => {
         const p = document.createElement('p');
         p.textContent = x.t + (x.i > hoy ? ' ¡Reservá con tiempo!' : '');
@@ -800,22 +801,31 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   // Instalar como app
   if ('serviceWorker' in navigator && location.protocol === 'https:' && /github\.io$|barberiasalo/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-  // Galería: muestra las fotos de la carpeta "fotos" del repositorio de GitHub
+  // Galería: muestra las fotos de la carpeta "fotos" del repositorio de GitHub, en el orden elegido en la admin.
+  // Las que no tienen orden van primero, por nombre. Con var, porque los carteles guardados se leen antes.
+  var fotosWeb, ordenFotos;
+  function pintarFotos() {
+    if (!fotosWeb || !fotosWeb.length) return;
+    const o = ordenFotos || [], g = $('galeria');
+    const lista = [...fotosWeb].sort((a, b) => o.indexOf(a.name) - o.indexOf(b.name)).slice(0, 12);
+    if ([...g.children].map(a => a.dataset.n).join('/') === lista.map(f => f.name).join('/')) return;
+    g.replaceChildren(...lista.map(f => {
+      const a = document.createElement('a'), img = document.createElement('img');
+      a.dataset.n = f.name;
+      a.href = f.download_url; a.target = '_blank'; a.rel = 'noopener';
+      img.loading = 'lazy'; img.src = f.download_url; img.alt = 'Trabajo de Barbería Salo';
+      a.appendChild(img);
+      return a;
+    }));
+    $('trabajos').hidden = false;
+  }
   (async () => {
     try {
       const r = await fetch('https://api.github.com/repos/barberiasalo/barberiasalo.github.io/contents/fotos', { headers: { Accept: 'application/vnd.github+json' } });
       if (!r.ok) return;
-      const fotos = (await r.json()).filter(f => f.type === 'file' && /\.(jpe?g|png|webp)$/i.test(f.name))
-        .sort((a, b) => b.name.localeCompare(a.name, 'es', { numeric: true })).slice(0, 12);
-      if (!fotos.length) return;
-      const g = $('galeria');
-      fotos.forEach(f => {
-        const a = document.createElement('a'), img = document.createElement('img');
-        a.href = f.download_url; a.target = '_blank'; a.rel = 'noopener';
-        img.src = f.download_url; img.alt = 'Trabajo de Barbería Salo'; img.loading = 'lazy';
-        a.appendChild(img); g.appendChild(a);
-      });
-      $('trabajos').hidden = false;
+      fotosWeb = (await r.json()).filter(f => f.type === 'file' && /\.(jpe?g|png|webp)$/i.test(f.name))
+        .sort((a, b) => b.name.localeCompare(a.name, 'es', { numeric: true }));
+      pintarFotos();
     } catch (e) {}
   })();
 

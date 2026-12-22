@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#161616">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; worker-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; worker-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: https://raw.githubusercontent.com; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <title>Admin</title>
 <link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Josefin+Sans:wght@300;400&display=swap" rel="stylesheet">
@@ -29,7 +29,7 @@ button.sw:focus-visible{clip-path:none}
 input,select,textarea{display:block;width:100%;font:400 16px/1.4 "DM Sans",sans-serif;color:#f3f1ee;background:#191919;border:1.5px solid #4a4a4a;border-radius:10px;min-height:48px;padding:10px 12px;margin:6px 0 0}
 .fecha{display:block;position:relative}.fecha i{display:none}
 @media(pointer:coarse){.fecha.v input:not(:focus){color:transparent}.fecha.v input:not(:focus)+i{display:block;position:absolute;left:14px;top:50%;transform:translateY(-50%);font-style:normal;font-size:16px;font-weight:400;color:#b5b2ad;pointer-events:none}}
-a.bot{display:flex;align-items:center;justify-content:center;font-weight:500;color:#f3f1ee;text-decoration:none;border:1.5px solid #4a4a4a;border-radius:10px;min-height:44px;padding:8px 14px;flex:none}
+a.bot,label.bot{display:flex;align-items:center;justify-content:center;font-weight:500;color:#f3f1ee;text-decoration:none;border:1.5px solid #4a4a4a;border-radius:10px;min-height:44px;padding:8px 14px;flex:none}
 .cli{display:grid;grid-template-columns:1fr auto 12px;gap:12px;align-items:center;text-align:left;width:100%;padding:14px 16px;background:#202020;border-color:#363636;border-radius:14px}.cli b{display:block;font-size:18px}
 .cab{display:flex;align-items:center;justify-content:space-between;gap:12px}.cab h1{margin-bottom:0}
 .mas{flex:none;display:grid;place-items:center;width:52px;height:52px;padding:0;border-radius:50%;background:#f4f1ec;border-color:#f4f1ec;color:#161616}.mas svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
@@ -87,6 +87,15 @@ label{display:block;font-size:14px;font-weight:500;color:#c4c1bc}
 .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;align-items:start}
 .r{display:flex;align-items:center;justify-content:space-between;gap:12px}.r>button{flex:none}
 .dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tres{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ft{position:relative;display:block;width:100%;aspect-ratio:4/5;padding:0;border-radius:10px;overflow:hidden;background:#2a2a2a}.ft img{width:100%;height:100%;object-fit:cover;display:block}
+.ft span{position:absolute;left:6px;bottom:6px;min-width:24px;padding:2px 6px;border-radius:7px;background:rgba(0,0,0,.72);color:#fff;font-size:13px;font-weight:700}
+.ft.on{outline:3px solid #f4f1ec;outline-offset:2px}.ft.no img{opacity:.35}
+.ft .xx{position:absolute;top:4px;right:4px;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:rgba(0,0,0,.72);color:#fff}
+.mueve{display:flex;gap:8px}.mueve button{flex:1 1 auto;padding-left:10px;padding-right:10px}
+label.bot{position:relative;cursor:pointer;text-align:center}label.bot input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}label.bot:focus-within{outline:3px solid #8fb8ee;outline-offset:2px}
+@media(min-width:900px){.fotos{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .fila{display:flex;flex-wrap:wrap;gap:10px}
 .s{color:#b5b2ad;font-size:15px}
 .linea{border-bottom:1px solid #363636;padding-bottom:12px}.linea:last-child{border:0;padding:0}
@@ -148,7 +157,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var hechas = {}; // marcas de WhatsApp recién guardadas
   var C = null, leido = 0; // lo mismo, de los clientes
   var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'darPremio', 'sacarPremio', 'guardarReglas'];
-  var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, salir: false, bq: '', filtro: 0, reglas: null, dia: '', anota: null, mueve: null, amp: null, sem: null, semVer: false, falta: false, abierto: '', camb: false, de: '', tocados: {}, vistos: {}, foco: '', irFoco: false, cancela: '', carteles: false, car: null, edF: -1, av: null };
+  var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, salir: false, bq: '', filtro: 0, reglas: null, dia: '', anota: null, mueve: null, sube: [], ord: null, foto: '', saca: false, permiso: false, amp: null, sem: null, semVer: false, falta: false, abierto: '', camb: false, de: '', tocados: {}, vistos: {}, foco: '', irFoco: false, cancela: '', carteles: '', car: null, edF: -1, av: null };
   var reloj, deshacer = null, ocupado = false;
 
   function $(id) { return document.getElementById(id); }
@@ -325,8 +334,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
 
   function vistaClave() {
-    if (E.claveQueda === null) return '';
-    return '<div class="ojo r" style="margin-bottom:18px"><p>' + (E.claveQueda ? 'En unos ' + E.claveQueda + ' días vence la clave de cal.com.' : 'La clave de cal.com está por vencer.') + ' Tu web sigue andando igual, pero la admin la necesita.</p>' + boton('clave', 'Cambiarla', ' style="flex:none"') + '</div>';
+    return vistaVence() + (E.claveQueda === null ? '' : '<div class="ojo r" style="margin-bottom:18px"><p>' + (E.claveQueda ? 'En unos ' + E.claveQueda + ' días vence la clave de cal.com.' : 'La clave de cal.com está por vencer.') + ' Tu web sigue andando igual, pero la admin la necesita.</p>' + boton('clave', 'Cambiarla', ' style="flex:none"') + '</div>');
   }
 
   // f: el primer día que se acaba de anular, para ofrecer avisarlo en la web.
@@ -523,7 +531,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return '<div class="wa">' + uno('r', 'Recordatorio', 'Recordatorio') + (cambio ? uno('c', 'Avisar cambio', 'Cambio avisado') : uno('c', 'Confirmación', 'Confirmación')) + '</div>';
   }
   function faltan1(t) { return t.t ? !hecho(t.uid, 'r') + !hecho(t.uid, 'c') : 0; }
-  function faltanWa(l) { return l.reduce(function (n, t) { return n + faltan1(t); }, 0); }
+  // Cuenta turnos, no mensajes: con uno o los dos sin hacer, suma 1.
+  function faltanWa(l) { return l.filter(faltan1).length; }
   // Al tocar un botón queda verde en el momento y se guarda por detrás.
   function hecho(uid, k) { return E.wa[uid][k].ok || !!u.tocados[uid + ' ' + k]; }
 
@@ -806,10 +815,130 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
 
   function solapas() {
-    return '<h1>Mi web</h1><div class="dos">' + boton('solapa', 'Servicios', ' data-v="" class="' + (u.carteles ? '' : 'on') + '" aria-pressed="' + !u.carteles + '"') + boton('solapa', 'Carteles', ' data-v="1" class="' + (u.carteles ? 'on' : '') + '" aria-pressed="' + u.carteles + '"') + '</div>';
+    return '<h1>Mi web</h1><div class="dos tres">' + [['', 'Servicios'], ['1', 'Carteles'], ['fotos', 'Fotos']].map(function (x) {
+      return boton('solapa', x[1], ' data-v="' + x[0] + '" class="' + (u.carteles === x[0] ? 'on' : '') + '" aria-pressed="' + (u.carteles === x[0]) + '"');
+    }).join('') + '</div>';
   }
   function carSucio() { return !!u.car && JSON.stringify(u.car) !== JSON.stringify(E.car); }
   function campoFecha(texto, k, v, vacio) { return '<label>' + texto + '<span class="fecha' + (v ? '' : ' v') + '"><input type="date" data-w="' + k + '" value="' + esc(v) + '"><i aria-hidden="true">' + vacio + '</i></span></label>'; }
+
+  function vistaVence() {
+    var q = E.fotosQueda;
+    // Un mes antes, solo en Mi web. La última semana, en todos lados.
+    if (typeof q !== 'number' || (q > 7 && u.ver !== 'web') || u.permiso) return '';
+    return '<div class="ojo r" style="margin-bottom:18px"><p>' + (q ? 'En ' + pl(q, 'día', 'días') + ' vence' : 'Está venciendo') + ' el permiso para subir fotos.</p>' + boton('irPermiso', 'Renovarlo', ' style="flex:none"') + '</div>';
+  }
+
+  // Fotos: G es { lista, permiso, motivo }, o null hasta que se piden. La lista va en el orden de la web.
+  var G = null, falloFotos = '', locales = {}, EN_WEB = 12;
+  var PERMISO = 'https://github.com/settings/personal-access-tokens/new?name=Fotos%20de%20mi%20web&description=Para%20subir%20fotos%20desde%20la%20admin&target_name=barberiasalo&expires_in=365&contents=write';
+  function traerFotos() { falloFotos = ''; return pedirFotos('cargarFotos', [], function () { avisar(''); }); }
+  function pedirFotos(accion, datos, listo) {
+    ocupado = true;
+    document.body.className = 'ocupado';
+    avisar(accion === 'cargarFotos' ? '' : 'Guardando…');
+    dibujar();
+    mandar(accion, datos).then(function (r) {
+      ocupado = false; document.body.className = '';
+      G = r.fotos;
+      if (G.permiso) listo(); else avisar('');
+      dibujar();
+    }, function (e) {
+      ocupado = false; document.body.className = '';
+      if ($('clave') || !E) return;
+      if (!G) { falloFotos = e.message; avisar(''); } else avisar(e.message);
+      dibujar();
+    });
+    return true;
+  }
+  function vistaFotos() {
+    if (!G) return solapas() + (falloFotos ? '<div class="card col"><p>' + esc(falloFotos) + '</p>' + boton('traerFotos', 'Probar de nuevo') + '</div>' : '<p class="s">Buscando tus fotos…</p>');
+    if (!G.permiso || u.permiso) return solapas() + vistaPermiso();
+    var l = u.ord || G.lista;
+    var x = solapas() + '<div class="card col"><h2>Subir fotos</h2>';
+    if (u.sube.length) {
+      x += '<div class="fotos">' + u.sube.map(function (y, i) { return '<div class="ft"><img src="' + y.url + '" alt="Foto ' + (i + 1) + ' para subir">' + boton('subeSin', '✕', ' class="xx" data-v="' + y.id + '" aria-label="No subir la foto ' + (i + 1) + '"') + '</div>'; }).join('') + '</div>' +
+        '<p class="s">Si se ve la cara de un cliente, pedile permiso antes de subirla.</p><div class="dos">' + boton('subeNo', 'Descartar') + boton('subeSi', 'Subir ' + pl(u.sube.length, 'foto', 'fotos'), ' class="on"') + '</div>';
+    } else {
+      x += '<div class="dos"><label class="bot">Sacar una foto<input type="file" accept="image/*" capture="environment" data-foto="1"></label><label class="bot">Elegir de la galería<input type="file" accept="image/*" multiple data-foto="1"></label></div>' +
+        '<p class="s">Se achican solas y se les borra el lugar donde las sacaste.</p>';
+    }
+    x += '</div><div class="card col"><h2>Mis trabajos</h2>';
+    if (!l.length) return x + '<p class="s">Todavía no hay fotos. Cuando subas la primera, aparece la parte "Mis trabajos" en tu web.</p></div>';
+    x += '<p class="s">Tocá una para moverla o sacarla.' + (l.length > EN_WEB ? ' En tu web se ven las primeras ' + EN_WEB + '.' : '') + '</p><div class="fotos">' + l.map(function (n, i) {
+      return '<button type="button" class="ft' + (n === u.foto ? ' on' : '') + (i < EN_WEB ? '' : ' no') + '" data-a="foto" data-v="' + esc(n) + '" aria-pressed="' + (n === u.foto) + '" aria-label="Foto ' + (i + 1) + (i < EN_WEB ? '' : ', no se ve en tu web') + '"><img loading="lazy" data-n="' + esc(n) + '" src="' + esc(locales[n] || 'fotos/' + encodeURIComponent(n)) + '" alt=""><span>' + (i + 1) + '</span></button>';
+    }).join('') + '</div></div>';
+    var i = l.indexOf(u.foto);
+    if (i < 0 && !u.ord) return x;
+    x += '<div class="pie col" style="gap:8px">';
+    if (i >= 0 && u.saca) x += '<div class="ojo col" style="margin:0"><p><b>¿Sacar la foto ' + (i + 1) + ' de tu web?</b></p><p class="s">Deja de verse, pero GitHub puede guardar una copia en su historial.</p><div class="dos">' + boton('sacaNo', 'No, dejarla') + boton('sacaSi', 'Sí, sacarla', ' class="on"') + '</div></div>';
+    else if (i >= 0) x += '<div class="mueve">' + boton('fotoVa', '‹', ' data-v="-1" aria-label="Mover un lugar antes"' + (i ? '' : ' disabled')) + boton('fotoVa', '›', ' data-v="1" aria-label="Mover un lugar después"' + (i < l.length - 1 ? '' : ' disabled')) + boton('fotoVa', 'Primera', ' data-v="uno"' + (i ? '' : ' disabled')) + (u.ord ? '' : boton('saca', 'Sacar')) + '</div>';
+    if (u.ord) x += '<div class="dos">' + boton('ordNo', 'Descartar') + boton('ordSi', 'Guardar el orden', ' class="on"') + '</div>';
+    return x + '</div>';
+  }
+  function vistaPermiso() {
+    return '<div class="card col"><h2>Permiso para las fotos</h2>' + (G.motivo ? '<p class="falta">' + esc(G.motivo) + '</p>' : '<p>Tus fotos se guardan en GitHub, así que la admin necesita un permiso tuyo. Se hace una vez y dura un año.</p>') +
+      '<p>1. Abrí <a href="' + esc(PERMISO) + '" target="_blank" rel="noopener">este link de GitHub</a>, con la cuenta que usás para subir los archivos. Ya viene casi todo completo.</p>' +
+      '<p>2. En "Repository access", elegí <b>Only select repositories</b> y marcá solo <b>barberiasalo.github.io</b>.</p>' +
+      '<p>3. Más abajo, en "Permissions", fijate que diga <b>Contents: Read and write</b>.</p>' +
+      '<p>4. Tocá <b>Generate token</b>, copiá lo que aparece y pegalo acá.</p>' +
+      '<label>Permiso<input type="password" id="permiso" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' + boton('permisoSi', 'Guardar el permiso', ' class="pri"') + (G.permiso ? boton('permisoNo', 'Ahora no') : '') +
+      '<p class="s">Queda guardado en tu cuenta de Google. No se lo pases a nadie, ni lo mandes por chat.</p></div>';
+  }
+  // Achica la foto acá mismo. Al volver a dibujarla queda derecha y sin datos ocultos (lugar, fecha, celular).
+  function achicar(archivo) {
+    return new Promise(function (si, no) {
+      var url = URL.createObjectURL(archivo), im = new Image();
+      function mal() { URL.revokeObjectURL(url); no(new Error('No pude leer una de las fotos. Probá con otra, en JPG.')); }
+      im.onerror = mal;
+      im.onload = function () {
+        var e = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'), x = c.getContext('2d');
+        c.width = Math.max(1, Math.round(im.naturalWidth * e)); c.height = Math.max(1, Math.round(im.naturalHeight * e));
+        x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+        x.imageSmoothingQuality = 'high';
+        x.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) {
+          if (!b) return mal();
+          var l = new FileReader();
+          l.onload = function () { si({ id: [].map.call(crypto.getRandomValues(new Uint8Array(4)), function (y) { return ('0' + y.toString(16)).slice(-2); }).join(''), url: URL.createObjectURL(b), b64: l.result.split(',')[1] }); };
+          l.onerror = mal;
+          l.readAsDataURL(b);
+        }, 'image/jpeg', .82);
+      };
+      im.src = url;
+    });
+  }
+  function elegirFotos(archivos) {
+    var l = [].slice.call(archivos, 0, 12), malas = 0;
+    if (!l.length) return;
+    avisar('Preparando…');
+    // De a una, para no llenar la memoria del celular.
+    l.reduce(function (p, a) { return p.then(function () { return achicar(a).then(function (y) { u.sube.push(y); }, function () { malas++; }); }); }, Promise.resolve()).then(function () {
+      avisar(malas ? 'No pude leer ' + pl(malas, 'foto', 'fotos') + '. Probá con otra, en JPG.' : archivos.length > 12 ? 'Van las primeras 12. Después subís las demás.' : '');
+      if (E && !$('clave')) dibujar();
+    });
+  }
+  // Una por una: GitHub no acepta dos cambios a la vez. Las que ya subieron no se repiten si algo se corta.
+  function subirFotos() {
+    var total = u.sube.length, n = 0;
+    ocupado = true;
+    document.body.className = 'ocupado';
+    function fin(texto) { ocupado = false; document.body.className = ''; if ($('clave') || !E) return; avisar(texto); dibujar(); }
+    (function sigue() {
+      var y = u.sube[0];
+      if (!y) return fin(total === 1 ? 'Foto subida. En tu web puede tardar un minuto.' : 'Fotos subidas. En tu web pueden tardar un minuto.');
+      avisar('Subiendo ' + (++n) + ' de ' + total + '…');
+      mandar('subirFoto', [y.id, y.b64]).then(function (r) {
+        G = r.fotos;
+        if (!G.permiso) return fin('');
+        G.lista.forEach(function (x) { if (x.slice(-13) === '-' + y.id + '.jpg') locales[x] = y.url; });
+        u.sube.shift(); u.ord = null;
+        sigue();
+      }, function (e) { fin(e.message + (n > 1 ? ' Las anteriores ya se subieron.' : '')); });
+    })();
+    return true;
+  }
 
   function vistaCarteles() {
     if (!E.car) return solapas() + '<div class="ojo"><p>Falta pegar el código nuevo en Apps Script y actualizar las dos implementaciones.</p></div>';
@@ -973,7 +1102,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!u.car && E.car) u.car = JSON.parse(JSON.stringify(E.car));
     var corrida = $('tira') ? $('tira').scrollLeft : 0, corridaA = $('tiraA') ? $('tiraA').scrollLeft : 0;
     $('m').innerHTML = vistaClave() + (E.modo === 'prueba' ? '<p class="prueba"><b>Modo prueba.</b> Tocá tranquilo: tu agenda y tu web no cambian.' + (/^https:\/\//.test(E.link) ? ' <a href="' + esc(E.link) + '" target="_blank" rel="noopener">Ver la agenda de prueba</a> (no confirmes turnos ahí).' : '') + '</p>' : '') +
-      '<div class="col">' + (u.ver === 'agenda' ? vistaAgenda() : u.ver === 'libre' ? vistaLibre() + vistaPrueba() : u.ver === 'clientes' ? vistaClientes() : u.carteles ? vistaCarteles() : vistaServicios()) + '</div><p style="margin-top:28px;text-align:center">' + boton('salir', 'Cerrar sesión en todos lados', ' class="s" style="border:0"') + '</p>';
+      '<div class="col">' + (u.ver === 'agenda' ? vistaAgenda() : u.ver === 'libre' ? vistaLibre() + vistaPrueba() : u.ver === 'clientes' ? vistaClientes() : u.carteles === 'fotos' ? vistaFotos() : u.carteles ? vistaCarteles() : vistaServicios()) + '</div><p style="margin-top:28px;text-align:center">' + boton('salir', 'Cerrar sesión en todos lados', ' class="s" style="border:0"') + '</p>';
     acomodar('tira', corrida, u.dia);
     if (u.anota || u.mueve) acomodar('tiraA', corridaA, (u.anota || u.mueve).f);
     $('nav').hidden = false;
@@ -1004,7 +1133,26 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       var c = E.cerrados.filter(function (x) { return x.d === u.av.d; })[0];
       pedir('guardarAviso', [c.d, c.h, null], function () { u.av = u.verAv = null; avisar('Aviso sacado. El día sigue anulado.'); });
     },
-    solapa: function (v) { u.carteles = !!v; },
+    solapa: function (v) { u.carteles = v; u.foto = ''; if (v === 'fotos' && !G) return traerFotos(); },
+    traerFotos: function () { return traerFotos(); },
+    irPermiso: function () { u.ver = 'web'; u.carteles = 'fotos'; u.permiso = true; limpiar(); scrollTo(0, 0); if (!G) return traerFotos(); },
+    permisoNo: function () { u.permiso = false; },
+    permisoSi: function () { return pedirFotos('guardarPermiso', [$('permiso').value], function () { u.permiso = false; E.fotosQueda = null; avisar('Listo, ya podés subir fotos.'); }); },
+    foto: function (n) { avisar(''); u.foto = u.foto === n ? '' : n; u.saca = false; },
+    fotoVa: function (a) {
+      var l = (u.ord || G.lista).slice(), i = l.indexOf(u.foto), j = a === 'uno' ? 0 : i + Number(a);
+      if (i < 0 || j < 0 || j >= l.length) return;
+      l.splice(i, 1); l.splice(j, 0, u.foto);
+      u.ord = l.join('/') === G.lista.join('/') ? null : l;
+    },
+    ordNo: function () { u.ord = null; u.foto = ''; },
+    ordSi: function () { return pedirFotos('ordenarFotos', [u.ord], function () { u.ord = null; u.foto = ''; avisar('Orden guardado. Ya se ve así en tu web.'); }); },
+    saca: function () { u.saca = true; },
+    sacaNo: function () { u.saca = false; },
+    sacaSi: function () { return pedirFotos('sacarFoto', [u.foto], function () { u.ord = null; u.foto = ''; u.saca = false; avisar('Foto sacada. En tu web puede tardar un minuto.'); }); },
+    subeSin: function (id) { u.sube = u.sube.filter(function (x) { return x.id !== id; }); },
+    subeNo: function () { u.sube = []; },
+    subeSi: function () { return subirFotos(); },
     carOn: function () { u.car.libre.on = !u.car.libre.on; },
     fOn: function (i) { u.car.fiestas[i].on = !u.car.fiestas[i].on; if (u.car.fiestas[i].on && !u.car.fiestas[i].id && !u.car.fiestas[i].t) u.edF = Number(i); },
     fEd: function (i) { u.edF = u.edF === Number(i) ? -1 : Number(i); },
@@ -1193,7 +1341,15 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var ya = HACER[b.dataset.a](b.dataset.v); // true: ya dibujó otra cosa
     if (E && !ocupado && !ya) dibujar();
   });
+  // Una recién subida todavía no está en la web: la muestra directo desde GitHub.
+  document.addEventListener('error', function (e) {
+    var n = e.target.dataset && e.target.dataset.n;
+    if (e.target.tagName !== 'IMG' || !n || e.target.dataset.otra) return;
+    e.target.dataset.otra = '1';
+    e.target.src = 'https://raw.githubusercontent.com/barberiasalo/barberiasalo.github.io/HEAD/fotos/' + encodeURIComponent(n);
+  }, true);
   document.addEventListener('change', function (e) {
+    if (e.target.dataset.foto) { if (!ocupado) elegirFotos(e.target.files); return; }
     if (e.target.dataset.z && !ocupado) {
       var z = e.target.dataset.z.split(',');
       if (z.length > 1) u.sem[z[0]][z[1]][z[2]] = e.target.value; else u.amp[z[0]] = e.target.value;
