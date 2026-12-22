@@ -686,7 +686,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       var n = cuenta[x.f] = (cuenta[x.f] || 0) + 1, primero = n === 1 ? '<b>' + tituloDia(x.f) + ': ' + l.filter(function (y) { return y.f === x.f; }).length + ' en espera</b>' : '';
       var hs = quedan(x.f), v = ' data-v="' + esc(x.id) + '" aria-label="', va = aMano(x);
       var m = '¡Hola ' + x.n.split(' ')[0] + '! Se liberó lugar en *Barbería Salo* para el *' + sem(x.f) + ' ' + dia(x.f) + '*: ' + franjas(hs) + '.\n\nSi te sirve, reservalo en barberiasalo.github.io antes de que lo tome otro cliente.';
-      var como = x.o ? (x.o.x ? '<b>Le ofrecí las ' + x.o.h + '. Tiene hasta las ' + new Date(x.o.x - 108e5).toISOString().slice(11, 16) + '.</b>' : '<b>Le guardo las ' + x.o.h + '. El mail le sale a las 9.</b>') : (hs.length ? 'Libre: ' + franjas(hs) + '.' : 'Sigue completo.') + ((x.ya || []).length ? ' Dejó pasar: ' + x.ya.join(', ') + '.' : '') + (x.mal ? ' No le llegó el mail.' : E.esperaSola && !x.m ? ' No tengo su mail: avisale vos.' : '') + (x.av ? ' Ya se lo ofreciste.' : '');
+      var como = x.o ? (x.o.x ? '<b>Le ofrecí las ' + x.o.h + '. Tiene hasta las ' + new Date(x.o.x - 108e5).toISOString().slice(11, 16) + '.</b>' : '<b>Le guardo las ' + x.o.h + '.</b>') : (hs.length ? 'Libre: ' + franjas(hs) + '.' : 'Sigue completo.') + ((x.ya || []).length ? ' Dejó pasar: ' + x.ya.join(', ') + '.' : '') + (x.mal ? ' No le llegó el mail.' : E.esperaSola && !x.m ? ' No tengo su mail: avisale vos.' : '') + (x.av ? ' Ya se lo ofreciste.' : '');
       return primero + '<div class="col linea" style="gap:8px"><div><b>' + n + '.º ' + esc(x.n) + '</b><p class="s">' + (x.s ? esc(x.s) + '. ' : '') + como + '</p></div><div class="' + (va ? 'dos' : '') + '">' +
         boton('esperaSaca', 'Sacar', v + 'Sacar de la espera a ' + esc(x.n) + '"') + (va ? '<a class="bot" rel="noopener noreferrer"' + (/Android/i.test(navigator.userAgent) ? '' : ' target="_blank"') + ' data-a="esperaVa"' + v + 'Ofrecerle el lugar a ' + esc(x.n) + '" href="' + esc(chat(x.t, encodeURIComponent(m))) + '">Ofrecerle</a>' : '') + '</div></div>';
     }).join('') + '</div>';
@@ -835,10 +835,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     (C ? C.clientes : []).forEach(function (c) { (c.uids || []).forEach(function (uid) { estan[uid] = true; }); });
     // Cada diez minutos, o antes si entró un turno nuevo.
     if (C && Date.now() - leido < (E.turnos.every(function (t) { return estan[t.uid]; }) ? 6e5 : 6e4)) return;
+    function descuentos() { return JSON.stringify(E.turnos.map(function (t) { return descDe(t.uid) || 0; })); }
     mandar('cargarClientes', []).then(function (r) {
+      var era = descuentos();
       ponerClientes(r);
       leido -= 121e3; // al entrar a Clientes igual se actualiza
-      if (!editando()) redibujar();
+      if (descuentos() !== era && !editando()) redibujar(); // si no cambia nada, no se mueve lo que estás por tocar
     }, function () {});
   }
   function vistaTurno(t) {
@@ -1107,7 +1109,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
   function vistaEsperaSola(g) {
     return '<div class="card col"><div class="r"><h2>Lista de espera automática</h2>' + llave('esOn', g.esOn, 'Lista de espera automática') + '</div><p class="s">Cuando se libera un lugar en un día completo, se lo guardo al primero de la lista y le mando un mail. Si no lo confirma a tiempo, pasa al que sigue. Si no lo quiere nadie, queda libre para todos.</p>' + (g.esOn ?
-      '<div class="r"><span>Tiempo para confirmar</span><span class="paso">' + boton('paso', '−', ' data-v="esMin,-5,10,60" aria-label="Bajar: tiempo para confirmar"') + '<b>' + g.esMin + ' min</b>' + boton('paso', '+', ' data-v="esMin,5,10,60" aria-label="Subir: tiempo para confirmar"') + '</span></div><p class="s">De 21 a 9 no mando mails: guardo el lugar y le aviso a las 9.</p>' + boton('mailPrueba', 'Mandarme uno de prueba', ' data-v="espera"') : '') + '</div>';
+      '<div class="r"><span>Tiempo para confirmar</span><span class="paso">' + boton('paso', '−', ' data-v="esMin,-5,10,60" aria-label="Bajar: tiempo para confirmar"') + '<b>' + g.esMin + ' min</b>' + boton('paso', '+', ' data-v="esMin,5,10,60" aria-label="Subir: tiempo para confirmar"') + '</span></div><p class="s">El mail sale a cualquier hora, si faltan 30 minutos o más para el turno.</p>' + boton('mailPrueba', 'Mandarme uno de prueba', ' data-v="espera"') : '') + '</div>';
   }
   function vistaPorAvisar() {
     var l = porAvisar();

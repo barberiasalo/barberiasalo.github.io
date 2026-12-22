@@ -303,9 +303,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 .ayuda-agenda[hidden]{display:none}
 .svc-dice{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--soft)}.svc-dice:empty{display:none}
 #espera{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--field)}#espera[hidden]{display:none}
-#espera summary{display:flex;align-items:center;min-height:46px;padding:8px 14px;font-size:15px;cursor:pointer;list-style:none}#espera summary::-webkit-details-marker{display:none}
-#espera summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:12px}
-#espera>div{padding:0 14px 14px}#espera p{margin:0 0 10px;font-size:14px;color:var(--soft)}#espera p:last-child{margin:0}
+#espera{padding:14px}#espera h3{margin:0 0 6px;font:700 16px/1.35 "DM Sans",sans-serif;color:var(--ink)}#espera .mis-i{margin:0 0 10px}#espera p{margin:0 0 10px;font-size:14px;color:var(--soft)}#espera p:last-child{margin:0}
+#espDice{overflow-wrap:anywhere}#espera p#espDice{color:var(--ink)}#espComo{overflow-wrap:anywhere}
 #espera .dias{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}#espera .dias button{width:auto;min-height:44px;margin:0;padding:0 14px;font-size:15px}
 @media(max-width:820px){#agenda iframe{margin-bottom:0!important}}
 /* Mi cuenta */
@@ -441,8 +440,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     <div id="paso2" hidden>
       <div class="top"><h2 id="t2">Elegí día y horario</h2><button type="button" class="ghost" id="volver">Corregir mis datos</button></div>
       <ul class="chips" id="resumen"></ul>
-      <p class="ayuda-agenda" id="ayudaAgenda">Si al tocar un día no aparecen horarios, es porque ya está completo. Elegí otro día.</p>
-      <details id="espera" hidden><summary>⏳ ¿Está completo el día que querés? Sumate a la lista de espera</summary><div><p>Tocá el día. <span id="espComo"></span></p><div class="dias" id="espDias"></div><p id="espDice" role="status"></p></div></details>
+      <p class="ayuda-agenda" id="ayudaAgenda">Los días en gris están completos o cerrados.</p>
+      <section id="espera" aria-label="Lista de espera" hidden><h3>⏳ ¿Querés un día que ya está completo?</h3><p id="espComo"></p><div class="dias" id="espDias"></div><div id="espMias"></div><p id="espDice" role="status"></p></section>
       <div id="agenda"><p class="aviso">Cargando la agenda…</p></div>
     </div>
   </section>
@@ -1019,38 +1018,69 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   });
 
   // Lista de espera: los días completos los dice la admin. Si no contesta, no aparece.
-  var llenos, llenosAl, cola = {}, esperaMail = false;
+  var llenos, llenosAl, cola = {}, puestos = {}, esperaMail = false, esperaMin = 15;
+  const correrEspera = () => { fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', keepalive: true, body: JSON.stringify({ espera: 'corre' }) }).catch(() => {}); };
   async function traerLlenos() {
     if (llenosAl && Date.now() - llenosAl < 120000) return;
     llenosAl = Date.now();
     try {
-      const r = await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: 'dias' }) })).json();
-      cola = r.cola || {}; esperaMail = r.mail === true;
+      const r = await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: 'dias', mias: mias().map(x => x.id) }) })).json();
+      if (r.mias) { puestos = r.mias; if (mias().some(x => !puestos[x.id])) grabarMias(mias().filter(x => puestos[x.id])); else pintarMis(); }
+      cola = r.cola || {}; esperaMail = r.mail === true; esperaMin = Number(r.min) || 15;
       llenos = (Array.isArray(r.dias) ? r.dias : []).filter(f => /^\d{4}-\d\d-\d\d$/.test(f));
     } catch { llenosAl = 0; }
     if (!$('paso2').hidden && modo === 'nuevo' && $('espera').hidden && !$('volver').hidden) pintarEspera();
   }
   const diaEspera = f => new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'numeric' }).format(new Date(f + 'T12:00:00Z')).replace(',', '').replace('-', '/');
-  function pintarEspera() {
-    $('espera').hidden = !llenos || !llenos.length;
-    $('espera').open = false;
-    $('espDice').textContent = '';
-    $('espComo').textContent = esperaMail ? 'Si se libera un lugar, te lo guardo unos minutos y te mando un mail para que lo confirmes. Si no contestás, pasa al que sigue.' : 'Si se libera un lugar, te escribo por WhatsApp.';
-    $('espDias').innerHTML = (llenos || []).map(f => `<button type="button" class="ghost" data-f="${f}">${esc(diaEspera(f))}${cola[f] ? ` <small>· ${cola[f]} en espera</small>` : ''}</button>`).join('');
+  // Los días en los que este celular está anotado, para poder salirse cuando quiera.
+  const CLAVE_ESPERA = 'salo_espera';
+  function mias() {
+    const hoy = new Date(Date.now() - 108e5).toISOString().slice(0, 10);
+    try { return (JSON.parse(localStorage.getItem(CLAVE_ESPERA)) || []).filter(x => x && x.id && x.f >= hoy); } catch { return []; }
   }
+  function grabarMias(l) { try { localStorage.setItem(CLAVE_ESPERA, JSON.stringify(l)); } catch {} pintarMis(); }
+  const filaEspera = x => `<div class="mis-i"><div><b>${esc(diaEspera(x.f))}</b><span>${puestos[x.id] ? `Sos el ${puestos[x.id]}.º en la lista de espera` : 'En lista de espera'}</span></div><div class="mis-b"><button type="button" class="ghost" data-sale="${esc(x.id)}" aria-label="Salirme de la lista de espera del ${esc(diaEspera(x.f))}">Salirme</button></div></div>`;
+  async function salirme(b) {
+    const id = b.dataset.sale, x = mias().find(y => y.id === id);
+    b.disabled = true; b.textContent = 'Un segundo…';
+    let r;
+    try { r = await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: 'salirme', id }) })).json(); } catch { r = {}; }
+    if (!r.listo) { b.disabled = false; b.textContent = 'Probar de nuevo'; return; }
+    if (x && cola[x.f]) cola[x.f]--;
+    grabarMias(mias().filter(y => y.id !== id));
+    if (!$('espera').hidden) { pintarEspera(); if (x) $('espDice').textContent = 'Listo, ya no estás en la lista del ' + diaEspera(x.f) + '.'; }
+  }
+  const libresEspera = () => $('espDias').children.length;
+  function pintarEspera() {
+    const l = mias(), libres = (llenos || []).filter(f => !l.some(x => x.f === f));
+    $('espera').hidden = !(llenos && llenos.length);
+    $('espDice').textContent = '';
+    $('espComo').hidden = false;
+    $('espComo').textContent = (libres.length ? 'Tocá el día para anotarte en la lista de espera. ' : '') + (esperaMail ? `Si se libera un lugar, te aviso por mail a ${ultimo.email} y tenés ${esperaMin} minutos para confirmarlo. Si no contestás, pasa al que sigue.` : 'Si se libera un lugar, te escribo por WhatsApp.');
+    $('espDias').hidden = !libres.length;
+    $('espDias').innerHTML = libres.map(f => `<button type="button" class="ghost" data-f="${f}">${esc(diaEspera(f))}${cola[f] ? ` <small>· ${cola[f]} en espera</small>` : ''}</button>`).join('');
+    $('espMias').innerHTML = l.filter(x => llenos && llenos.includes(x.f)).map(filaEspera).join('');
+  }
+  $('espMias').addEventListener('click', e => { const b = e.target.closest('button'); if (b) salirme(b); });
   $('espDias').addEventListener('click', async e => {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
-    const todos = [...$('espDias').children], estaban = todos.filter(x => x.disabled);
+    const todos = [...$('espDias').children];
     todos.forEach(x => { x.disabled = true; });
     $('espDice').textContent = 'Anotándote…';
     let r;
     try {
       r = await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: 'anotar', datos: { f: b.dataset.f, n: ultimo.name, t: ultimo[CAMPO_TEL].slice(4), m: ultimo.email, s: ultimoServicio } }) })).json();
     } catch { r = { error: 'No me pude conectar. Probá de nuevo.' }; }
-    todos.forEach(x => { x.disabled = estaban.includes(x) || (x === b && r.listo); });
-    if (r.listo) b.textContent = '✔ ' + diaEspera(b.dataset.f);
-    $('espDice').textContent = r.listo ? 'Listo, te anoté para el ' + diaEspera(b.dataset.f) + '.' + (r.puesto ? ' Sos el ' + r.puesto + '.º de la lista.' : '') + (esperaMail ? ' Estate atento a tu mail.' : ' Si se libera un lugar, te escribo.') : r.error || 'No pude anotarte. Probá de nuevo.';
+    todos.forEach(x => { x.disabled = false; });
+    if (r.listo && r.id) {
+      if (!mias().some(x => x.id === r.id)) cola[b.dataset.f] = (cola[b.dataset.f] || 0) + 1;
+      puestos[r.id] = r.puesto;
+      grabarMias([...mias().filter(x => x.id !== r.id), { id: r.id, f: b.dataset.f }]);
+      pintarEspera();
+      $('espComo').hidden = !libresEspera(); // lo dice el renglón de abajo
+    }
+    $('espDice').textContent = r.listo ? 'Listo, te anoté para el ' + diaEspera(b.dataset.f) + '.' + (r.puesto ? ' Sos el ' + r.puesto + '.º de la lista.' : '') + (esperaMail ? ` El aviso te llega por mail a ${ultimo.email}, y vas a tener ${esperaMin} minutos para confirmar. Tenés que estar atento: mirá también en correo no deseado.` : ' Si se libera un lugar, te escribo.') : r.error || 'No pude anotarte. Probá de nuevo.';
   });
 
   // El link del mail de la lista de espera: el lugar está guardado a su nombre por unos minutos.
@@ -1069,6 +1099,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       caja.querySelector('.cuenta-atras').textContent = `${Math.floor(q / 60)}:${String(q % 60).padStart(2, '0')}`;
     };
     const confirmado = t => {
+      grabarMias(mias().filter(x => x.f !== t.f));
       guardarTurno({ uid: t.uid, start: new Date(`${t.f}T${t.h}:00-03:00`).toISOString(), servicio: t.s });
       cartel('¡Turno reservado!', `<p class="cuando">${cuando(t)}</p><p>${esc(t.s)}</p><p>Te llega la confirmación por mail. Si no podés venir, cancelá o reprogramá desde esta misma web.</p>${inicio}`);
     };
@@ -1099,6 +1130,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       if (que === 'si') clearInterval(reloj); // ya contestó a tiempo
       const r = await pedirLugar(que);
       if (r.turno) return confirmado(r.turno);
+      if (r.paso === 'salir') grabarMias(mias().filter(x => x.id !== r.id));
       if (r.paso) return cartel('Gracias por avisar', `<p>${r.paso === 'no' ? 'Se lo ofrezco al que sigue. Vos seguís en la lista: si se libera otro horario ese día, te aviso.' : 'Ya no estás en la lista de espera de ese día.'}</p>${inicio}`);
       todos.forEach(b => { b.disabled = false; });
       dice.textContent = r.error || 'No pude hacerlo. Probá de nuevo.';
@@ -1122,11 +1154,13 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     } });
     Cal.ns.turnos('on', { action: 'rescheduleBookingSuccessfulV2', callback: e => {
       const d = e.detail.data || {}, viejo = turnos().find(t => t.uid === actual);
+      correrEspera();
       borrarTurno(actual);
       if (d.uid) guardarTurno({ uid: d.uid, start: d.startTime, servicio: viejo?.servicio || '' });
       fin('¡Turno reprogramado!', 'Te llega un mail con el nuevo horario.', d);
     } });
     Cal.ns.turnos('on', { action: 'bookingCancelled', callback: () => {
+      correrEspera();
       borrarTurno(actual);
       fin('Turno cancelado', 'Cuando quieras, reservá uno nuevo.');
     } });
@@ -1145,7 +1179,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   }
   function fin(titulo, texto, d) {
     $('agenda').innerHTML = `<div class="gracias">${window.FIESTAS && d && d.startTime ? `<div class="santa" aria-hidden="true">${window.FIESTAS}</div>` : ''}<h3>${titulo}</h3><p>${texto}</p>${d && d.startTime ? agregarCal(d) : ''}<div class="fin"><button type="button" id="otro">Reservar otro turno</button><button type="button" class="ghost" id="inicio">Volver al inicio</button></div></div>`;
-    $('volver').hidden = true; $('espera').hidden = true; llenos = null;
+    $('volver').hidden = true; $('espera').hidden = true; llenos = null; llenosAl = 0;
   }
 
   // Turnos guardados en este dispositivo, para reprogramar o cancelar desde la web
@@ -1165,11 +1199,13 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   };
   function pintarMis() {
     const l = turnos().sort((a, b) => new Date(a.start) - new Date(b.start));
-    $('mis').hidden = !l.length;
-    $('mis').innerHTML = l.length ? `<p class="mis-t">${l.length > 1 ? 'Tus turnos' : 'Tu turno'}</p>` + l.map(t => `<div class="mis-i"><div><b>${esc(fecha(t.start))}</b>${t.cancelado ? '<span>Este turno se canceló. Si querés, reservá otro.</span>' : t.servicio ? `<span>${esc(t.servicio)}</span>` : ''}</div><div class="mis-b">${t.cancelado ? `<button type="button" class="ghost" data-x="${esc(t.uid)}">Entendido</button>` : `<button type="button" class="ghost" data-r="${esc(t.uid)}">Reprogramar</button><button type="button" class="ghost" data-c="${esc(t.uid)}">Cancelar</button>`}</div></div>`).join('') : '';
+    const en = mias();
+    $('mis').hidden = !l.length && !en.length;
+    $('mis').innerHTML = (l.length ? `<p class="mis-t">${l.length > 1 ? 'Tus turnos' : 'Tu turno'}</p>` + l.map(t => `<div class="mis-i"><div><b>${esc(fecha(t.start))}</b>${t.cancelado ? '<span>Este turno se canceló. Si querés, reservá otro.</span>' : t.servicio ? `<span>${esc(t.servicio)}</span>` : ''}</div><div class="mis-b">${t.cancelado ? `<button type="button" class="ghost" data-x="${esc(t.uid)}">Entendido</button>` : `<button type="button" class="ghost" data-r="${esc(t.uid)}">Reprogramar</button><button type="button" class="ghost" data-c="${esc(t.uid)}">Cancelar</button>`}</div></div>`).join('') : '') + (en.length ? '<p class="mis-t">Lista de espera</p>' + en.map(filaEspera).join('') : '');
   }
   $('mis').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.sale) return salirme(b);
     if (b.dataset.x) return borrarTurno(b.dataset.x);
     gestionar(b.dataset.r || b.dataset.c, b.dataset.r ? 'reprogramar' : 'cancelar');
   });
@@ -1213,6 +1249,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     if (cambio) grabar(lista);
   }
   pintarMis();
+  if (mias().length) traerLlenos();
+  $('paso1').addEventListener('focusin', traerLlenos, { once: true }); // para que ya esté cuando llegue al calendario
   revisarTurnos();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarTurnos(); });
   addEventListener('pageshow', e => { if (e.persisted) revisarTurnos(); });
