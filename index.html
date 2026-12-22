@@ -925,10 +925,11 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   function pintarMis() {
     const l = turnos().sort((a, b) => new Date(a.start) - new Date(b.start));
     $('mis').hidden = !l.length;
-    $('mis').innerHTML = l.length ? `<p class="mis-t">${l.length > 1 ? 'Tus turnos' : 'Tu turno'}</p>` + l.map(t => `<div class="mis-i"><div><b>${esc(fecha(t.start))}</b>${t.servicio ? `<span>${esc(t.servicio)}</span>` : ''}</div><div class="mis-b"><button type="button" class="ghost" data-r="${esc(t.uid)}">Reprogramar</button><button type="button" class="ghost" data-c="${esc(t.uid)}">Cancelar</button></div></div>`).join('') : '';
+    $('mis').innerHTML = l.length ? `<p class="mis-t">${l.length > 1 ? 'Tus turnos' : 'Tu turno'}</p>` + l.map(t => `<div class="mis-i"><div><b>${esc(fecha(t.start))}</b>${t.cancelado ? '<span>Este turno se canceló. Si querés, reservá otro.</span>' : t.servicio ? `<span>${esc(t.servicio)}</span>` : ''}</div><div class="mis-b">${t.cancelado ? `<button type="button" class="ghost" data-x="${esc(t.uid)}">Entendido</button>` : `<button type="button" class="ghost" data-r="${esc(t.uid)}">Reprogramar</button><button type="button" class="ghost" data-c="${esc(t.uid)}">Cancelar</button>`}</div></div>`).join('') : '';
   }
   $('mis').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.x) return borrarTurno(b.dataset.x);
     gestionar(b.dataset.r || b.dataset.c, b.dataset.r ? 'reprogramar' : 'cancelar');
   });
   function gestionar(uid, m) {
@@ -941,7 +942,39 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     mostrarAgenda(modo === 'cancelar' ? { cancel: 'true' } : {}, (modo === 'reprogramar' ? 'reschedule/' : 'booking/') + actual);
     document.querySelector('.card').scrollIntoView({ block: 'start' });
   }
+  // Pregunta a la agenda si cada turno guardado sigue en pie, por si se canceló o cambió desde otro lado.
+  // Solo se mira el estado y el horario. Si no contesta, queda todo como estaba.
+  let revisado = 0;
+  async function estadoTurno(uid) {
+    for (let i = 0; i < 10; i++) {
+      const r = await fetch('https://api.cal.com/v2/bookings/' + encodeURIComponent(uid), { headers: { 'cal-api-version': '2024-08-13' }, cache: 'no-store' });
+      const d = r.ok && (await r.json()).data;
+      if (!d || !d.uid || !d.status) return null;
+      if (!d.rescheduledToUid) return { uid: d.uid, start: d.start, cancelado: d.status === 'cancelled' || d.status === 'rejected' };
+      uid = d.rescheduledToUid;
+    }
+    return null;
+  }
+  async function revisarTurnos() {
+    const guardados = turnos().filter(t => !t.cancelado);
+    if (!guardados.length || !$('paso2').hidden || Date.now() - revisado < 3000) return;
+    revisado = Date.now();
+    const estados = await Promise.all(guardados.map(t => estadoTurno(t.uid).catch(() => null)));
+    if (!$('paso2').hidden) return; // está en la agenda: se revisa al volver
+    let cambio = false;
+    const vistos = {}, lista = turnos().map(t => {
+      const e = estados[guardados.findIndex(g => g.uid === t.uid)];
+      if (!e || t.cancelado || isNaN(new Date(e.start))) return t;
+      if (e.uid === t.uid && !e.cancelado && +new Date(e.start) === +new Date(t.start)) return t;
+      cambio = true;
+      return { ...t, uid: e.uid, start: e.start, ...(e.cancelado ? { cancelado: true } : {}) };
+    }).filter(t => !vistos[t.uid] && (vistos[t.uid] = true));
+    if (cambio) grabar(lista);
+  }
   pintarMis();
+  revisarTurnos();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarTurnos(); });
+  addEventListener('pageshow', e => { if (e.persisted) revisarTurnos(); });
   // Enlace directo desde cualquier dispositivo: ?turno=UID&accion=reprogramar|cancelar
   {
     const q = new URLSearchParams(location.search), uid = q.get('turno') || '', acc = q.get('accion');
@@ -976,7 +1009,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     if (limpiar) document.querySelectorAll('input[name=servicio]').forEach(r => r.checked = false);
     document.querySelectorAll('.err').forEach(e => e.textContent = '');
     $('paso2').hidden = true; $('paso1').hidden = false; $('volver').hidden = false;
-    $('volver').textContent = 'Corregir mis datos'; pintarMis();
+    $('volver').textContent = 'Corregir mis datos'; pintarMis(); revisarTurnos();
     $('s2').className = ''; $('s1').className = 'on';
     document.querySelector('main').classList.remove('agenda');
     scrollTo({ top: 0, behavior: 'smooth' });
