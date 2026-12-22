@@ -57,6 +57,7 @@ a.bot,label.bot{display:flex;align-items:center;justify-content:center;font-weig
 .turno{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;border-radius:8px;padding:8px 0;text-align:left;font-weight:400}
 .turno .h{font-size:23px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .turno b{display:block;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.desc{margin:0 0 8px;font-size:15px}.desc s{color:#b5b2ad}
 .turno .fin{font-size:14px;color:#7fd094}.turno .fin.s{color:#b5b2ad}
 .pr{display:inline-block;background:#f3f1ee;color:#161616;border-radius:6px;font-size:13px;font-weight:700;padding:1px 8px;margin-bottom:2px}
 .det{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:12px}.det>button,.det>a.bot{flex:1 1 130px;font-size:15px}.det>.s,.det>.ojo{flex:1 1 100%;margin:0}.det>.s{font-size:14px}
@@ -156,7 +157,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var trayendo = 0, falloTraer = false, vuelta = 0; // la actualización por detrás
   var hechas = {}; // marcas de WhatsApp recién guardadas
   var C = null, leido = 0; // lo mismo, de los clientes
-  var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'darPremio', 'sacarPremio', 'guardarReglas', 'pedidoCliente', 'probarMailCumple', 'cumpleAvisado'];
+  var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'darPremio', 'sacarPremio', 'guardarReglas', 'pedidoCliente', 'probarMailCumple', 'cumpleAvisado', 'volverACopia'];
   var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, salir: false, bq: '', filtro: 0, reglas: null, dia: '', anota: null, mueve: null, sube: [], ord: null, foto: '', saca: false, permiso: false, amp: null, sem: null, semVer: false, falta: false, abierto: '', camb: false, de: '', tocados: {}, vistos: {}, foco: '', irFoco: false, cancela: '', carteles: '', car: null, edF: -1, av: null };
   var reloj, deshacer = null, ocupado = false;
 
@@ -191,7 +192,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var GUARDA = 'salo_agenda';
   function copia() {
     var x = Object.assign({}, E, { traspaso: undefined, noti: undefined, pendientes: undefined, antes: undefined, movido: undefined, anotado: undefined, noAnoto: undefined, pideMail: undefined, codigo: undefined });
-    x.turnos = E.turnos.map(function (t) { return { uid: t.uid, n: t.n, s: t.s, t: t.t, f: t.f, h: t.h, a: t.a, movido: t.movido }; });
+    x.turnos = E.turnos.map(function (t) { return { uid: t.uid, n: t.n, s: t.s, p: t.p, t: t.t, f: t.f, h: t.h, a: t.a, movido: t.movido }; });
     return JSON.stringify(x);
   }
   function guardarCopia() { try { localStorage.setItem(GUARDA, JSON.stringify({ al: visto, e: copia() })); } catch (e) {} }
@@ -265,7 +266,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
           dibujar();
           if (en && $(en.id)) { $(en.id).focus({ preventScroll: true }); try { $(en.id).setSelectionRange(donde, donde); } catch (e) {} }
         } else verEstado();
-        setTimeout(revisarAvisos);
+        setTimeout(revisarAvisos); setTimeout(traerFichas, 300);
       }, function () { mal('No me pude conectar. Lo que ves es de las ' + new Date(visto - 108e5).toISOString().slice(11, 16) + '.'); });
   }
 
@@ -670,6 +671,21 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       .catch(function () { delete u.vistos[id]; avisar('No se pudo guardar. Probá de nuevo.'); if (E && !ocupado && u.ver === 'agenda' && !$('clave')) dibujar(); });
   }
 
+  // Los que esperan que se libere un lugar en un día completo.
+  function vistaEspera() {
+    var l = E.espera || [];
+    if (!l.length) return '';
+    var hay = l.filter(function (x) { return libres(x.f).length; }).length;
+    var abre = '<button type="button" class="camb"' + (hay ? '' : ' style="border-color:#4a4a4a"') + ' data-a="esp" aria-expanded="' + !!u.esp + '"><span>' + (hay ? '🙌 Se liberó lugar: ' + pl(hay, 'cliente lo espera', 'clientes lo esperan') : '⏳ Lista de espera: ' + l.length) + '</span>' + flecha(u.esp ? 'm1 14 5-5 5 5' : 'm1 10 5 5 5-5') + '</button>';
+    if (!u.esp) return abre;
+    return abre + '<div class="card col">' + l.map(function (x) {
+      var hs = libres(x.f), v = ' data-v="' + esc(x.id) + '" aria-label="';
+      var m = '¡Hola ' + x.n.split(' ')[0] + '! Se liberó lugar en *Barbería Salo* para el *' + sem(x.f) + ' ' + dia(x.f) + '*: ' + franjas(hs) + '.\n\nSi te sirve, reservalo en barberiasalo.github.io antes de que lo tome otro cliente.';
+      return '<div class="col linea" style="gap:8px"><div><b>' + esc(x.n) + '</b><p class="s">' + mayus(sem(x.f)) + ' ' + dia(x.f) + (x.s ? ', ' + esc(x.s) : '') + '.' + (hs.length ? ' Libre: ' + franjas(hs) + '.' : ' Sigue completo.') + (x.av ? ' Ya se lo ofreciste.' : '') + '</p></div><div class="' + (hs.length ? 'dos' : '') + '">' +
+        boton('esperaSaca', 'Sacar', v + 'Sacar de la espera a ' + esc(x.n) + '"') + (hs.length ? '<a class="bot" rel="noopener noreferrer"' + (/Android/i.test(navigator.userAgent) ? '' : ' target="_blank"') + ' data-a="esperaVa"' + v + 'Ofrecerle el lugar a ' + esc(x.n) + '" href="' + esc(chat(x.t, encodeURIComponent(m))) + '">Ofrecerle</a>' : '') + '</div></div>';
+    }).join('') + '</div>';
+  }
+
   // La Agenda: arriba los días que tienen turnos y abajo los turnos del día elegido, o lo que falta de todos.
   function vistaAgenda() {
     if (u.anota) return vistaAnotar();
@@ -684,7 +700,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var falta = faltanWa(E.turnos);
     if (!falta) u.falta = false;
     return '<div class="cab"><div><h1>Agenda</h1><button type="button" id="est" data-a="cargar" class="' + (falloTraer && !trayendo ? 'falta' : '') + '">' + textoEstado() + '</button></div>' + (E.modo === 'real' ? boton('anotar', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>', ' class="mas" aria-label="Anotar turno" title="Anotar turno"') : '') + '</div>' +
-      vistaTraspaso() + vistaActivar() + (notiCortada() ? vistaNoti() : '') + '<div class="arriba">' + vistaCambios() + (dias.length ? vistaFalta(falta) : '') + '</div>' +
+      vistaTraspaso() + vistaActivar() + (notiCortada() ? vistaNoti() : '') + '<div class="arriba">' + vistaCambios() + vistaEspera() + (dias.length ? vistaFalta(falta) : '') + '</div>' +
       (de[E.hoy] ? '' : '<p class="s">' + (dias.length ? 'Hoy no te quedan turnos.' : 'No tenés turnos reservados.') + '</p>') +
       (dias.length ? '<div class="un">' + vistaTira(dias, de) + '<div>' + (u.falta ? dias : [u.dia]).map(function (f) { return vistaTurnos(f, de[f]); }).join('') + '</div></div>' : '') + (notiCortada() ? '' : vistaNoti());
   }
@@ -699,7 +715,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function diasLibres() { return Object.keys(E.dias).sort().slice(0, 40).filter(function (f) { return Date.parse(f) - Date.parse(E.hoy) <= 40 * 864e5 && libres(f).length; }); }
   function abrirAnotar(c) {
     limpiar();
-    u.anota = { c: c || null, nuevo: '', q: '', n: '', t: '', m: '', s: servicioDe(c), f: '', h: '' };
+    u.anota = { c: c || null, nuevo: '', q: '', n: '', t: '', m: '', s: servicioDe(c), mas: [], f: '', h: '' };
     var l = diasLibres();
     u.anota.f = l.indexOf(u.dia) >= 0 ? u.dia : l[0] || '';
     u.tiraA = '';
@@ -753,7 +769,11 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       '<label>WhatsApp (opcional)<input type="tel" id="at" autocomplete="off" placeholder="3562 123456" data-n="t" value="' + esc(a.t) + '"></label>' +
       '<label>Mail (opcional)<input type="email" id="am" autocomplete="off" data-n="m" value="' + esc(a.m) + '"></label>' + boton('otroC', 'Buscar en mis clientes', ' class="lk" style="align-self:flex-start"');
     else x += '<label>Buscar por nombre o celular<input type="text" id="aq" autocomplete="off" data-n="q" value="' + esc(a.q) + '"></label><div class="col" id="sug" style="gap:8px">' + sugeridos() + '</div>';
-    x += '</div><div class="card col"><h2>Servicio</h2><label>Qué se hace<select id="as" data-n="s">' + E.opciones.map(function (o) { return '<option value="' + esc(o) + '"' + (o === a.s ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></label></div>';
+    var cuales = [a.s].concat(a.mas);
+    function elegirS(o, k, titulo) { return '<label>' + titulo + '<select data-n="' + k + '"' + (k === 's' ? ' id="as"' : '') + '>' + E.opciones.map(function (y) { return y !== o && cuales.indexOf(y) >= 0 ? '' : '<option value="' + esc(y) + '"' + (y === o ? ' selected' : '') + '>' + esc(y) + '</option>'; }).join('') + '</select></label>'; }
+    var suma = cuales.reduce(function (t, o) { return t + Number(((o.match(/\$\s*([\d.]+)\s*$/) || [])[1] || '').replace(/\./g, '')); }, 0);
+    x += '</div><div class="card col"><h2>Servicio</h2>' + elegirS(a.s, 's', 'Qué se hace') + a.mas.map(function (o, i) { return '<div class="r" style="align-items:flex-end"><div style="flex:1">' + elegirS(o, 'mas' + i, 'También') + '</div>' + boton('menosS', 'Sacar', ' data-v="' + i + '" style="min-height:48px" aria-label="Sacar ' + esc(soloNombre(o)) + '"') + '</div>'; }).join('') +
+      (cuales.length < Math.min(E.opciones.length, 8) ? boton('masS', '＋ Sumar otro servicio') : '') + (a.mas.length ? '<p>Total: <b>' + precio(suma) + '</b></p>' : '') + '</div>';
     x += elegirHora(a, l, 'Día y hora');
     return x + (a.mio ? '<div class="ojo col" id="conf" style="scroll-margin-bottom:170px"><p><b>El turno no se anotó:</b> cal.com no aceptó el mail genérico.</p><p class="s">' + esc(a.mio) + '</p><p>Podés anotarlo con tu mail: la confirmación te llega solo a vos y no queda en la ficha.</p></div>' : '') +
       '<div class="pie">' + boton('anotarSi', textoAnotar(), ' class="pri" id="ya"' + (faltaDato() ? ' disabled' : '')) + '</div>';
@@ -791,14 +811,38 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return 'Próximo, en ' + (h ? h + ' h' + (m % 60 ? ' ' + m % 60 : '') : m + ' min');
   }
   // Lo que ya está hecho ocupa un renglón. Los botones quedan a la vista si falta algo, o al tocar el turno.
+  function precio(n) { return n ? pesos(n) : '$0'; }
+  function totalDe(t) { return (t.p || '').split('+').reduce(function (a, p) { return a + Number(p); }, 0); }
+  // Los descuentos salen de las fichas: aparecen cuando terminan de llegar por detrás.
+  function descDe(uid) {
+    var d;
+    (C ? C.clientes : []).some(function (c) { d = c.desc && c.desc[uid]; return !!d; });
+    return d;
+  }
+  function vistaDesc(t) {
+    var d = descDe(t.uid);
+    return d ? '<p class="desc">' + (d.por === 'premio' ? '🎁 Premio' : '🎂 Cumpleaños') + ', ' + d.pct + '%: <s>' + precio(d.de) + '</s> <b>' + precio(d.a) + '</b></p>' : '';
+  }
+  function traerFichas() {
+    if (!E || E.modo !== 'real') return;
+    var estan = {};
+    (C ? C.clientes : []).forEach(function (c) { (c.uids || []).forEach(function (uid) { estan[uid] = true; }); });
+    // Cada diez minutos, o antes si entró un turno nuevo.
+    if (C && Date.now() - leido < (E.turnos.every(function (t) { return estan[t.uid]; }) ? 6e5 : 6e4)) return;
+    mandar('cargarClientes', []).then(function (r) {
+      ponerClientes(r);
+      leido -= 121e3; // al entrar a Clientes igual se actualiza
+      if (!editando()) redibujar();
+    }, function () {});
+  }
   function vistaTurno(t) {
     var ab = u.abierto === t.uid, n = faltan1(t), e = cuandoToca(t), botones = ab || n > 0;
     return '<div class="tur' + (e && e !== 'Ahora' ? ' prox' : '') + (botones ? ' llena' : '') + (t.uid === u.foco ? ' foco' : '') + '"><button type="button" class="turno" data-a="abrir" data-v="' + esc(t.uid) + '" aria-expanded="' + ab + '"><span class="h">' + t.h + '</span><span>' +
       (e ? '<span class="pr" data-uid="' + esc(t.uid) + '">' + e + '</span>' : '') + '<b>' + esc(t.n) + '</b><span class="s">' + esc(t.s) + '</span></span>' + (n ? '' : t.t ? '<span class="fin">✔ Listo</span>' : '<span class="fin s">Sin celular</span>') + '</button>' +
-      vistaReprogramado(t) + (botones ? botonesWa(t) : '') + (ab ? vistaDetalle(t) : '') + '</div>';
+      vistaDesc(t) + vistaReprogramado(t) + (botones ? botonesWa(t) : '') + (ab ? vistaDetalle(t) : '') + '</div>';
   }
   function vistaDetalle(t) {
-    return '<div class="det">' + (t.t && !hecho(t.uid, 'r') ? '<p class="s">Para programar el recordatorio: en WhatsApp, mantené apretado Enviar y elegí el día del turno a las ' + horaAviso(t) + '.</p>' : '') +
+    return '<div class="det">' + (totalDe(t) && !descDe(t.uid) ? '<p class="s">Precio: ' + pesos(totalDe(t)) + '.</p>' : '') + (t.t && !hecho(t.uid, 'r') ? '<p class="s">Para programar el recordatorio: en WhatsApp, mantené apretado Enviar y elegí el día del turno a las ' + horaAviso(t) + '.</p>' : '') +
       (t.t ? botonChat(t, 'Abrir su chat') : '') + boton('turno', 'Ver su ficha', ' data-v="' + esc(t.uid) + '"') +
       (E.modo === 'real' && u.cancela !== t.uid ? '<div class="dos">' + boton('mueve', 'Reprogramar', ' data-v="' + esc(t.uid) + '"') + boton('cancela', 'Cancelar turno', ' data-v="' + esc(t.uid) + '"') + '</div>' : '') + vistaCancelar(t) + '</div>';
   }
@@ -1051,6 +1095,10 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       '<label>Qué dice el mail<textarea rows="9" maxlength="1500" data-g="msjMail">' + esc(g.msjMail) + '</textarea></label>' +
       '<details><summary>Ver cómo queda</summary><p id="verMail" style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(conNombre(g.msjMail, 'Martín', h, g)) + '</p></details>' + boton('mailPrueba', 'Mandarme uno de prueba') + '</div>';
   }
+  function vistaGracias(g) {
+    return '<div class="card col"><div class="r"><h2>Mail de agradecimiento</h2>' + llave('grOn', g.grOn, 'Mail de agradecimiento') + '</div><p class="s">Sale solo, una hora después del turno. Si viene varias veces en el mes, le llega uno solo. No le llega a quien canceló ni a quien marques como "No vino".</p>' + (g.grOn ?
+      '<label>Qué dice el mail<textarea rows="12" maxlength="1500" data-g="msjGr">' + esc(g.msjGr) + '</textarea></label><p class="s">Donde dice {nombre} va el nombre del cliente.</p>' + boton('mailPrueba', 'Mandarme uno de prueba', ' data-v="gracias"') : '') + '</div>';
+  }
   function vistaPorAvisar() {
     var l = porAvisar();
     if (!l.length && !C.cumpleFallo) return '';
@@ -1066,13 +1114,13 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     function paso(k, t, d, min, max, suf) {
       return '<div class="r"><span>' + t + '</span><span class="paso">' + boton('paso', '−', ' data-v="' + [k, -d, min, max] + '" aria-label="Bajar: ' + t + '"') + '<b>' + g[k] + (suf || '') + '</b>' + boton('paso', '+', ' data-v="' + [k, d, min, max] + '" aria-label="Subir: ' + t + '"') + '</span></div>';
     }
-    return '<div>' + boton('volver', '‹ Clientes') + '</div><h1>Reglas de premios</h1><div class="g">' +
+    return '<div>' + boton('volver', '‹ Clientes') + '</div><h1>Premios y mails</h1><div class="g">' +
       '<div class="card col"><h2>Cuándo gana el premio</h2><p class="s">Con lo que se cumpla primero.</p>' + paso('cortes', 'Cortes', 1, 1, 50) + paso('meses', 'Meses en los que vino', 1, 1, 24) + paso('desc', 'Descuento en el próximo corte', 5, 5, 100, '%') + '<p class="s">' + preciosCorte(g.desc) + ' Se redondea a $1.000.</p>' + paso('vuelve', 'Meses sin venir para volver a cero', 1, 1, 24) +
       '<label>Contar desde el día (vacío: todo lo que haya)<input type="date" data-g="desde" value="' + esc(g.desde) + '"></label></div>' +
       '<div class="card col"><h2>A quién contás como fiel</h2><p class="s">Con cualquiera de las dos.</p>' + paso('fc', 'Cortes en ' + pl(g.fd, 'mes', 'meses'), 1, 1, 30) + paso('fd', 'En cuántos meses', 1, 1, 12) + paso('fm', 'Meses en los que vino', 1, 1, 24) + '</div>' +
       '<div class="card col"><h2>Qué suma como corte</h2>' + E.servicios.map(function (s) { return '<div class="r"><span>' + esc(s.n) + '</span>' + llave('suma', esCorte(s.n), s.n + ' suma como corte', ' data-v="' + esc(s.n) + '"') + '</div>'; }).join('') + '</div>' +
       '<div class="card col"><div class="r"><h2>Regalo de cumpleaños</h2>' + llave('cumOn', g.cumOn, 'Regalo de cumpleaños') + '</div>' + (g.cumOn ? paso('cum', 'Descuento', 5, 5, 100, '%') + '<p class="s">' + preciosCorte(g.cum) + '</p>' + paso('cv', 'Vale estos días antes y después', 1, 0, 30) + vistaMailCumple(g) : '') +
-      '<label>Saludo por WhatsApp, el día del cumple<textarea rows="8" maxlength="1000" data-g="msj">' + esc(g.msj) + '</textarea></label><p class="s">Lo que está entre llaves se completa solo. ' + (g.cumOn ? '' : 'Con el regalo apagado, no sale lo del descuento.') + '</p></div></div>' +
+      '<label>Saludo por WhatsApp, el día del cumple<textarea rows="8" maxlength="1000" data-g="msj">' + esc(g.msj) + '</textarea></label><p class="s">Lo que está entre llaves se completa solo. ' + (g.cumOn ? '' : 'Con el regalo apagado, no sale lo del descuento.') + '</p></div>' + (g.msjGr ? vistaGracias(g) : '') + '</div>' +
       '<div class="dos" id="guardarG"' + (sucias() ? '' : ' hidden') + ' style="position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));background:#161616;padding:8px 0">' + boton('reglasNo', 'Descartar') + boton('reglasSi', 'Guardar', ' class="pri"') + '</div>';
   }
 
@@ -1097,8 +1145,9 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!C) return '<h1>Clientes</h1>' + (ocupado ? '<p class="s">Juntando tus clientes. La primera vez puede tardar un poco.</p>' : boton('clientes', 'Probar de nuevo', ' class="pri"'));
     if (u.id && cliente()) return vistaFicha(cliente());
     if (u.id === 'reglas') return vistaReglas();
+    if (u.id === 'resumen') return vistaResumen();
     var d = C.duda, listos = C.clientes.filter(function (c) { return c.premio.listo; }).length, cumples = C.clientes.filter(function (c) { return c.cum && faltan(c.cum) <= 30; }).sort(function (a, b) { return faltan(a.cum) - faltan(b.cum); });
-    return '<div class="r"><h1>Clientes</h1>' + boton('ficha', 'Reglas de premios', ' data-v="reglas"') + '</div>' + vistaPedidos() +
+    return '<h1>Clientes</h1><div class="dos">' + boton('ficha', 'Resumen', ' data-v="resumen"') + boton('ficha', 'Premios y mails', ' data-v="reglas"') + '</div>' + [C.copiaFallo, C.graciasFallo].map(function (f) { return f ? '<div class="ojo"><p>' + esc(f) + '</p></div>' : ''; }).join('') + vistaPedidos() +
       (d ? '<div class="ojo col"><b>¿Es el mismo cliente?</b><p>' + esc(d.n) + ' y ' + esc(d.no) + ' reservaron con ' + d.por + '.</p><div class="dos">' + boton('distintos', 'No, son dos') + boton('unir', 'Sí, es el mismo') + '</div></div>' : '') +
       vistaPorAvisar() + (cumples.length ? '<div class="card col"><h2>Próximos cumpleaños</h2>' + cumples.map(function (c) {
         var n = faltan(c.cum);
@@ -1106,7 +1155,31 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
           (c.t ? '<a class="bot" target="_blank" rel="noopener" href="https://wa.me/549' + esc(c.t) + '?text=' + encodeURIComponent(saludo(c)) + '"' + (c.regalo && !c.regalo.ya ? ' data-a="avisado" data-v="' + esc(c.id) + '"' : '') + ' aria-label="Saludar a ' + esc(c.n) + '">Saludar</a>' : '') + '</div>';
       }).join('') + '</div>' : '') +
       '<label>Buscar por nombre, WhatsApp o mail<input type="search" id="bq" autocomplete="off" value="' + esc(u.bq) + '"></label><div class="fila" style="gap:8px">' + ['Todos', 'Les toca premio' + (listos ? ' (' + listos + ')' : ''), 'Fieles'].map(function (t, i) { return boton('filtro', t, ' data-v="' + i + '" class="' + (u.filtro === i ? 'on' : '') + '" aria-pressed="' + (u.filtro === i) + '"'); }).join('') + '</div><div class="col" style="gap:10px" id="lista">' + listaClientes() + '</div>' +
-      '<p class="s">Las visitas se cuentan desde que usás esta agenda. Todo se guarda en <a href="' + esc(C.planilla) + '" target="_blank" rel="noopener">una planilla privada tuya</a>.</p>';
+      '<p class="s">Las visitas se cuentan desde que usás esta agenda. Todo se guarda en <a href="' + esc(C.planilla) + '" target="_blank" rel="noopener">una planilla privada tuya</a>.</p>' + vistaCopias();
+  }
+
+  function vistaCopias() {
+    var l = C.copias || [];
+    if (!l.length) return '<p class="s">La primera copia de seguridad se hace sola en unos minutos. Después, una por semana.</p>';
+    return '<details' + (u.copia !== undefined ? ' open' : '') + '><summary>Copia de seguridad: la última es del ' + dia(l[0].f) + '</summary><div class="card col" style="margin-top:10px"><p class="s">Se hace sola una vez por semana y queda en tu Drive. Guardo las últimas 8.</p>' + l.map(function (x) {
+      return '<div class="linea col"><div class="r"><div><b>' + rango(x.f, x.f) + '</b><p class="s">' + pl(x.n, 'cliente', 'clientes') + '. <a href="https://docs.google.com/spreadsheets/d/' + esc(x.id) + '" target="_blank" rel="noopener">Abrirla</a></p></div>' + (u.copia === x.id ? '' : boton('copiaVa', 'Volver a esta', ' data-v="' + esc(x.id) + '" aria-label="Volver a la copia del ' + dia(x.f) + '"')) + '</div>' +
+        (u.copia === x.id ? '<div class="ojo col"><p><b>¿Volver a la copia del ' + dia(x.f) + '?</b></p><p class="s">Se pierden las notas, los premios y los cambios de fichas que hiciste después de ese día. Tus turnos no se tocan. Antes guardo una copia de cómo está ahora.</p><div class="dos">' + boton('copiaNo', 'No') + boton('copiaSi', 'Sí, volver', ' class="on"') + '</div></div>' : '') + '</div>';
+    }).join('') + '</div></details>';
+  }
+  function vistaResumen() {
+    var l = C.meses || [], i = Math.max(0, l.map(function (x) { return x.m; }).indexOf(u.mes || C.hoy.slice(0, 7))), m = l[i];
+    // Los meses que solo tienen turnos por venir no se cuentan todavía.
+    l = l.filter(function (x) { return x.m <= C.hoy.slice(0, 7); });
+    i = m ? l.indexOf(m) : -1;
+    if (i < 0) m = l[i = 0];
+    var x = '<div>' + boton('volver', '‹ Clientes') + '</div><h1>Resumen del mes</h1>';
+    if (!m) return x + '<p class="s">Todavía no hay turnos para contar.</p>';
+    var plata = m.$ + Object.keys(m.sp).reduce(function (t, n) { var s = E.servicios.filter(function (y) { return sinTildes(y.n) === sinTildes(n); })[0]; return t + (s ? Number(s.p) * m.sp[n] : 0); }, 0);
+    function va(j, t, dice) { return boton('resumen', t, ' data-v="' + (l[j] ? l[j].m : '') + '" aria-label="' + dice + '"' + (l[j] ? '' : ' disabled')); }
+    return x + '<div class="r">' + va(i + 1, '‹', 'Mes anterior') + '<h2>' + mayus(MES[m.m.slice(5) - 1]) + ' ' + m.m.slice(0, 4) + '</h2>' + va(i - 1, '›', 'Mes siguiente') + '</div>' +
+      '<div class="card dos" style="gap:14px">' + dato('Turnos atendidos', m.t, 1) + dato('Entró, aproximado', precio(plata), 1) + dato('No vinieron', m.no, 1) + dato('Clientes', m.g + (m.nu ? ', ' + pl(m.nu, 'nuevo', 'nuevos') : '')) + '</div>' +
+      (m.q ? '<p>Este mes ' + (m.q === 1 ? 'te queda 1 turno dado' : 'te quedan ' + m.q + ' turnos dados') + '.</p>' : '') +
+      '<p class="s">La plata sale del precio de cada servicio, sin restar los descuentos. Si alguien faltó, marcalo como "No vino" en su ficha y se descuenta solo.</p>';
   }
 
   function dato(t, v, gr) { return '<div class="dato"><p class="s">' + t + '</p><b' + (gr ? ' class="gr"' : '') + '>' + esc(v) + '</b></div>'; }
@@ -1176,7 +1249,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var HACER = {
     cargar: function () {
       if (E) { traer(); return true; }
-      pedir('cargar', [], function () { avisar(''); if (pedido) { irAlTurno(pedido); pedido = ''; } setTimeout(revisarAvisos); });
+      pedir('cargar', [], function () { avisar(''); if (pedido) { irAlTurno(pedido); pedido = ''; } setTimeout(revisarAvisos); setTimeout(traerFichas, 300); });
     },
     aviso: function (i) { abrirAviso(i); },
     avisoNo: function () { u.av = u.verAv = null; },
@@ -1265,7 +1338,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     anotar: function () { pedido = ''; abrirAnotar(); },
     anotarA: function () { var c = cliente(); u.de = ''; u.ver = 'agenda'; u.ficha = null; avisar(''); abrirAnotar(c); },
     anotarNo: function () { u.anota = null; avisar(''); scrollTo(0, 0); },
-    elige: function (id) { var a = u.anota; a.c = C.clientes.filter(function (c) { return c.id === id; })[0]; a.s = servicioDe(a.c); },
+    elige: function (id) { var a = u.anota; a.c = C.clientes.filter(function (c) { return c.id === id; })[0]; if (!a.mas.length) a.s = servicioDe(a.c); },
     nuevoC: function () {
       var a = u.anota, q = a.q.trim(), num = /^[\d\s+()-]+$/.test(q);
       a.nuevo = 'c' + [].map.call(crypto.getRandomValues(new Uint8Array(4)), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
@@ -1281,7 +1354,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       var a = u.anota, c = a.c || { id: a.nuevo, n: a.n, t: a.t, m: a.m };
       if (faltaDato()) return;
       if (!a.c && a.t.trim() && !/^[1-9]\d{9}$/.test(a.t.replace(/\D/g, ''))) return avisar('Revisá el WhatsApp: son 10 números, sin 0 ni 15.');
-      pedir('anotarTurno', [{ f: a.f, h: a.h, s: a.s, c: c.id, n: c.n, t: c.t, m: c.m, mio: !!a.mio }], function (r) {
+      pedir('anotarTurno', [{ f: a.f, h: a.h, s: a.s, mas: a.mas, c: c.id, n: c.n, t: c.t, m: c.m, mio: !!a.mio }], function (r) {
         if (r.pideMail) { a.mio = r.pideMail; u.irMail = true; avisar(''); return; }
         if (r.noAnoto) { a.h = ''; return avisar(r.noAnoto); }
         C = null;
@@ -1290,6 +1363,20 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       });
     },
     camb: function () { u.camb = !u.camb; },
+    esp: function () { u.esp = !u.esp; },
+    esperaVa: function (id) { // sigue aunque se abra WhatsApp
+      E.espera.forEach(function (x) { if (x.id === id) x.av = 1; });
+      mandar('esperaAvisado', [id], true).catch(function () { avisar('No se pudo guardar que ya se lo ofreciste.'); });
+      setTimeout(redibujar);
+      return true;
+    },
+    esperaSaca: function (id) { pedir('sacarEspera', [id], function () { avisar('Listo, ya no está en la espera.'); }); },
+    masS: function () { var a = u.anota; var l = E.opciones.filter(function (o) { return o !== a.s && a.mas.indexOf(o) < 0; }); a.mas.push(l.filter(function (o) { return !/\bcorte/.test(sinTildes(o)); })[0] || l[0]); },
+    menosS: function (i) { u.anota.mas.splice(i, 1); },
+    resumen: function (m) { u.mes = m; },
+    copiaVa: function (id) { u.copia = id; },
+    copiaNo: function () { u.copia = ''; },
+    copiaSi: function () { pedir('volverACopia', [u.copia], function () { u.copia = undefined; avisar('Listo, tus clientes quedaron como en esa copia.'); }); },
     turno: function (uid) {
       function abrir() {
         var c = C.clientes.filter(function (x) { return (x.uids || []).indexOf(uid) >= 0; })[0];
@@ -1318,7 +1405,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     correoNo: function () { u.correo = ''; },
     correoSi: function () { pedir('correoLink', [$('correoLink').value], function () { u.correo = ''; avisar('Listo, los mails salen de ' + E.correo + '.'); }); },
     mailOn: function () { u.reglas.mailOn = !u.reglas.mailOn; },
-    mailPrueba: function () { pedir('probarMailCumple', [u.reglas], function () { avisar('Listo, fijate en tu mail. Si no está, mirá en correo no deseado.'); }); },
+    grOn: function () { u.reglas.grOn = !u.reglas.grOn; },
+    mailPrueba: function (cual) { pedir('probarMailCumple', [u.reglas, cual], function () { avisar('Listo, fijate en tu mail. Si no está, mirá en correo no deseado.'); }); },
     avisado: function (id) { // sigue aunque se abra WhatsApp
       mandar('cumpleAvisado', [id], true).then(function (r) { ponerClientes(r); if (u.ver === 'clientes' && !u.id && !ocupado) dibujar(); }, function (e) { avisar(e.message); });
       return true;
@@ -1420,6 +1508,11 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     e.target.src = 'https://raw.githubusercontent.com/barberiasalo/barberiasalo.github.io/HEAD/fotos/' + encodeURIComponent(n);
   }, true);
   document.addEventListener('change', function (e) {
+    if (u.anota && e.target.dataset.n && e.target.tagName === 'SELECT') {
+      var n = e.target.dataset.n;
+      if (n === 's') u.anota.s = e.target.value; else u.anota.mas[n.slice(3)] = e.target.value;
+      return dibujar();
+    }
     if (e.target.dataset.foto) { if (!ocupado) elegirFotos(e.target.files); return; }
     if (e.target.dataset.z && !ocupado) {
       var z = e.target.dataset.z.split(',');
@@ -1438,6 +1531,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   document.addEventListener('input', function (e) {
     var w = e.target.dataset.w, v = e.target.value;
     if (u.anota && e.target.dataset.n) {
+      if (e.target.tagName === 'SELECT') return;
       u.anota[e.target.dataset.n] = v;
       if (e.target.dataset.n === 'q') verSugeridos();
       return verAnotar();
