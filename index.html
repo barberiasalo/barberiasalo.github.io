@@ -732,11 +732,24 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     const de = ['navidad', 'anio', 'enero'].filter(k => raiz.classList.contains(k));
     const antes = { chip: chip.innerHTML, logo: logo.innerHTML, dibujo: window.FIESTAS };
     const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+    // semana-en-vivo: el horario de "Dónde y cuándo" sale de la agenda. Si no llega, queda el que está escrito.
+    function ponerSemana(l) {
+      if (!Array.isArray(l) || !l.length || !l.every(x => x && Array.isArray(x.d) && x.d.length && typeof x.t === 'string' && typeof x.h === 'string')) return;
+      const dia = String(new Date(hoy + 'T12:00:00Z').getUTCDay());
+      $('dias').replaceChildren(...l.flatMap(x => [['dt', x.t], ['dd', x.h]].map(([tag, texto]) => {
+        const e = document.createElement(tag);
+        e.textContent = texto;
+        e.dataset.d = x.d.join();
+        e.classList.toggle('hoy', x.d.map(String).includes(dia));
+        return e;
+      })));
+    }
     const lista = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x.t === 'string' && x.t && x.d <= hoy && x.h >= hoy);
 
     let conLogo = true, dice = '';
 
     function poner(c) {
+      ponerSemana(c.semana);
       $('avisoTop').replaceChildren(...lista(c.carteles).map(x => {
         const p = document.createElement('p');
         p.textContent = x.t + (x.i > hoy ? ' ¡Reservá con tiempo!' : '');
