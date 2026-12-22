@@ -268,7 +268,14 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 
   function pl(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
   function etiqueta(p) { return p.listo ? '<span class="et lleno">Premio</span>' : p.fiel ? '<span class="et">Fiel</span>' : '<span></span>'; }
-  function esCorte(n) { var k = sinTildes(n); return k in u.reglas.suma ? u.reglas.suma[k] : /\bcorte/.test(k); }
+  function esCorte(n) { var k = sinTildes(n), g = u.reglas || C.reglas; return k in g.suma ? g.suma[k] : /\bcorte/.test(k); }
+  // Precio con descuento, al múltiplo de $1.000 más cercano para no renegar con el vuelto.
+  function conDescuento(p, desc) { return Math.round(Math.round(p * (100 - desc) / 100) / 1000) * 1000; }
+  function preciosCorte(desc) {
+    var l = E.servicios.filter(function (s) { return s.on && s.p && esCorte(s.n); }), iguales = l.every(function (s) { return s.p === l[0].p; });
+    if (!l.length) return '';
+    return (iguales ? [l[0]] : l).map(function (s) { return (iguales ? 'El corte' : esc(s.n)) + ' queda en ' + pesos(String(conDescuento(Number(s.p), desc))) + ' en vez de ' + pesos(s.p) + '.'; }).join(' ');
+  }
   function sucias() { return !!C && !!u.reglas && JSON.stringify(u.reglas) !== JSON.stringify(C.reglas); }
   function saludo(c) {
     var g = C.reglas, h = new Date(Date.parse(C.hoy) + (faltan(c.cum) + g.cv) * 864e5).toISOString().slice(0, 10);
@@ -282,11 +289,11 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       return '<div class="r"><span>' + t + '</span><span class="paso">' + boton('paso', '−', ' data-v="' + [k, -d, min, max] + '" aria-label="Bajar: ' + t + '"') + '<b>' + g[k] + (suf || '') + '</b>' + boton('paso', '+', ' data-v="' + [k, d, min, max] + '" aria-label="Subir: ' + t + '"') + '</span></div>';
     }
     return '<div>' + boton('volver', '‹ Clientes') + '</div><h1>Reglas de premios</h1><div class="g">' +
-      '<div class="card col"><h2>Cuándo gana el premio</h2><p class="s">Con lo que se cumpla primero.</p>' + paso('cortes', 'Cortes', 1, 1, 50) + paso('meses', 'Meses en los que vino', 1, 1, 24) + paso('desc', 'Descuento en el próximo corte', 5, 5, 100, '%') + paso('vuelve', 'Meses sin venir para volver a cero', 1, 1, 24) +
+      '<div class="card col"><h2>Cuándo gana el premio</h2><p class="s">Con lo que se cumpla primero.</p>' + paso('cortes', 'Cortes', 1, 1, 50) + paso('meses', 'Meses en los que vino', 1, 1, 24) + paso('desc', 'Descuento en el próximo corte', 5, 5, 100, '%') + '<p class="s">' + preciosCorte(g.desc) + ' Se redondea a $1.000.</p>' + paso('vuelve', 'Meses sin venir para volver a cero', 1, 1, 24) +
       '<label>Contar desde el día (vacío: todo lo que haya)<input type="date" data-g="desde" value="' + esc(g.desde) + '"></label></div>' +
       '<div class="card col"><h2>A quién contás como fiel</h2><p class="s">Con cualquiera de las dos.</p>' + paso('fc', 'Cortes en ' + pl(g.fd, 'mes', 'meses'), 1, 1, 30) + paso('fd', 'En cuántos meses', 1, 1, 12) + paso('fm', 'Meses en los que vino', 1, 1, 24) + '</div>' +
       '<div class="card col"><h2>Qué suma como corte</h2>' + E.servicios.map(function (s) { return '<div class="r"><span>' + esc(s.n) + '</span>' + llave('suma', esCorte(s.n), s.n + ' suma como corte', ' data-v="' + esc(s.n) + '"') + '</div>'; }).join('') + '</div>' +
-      '<div class="card col"><div class="r"><h2>Regalo de cumpleaños</h2>' + llave('cumOn', g.cumOn, 'Regalo de cumpleaños') + '</div>' + (g.cumOn ? paso('cum', 'Descuento', 5, 5, 100, '%') + paso('cv', 'Vale estos días antes y después', 1, 0, 30) : '') +
+      '<div class="card col"><div class="r"><h2>Regalo de cumpleaños</h2>' + llave('cumOn', g.cumOn, 'Regalo de cumpleaños') + '</div>' + (g.cumOn ? paso('cum', 'Descuento', 5, 5, 100, '%') + '<p class="s">' + preciosCorte(g.cum) + '</p>' + paso('cv', 'Vale estos días antes y después', 1, 0, 30) : '') +
       '<label>Mensaje de WhatsApp<textarea rows="8" maxlength="1000" data-g="msj">' + esc(g.msj) + '</textarea></label><p class="s">Lo que está entre llaves se completa solo. ' + (g.cumOn ? '' : 'Con el regalo apagado, no sale el renglón del descuento.') + '</p></div></div>' +
       '<div class="dos" id="guardarG"' + (sucias() ? '' : ' hidden') + ' style="position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));background:#161616;padding:8px 0">' + boton('reglasNo', 'Descartar') + boton('reglasSi', 'Guardar', ' class="pri"') + '</div>';
   }
@@ -295,7 +302,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var p = c.premio, g = C.reglas, k = Math.min(100, Math.round(100 * Math.max(p.c / g.cortes, p.m / g.meses)));
     return '<div class="card col"><h2>Premio</h2><div class="bar" aria-hidden="true"><div style="width:' + k + '%"></div></div><p>' + pl(p.c, 'corte', 'cortes') + ' en ' + pl(p.m, 'mes', 'meses') + ' que vino</p>' +
       '<p class="s">' + (p.listo ? 'Le toca el premio 🎁' : p.frio ? 'Pasaron más de ' + pl(g.vuelve, 'mes', 'meses') + ' sin venir. La cuenta arranca de nuevo.' : 'Le falta venir ' + pl(g.meses - p.m, 'mes', 'meses') + ' más, o ' + pl(g.cortes - p.c, 'corte', 'cortes') + '.') + (p.ult ? ' Último premio: ' + dia(p.ult) + ' de ' + p.ult.slice(0, 4) + '.' : '') + '</p>' +
-      (p.listo ? boton('dar', 'Entregar ' + g.desc + '% en el próximo corte', ' class="pri"') : '') + '</div>';
+      (p.listo ? '<p><b>' + preciosCorte(g.desc) + '</b></p>' + boton('dar', 'Entregar ' + g.desc + '% en el próximo corte', ' class="pri"') : '') + '</div>';
   }
 
   function listaClientes() {
@@ -341,7 +348,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       '<div class="card col"><h2>Datos</h2><label>Nombre<input type="text" maxlength="80" autocomplete="off" data-f="n" value="' + esc(f.n) + '"></label>' +
       '<label>WhatsApp<input type="tel" autocomplete="off" placeholder="3562 123456" data-f="t" value="' + esc(f.t) + '"></label>' +
       '<label>Mail<input type="email" autocomplete="off" data-f="m" value="' + esc(f.m) + '"></label>' +
-      '<div style="display:grid;grid-template-columns:2fr 3fr;gap:10px"><label>Cumpleaños, día<select data-f="cd">' + opciones('Sin cargar', dias, f.cd) + '</select></label><label>Mes<select data-f="cm">' + opciones('Sin cargar', MES.map(function (m, j) { return [dos(j + 1), mayus(m)]; }), f.cm) + '</select></label></div>' + (c.cum && C.reglas.cumOn ? '<p class="s">Tiene ' + C.reglas.cum + '% de descuento desde ' + pl(C.reglas.cv, 'día', 'días') + ' antes hasta ' + pl(C.reglas.cv, 'día', 'días') + ' después.</p>' : '') +
+      '<div style="display:grid;grid-template-columns:2fr 3fr;gap:10px"><label>Cumpleaños, día<select data-f="cd">' + opciones('Sin cargar', dias, f.cd) + '</select></label><label>Mes<select data-f="cm">' + opciones('Sin cargar', MES.map(function (m, j) { return [dos(j + 1), mayus(m)]; }), f.cm) + '</select></label></div>' + (c.cum && C.reglas.cumOn ? '<p class="s">Tiene ' + C.reglas.cum + '% de descuento desde ' + pl(C.reglas.cv, 'día', 'días') + ' antes hasta ' + pl(C.reglas.cv, 'día', 'días') + ' después. ' + preciosCorte(C.reglas.cum) + '</p>' : '') +
       (c.t ? '<a class="bot" target="_blank" rel="noopener" href="https://wa.me/549' + esc(c.t) + '">Escribirle por WhatsApp</a>' : '') + '</div>' +
       (c.hist.length ? '<div class="card col"><h2>Últimas visitas</h2>' + c.hist.map(function (t) {
         return '<div class="r linea"><div' + (t.falto ? ' style="opacity:.6"' : '') + '><b' + (t.falto ? ' style="text-decoration:line-through"' : '') + '>' + rango(t.f, t.f) + '</b><p class="s">' + (t.falto ? 'No vino' : esc(t.s)) + '</p></div>' + boton('falto', t.falto ? 'Sí vino' : 'No vino', ' data-v="' + esc(t.uid) + '" aria-label="' + (t.falto ? 'Sí vino' : 'No vino') + ' el ' + dia(t.f) + '"') + '</div>';
