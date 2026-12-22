@@ -53,6 +53,13 @@ input:focus,button:focus-visible,.svc input:focus-visible+span{outline:3px solid
 small{display:block;font-weight:400;color:var(--soft);font-size:13px;margin-top:4px}
 fieldset{border:0;padding:0;margin:0 0 18px}
 legend{font-weight:700;font-size:14px;margin-bottom:8px}
+.cumple[hidden]{display:none}
+.cumple legend{margin-bottom:0}.cumple legend small{display:inline;margin:0}
+.cumple p{margin:2px 0 0;font-size:14px;color:var(--soft)}
+.cumple .fecha{display:grid;grid-template-columns:2fr 3fr;gap:10px;margin-top:8px}
+.cumple select{width:100%;min-width:0;font:16px "DM Sans",sans-serif;padding:9px 12px;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
+.cumple select:focus{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--gold)}
+#cumAviso:not(:empty){color:var(--ink);font-weight:700}
 .svcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .svc{margin:0;font-weight:500}
 .svc input{position:absolute;opacity:0;width:1px;height:1px}
@@ -342,6 +349,12 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
         <small>Sin 0 ni 15. Ej: 3562 123456</small><span class="err" id="e-whatsapp"></span>
       </label>
       <label for="email">Mail<input id="email" name="email" type="email" autocomplete="email" placeholder="tunombre@mail.com" required><span class="err" id="e-email"></span></label>
+      <fieldset id="cumple" class="cumple">
+        <legend>🎂 ¿Cuándo cumplís años? <small>(opcional)</small></legend>
+        <p>Dejame tu fecha y en tu cumple tenés un regalo.</p>
+        <div class="fecha"><select id="cumDia" aria-label="Día de tu cumpleaños"><option value="">Día</option></select><select id="cumMes" aria-label="Mes de tu cumpleaños"><option value="">Mes</option></select></div>
+        <p id="cumAviso" role="status"></p>
+      </fieldset>
       <fieldset>
         <legend>Servicio que querés</legend>
         <div class="svcs" id="svcs"></div>
@@ -746,10 +759,32 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     document.querySelectorAll('#dias [data-d]').forEach(el => { if (el.dataset.d.split(',').includes(hoy)) el.classList.add('hoy'); });
   }
 
+  // Cumpleaños: es optativo, nunca frena una reserva y se pide una sola vez por persona en este dispositivo
+  const dosCifras = n => String(n).padStart(2, '0');
+  for (let i = 1; i <= 31; i++) $('cumDia').add(new Option(i, dosCifras(i)));
+  ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'].forEach((m, i) => $('cumMes').add(new Option(m, dosCifras(i + 1))));
+  const guardado = () => { try { return JSON.parse(localStorage.getItem('salo_cliente')) || {}; } catch { return {}; } };
+  const persona = () => ($('nombre').value + ' ' + $('apellido').value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const cumpleGuardado = () => new Map(guardado().cumples || []).get(persona()) || '';
+  function cumpleElegido() {
+    const d = $('cumDia').value, m = $('cumMes').value;
+    return d && m && Number(d) <= new Date(2028, Number(m), 0).getDate() ? d + '/' + m : '';
+  }
+  function verCumple() {
+    const d = $('cumDia').value, m = $('cumMes').value;
+    $('cumple').hidden = !d && !m && !!cumpleGuardado();
+    $('cumAviso').textContent = !d === !m ? (d && !cumpleElegido() ? 'Esa fecha no existe, revisá el día.' : '') : d ? 'Te falta elegir el mes.' : 'Te falta elegir el día.';
+  }
+  ['nombre', 'apellido', 'cumDia', 'cumMes'].forEach(id => $(id).addEventListener('input', verCumple));
+
   // Recordar los datos del cliente en este dispositivo
   function cargarCliente() {
-    let c; try { c = JSON.parse(localStorage.getItem('salo_cliente')); } catch {}
-    if (!c || !c.nombre) { $('yo').hidden = true; return; }
+    ponerCliente();
+    verCumple();
+  }
+  function ponerCliente() {
+    const c = guardado();
+    if (!c.nombre) { $('yo').hidden = true; return; }
     if (!$('nombre').value) { $('nombre').value = c.nombre; $('apellido').value = c.apellido || ''; $('whatsapp').value = c.whatsapp || ''; $('email').value = c.email || ''; }
     $('yo').innerHTML = `Hola de nuevo, ${esc(c.nombre)}. <button type="button" id="noSoy">¿No sos vos?</button>`;
     $('yo').hidden = false;
@@ -757,7 +792,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   $('yo').addEventListener('click', e => {
     if (e.target.id !== 'noSoy') return;
     try { localStorage.removeItem('salo_cliente'); } catch {}
-    $('paso1').reset(); $('yo').hidden = true; $('nombre').focus();
+    $('paso1').reset(); $('yo').hidden = true; verCumple(); $('nombre').focus();
   });
   cargarCliente();
 
@@ -781,8 +816,12 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     ].every(Boolean);
     if (!ok) { document.querySelector('.err:not(:empty)')?.closest('label,fieldset')?.querySelector('input')?.focus(); return; }
 
-    try { localStorage.setItem('salo_cliente', JSON.stringify({ nombre, apellido, whatsapp: tel, email })); } catch {}
+    const cumple = cumpleElegido() || cumpleGuardado();
+    const cumples = (guardado().cumples || []).filter(x => x[0] !== persona());
+    if (cumple) cumples.push([persona(), cumple]);
+    try { localStorage.setItem('salo_cliente', JSON.stringify({ nombre, apellido, whatsapp: tel, email, cumples })); } catch {}
     const datos = ultimo = { name: nombre + ' ' + apellido, email, [CAMPO_TEL]: '+549' + tel, [CAMPO_SERVICIO]: servicios[svc.value] };
+    if (cumple) datos['metadata[cumple]'] = cumple; // viaja con la reserva y termina en la ficha del cliente
     $('t2').textContent = 'Elegí día y horario, ' + nombre;
     modo = 'nuevo'; $('resumen').hidden = false; $('mis').hidden = true;
     $('resumen').innerHTML = [nombre + ' ' + apellido, '+54 9 ' + tel, email, sinPrecio(servicios[svc.value])]
@@ -898,6 +937,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   // Volver al paso 1. limpiar: 'todo' borra el formulario, 'servicio' deja los datos del cliente
   function irAlInicio(limpiar) {
     if (limpiar === 'todo') $('paso1').reset();
+    if (limpiar) $('cumDia').value = $('cumMes').value = '';
     cargarCliente();
     if (limpiar) document.querySelectorAll('input[name=servicio]').forEach(r => r.checked = false);
     document.querySelectorAll('.err').forEach(e => e.textContent = '');

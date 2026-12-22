@@ -31,6 +31,7 @@ input,select,textarea{display:block;width:100%;font:400 16px/1.4 "DM Sans",sans-
 @media(pointer:coarse){.fecha.v input:not(:focus){color:transparent}.fecha.v input:not(:focus)+i{display:block;position:absolute;left:14px;top:50%;transform:translateY(-50%);font-style:normal;font-size:16px;font-weight:400;color:#b5b2ad;pointer-events:none}}
 a.bot{display:flex;align-items:center;justify-content:center;font-weight:500;color:#f3f1ee;text-decoration:none;border:1.5px solid #4a4a4a;border-radius:10px;min-height:44px;padding:8px 14px;flex:none}
 .cli{display:grid;grid-template-columns:1fr auto 12px;gap:12px;align-items:center;text-align:left;width:100%;padding:14px 16px;background:#202020;border-color:#363636;border-radius:14px}.cli b{display:block;font-size:18px}
+.turno{display:grid;grid-template-columns:52px 1fr 12px;gap:10px;align-items:center;text-align:left;width:100%;border:0;border-radius:0;border-top:1px solid #363636;padding:10px 0}.turno b{display:block}
 .dato b{display:block;overflow-wrap:anywhere}.dato .gr{font-size:26px;line-height:1.2}
 .et{flex:none;font-size:14px;font-weight:700;border:1.5px solid #f3f1ee;border-radius:8px;padding:2px 9px}.et.lleno{background:#f3f1ee;color:#161616}
 .bar{height:14px;border-radius:7px;background:#363636;overflow:hidden}.bar div{height:100%;border-radius:7px;background:repeating-linear-gradient(120deg,#f3f1ee 0 8px,#c8202f 8px 16px,#f3f1ee 16px 24px,#1d4f91 24px 32px)}
@@ -56,7 +57,7 @@ label{display:block;font-size:14px;font-weight:500;color:#c4c1bc}
 .prueba{background:#1b2a3d;border-radius:12px;padding:12px 14px;margin-bottom:18px;font-size:15px}
 .dib{display:flex;flex-wrap:wrap;gap:6px}.dib button{width:46px;padding:0;font-size:22px}
 nav{position:fixed;left:0;right:0;bottom:0;background:#202020;border-top:1px solid #363636;display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
-nav div{width:100%;max-width:480px;display:grid;grid-template-columns:repeat(3,1fr)}
+nav div{width:100%;max-width:480px;display:grid;grid-template-columns:repeat(4,auto)}
 nav button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:0;padding:10px 2px 12px;font-size:14px;color:#b5b2ad}
 nav button[aria-current]{color:#fff;box-shadow:inset 0 3px #f3f1ee}
 svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -70,6 +71,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 <main id="m"><p class="s">Abriendo tu agenda…</p></main>
 <nav id="nav" aria-label="Secciones" hidden><div>
 <button type="button" data-a="ir" data-v="agenda"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg>Agenda</button>
+<button type="button" data-a="ir" data-v="libre"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>Disponibilidad</button>
 <button type="button" data-a="ir" data-v="clientes"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c.8-4 4-6 8-6s7.2 2 8 6"/></svg>Clientes</button>
 <button type="button" data-a="ir" data-v="servicios"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.8 20 17M8.5 16.2 20 7"/></svg>Servicios</button>
 </div></nav>
@@ -92,9 +94,10 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var SEM = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   var DIBUJOS = ['👨‍🦰', '🧒', '🧔‍♂️', '🤨', '💈', '✂️', '💇‍♂️', '👨‍👦', '🎨', '🧴'];
   var E = null; // lo último que mandó el servidor sobre la agenda y los servicios
+  var visto = 0; // cuándo
   var C = null, leido = 0; // lo mismo, de los clientes
   var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'darPremio', 'sacarPremio', 'guardarReglas'];
-  var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, salir: false, bq: '', filtro: 0, reglas: null };
+  var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, salir: false, bq: '', filtro: 0, reglas: null, mas: false, de: '' };
   var reloj, deshacer = null, ocupado = false;
 
   function $(id) { return document.getElementById(id); }
@@ -144,7 +147,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         if (r.entrar) { fin(); return pedirIngreso(); }
         if (r.error) return mal(r.error, r.clave);
         fin();
-        if (DE_CLIENTES.indexOf(funcion) >= 0) { C = r; leido = Date.now(); } else E = r;
+        if (DE_CLIENTES.indexOf(funcion) >= 0) { C = r; leido = Date.now(); } else { E = r; visto = Date.now(); }
         if (r.pendientes) { avisar(''); u.conf = { funcion: funcion, datos: datos, listo: listo, turnos: r.pendientes }; return dibujar(); }
         u.conf = null;
         listo(r);
@@ -224,8 +227,23 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       (u.conf ? conf() : u.desde && u.hasta ? (u.hasta < u.desde ? '<p class="s">La segunda fecha tiene que ser después de la primera.</p>' : boton('cerrarVarios', 'Anular ' + rango(u.desde, u.hasta).toLowerCase(), ' class="pri"')) : '');
   }
 
+  // Los turnos reservados, por día: los cuatro primeros días con turnos y el resto con "ver más".
   function vistaAgenda() {
-    return '<h1>Agenda</h1><div class="g"><div class="card col"><h2>Anular días u horarios</h2><div class="dos">' +
+    var dias = [], de = {};
+    E.turnos.slice().sort(function (a, b) { return a.f + a.h < b.f + b.h ? -1 : 1; }).forEach(function (t) {
+      if (!de[t.f]) { de[t.f] = []; dias.push(t.f); }
+      de[t.f].push(t);
+    });
+    var ver = u.mas ? dias : dias.slice(0, 4), resto = dias.slice(ver.length).reduce(function (n, f) { return n + de[f].length; }, 0);
+    return '<h1>Agenda</h1>' + (de[E.hoy] ? '' : '<p class="s">' + (dias.length ? 'Hoy no te quedan turnos.' : 'No tenés turnos reservados.') + '</p>') + '<div class="g">' +
+      ver.map(function (f) {
+        return '<div class="card"><div class="r" style="padding-bottom:10px"><b style="font-size:18px">' + (f === E.hoy ? 'Hoy, ' + sem(f) : mayus(sem(f))) + ' ' + dia(f) + '</b><span class="s" style="flex:none">' + pl(de[f].length, 'turno', 'turnos') + '</span></div>' +
+          de[f].map(function (t) { return '<button type="button" class="turno" data-a="turno" data-v="' + esc(t.uid) + '"><b>' + t.h + '</b><span><b>' + esc(t.n) + '</b><span class="s">' + esc(t.s) + '</span></span>' + flecha('m3 6 6 6-6 6') + '</button>'; }).join('') + '</div>';
+      }).join('') + '</div>' + (resto ? boton('mas', 'Ver más (' + pl(resto, 'turno', 'turnos') + ')') : u.mas && dias.length > 4 ? boton('mas', 'Ver menos') : '');
+  }
+
+  function vistaLibre() {
+    return '<h1>Disponibilidad</h1><div class="g"><div class="card col"><h2>Anular días u horarios</h2><div class="dos">' +
       boton('uno', 'Un día', ' class="' + (u.uno ? 'on' : '') + '" aria-pressed="' + u.uno + '"') + boton('varios', 'Varios días', ' class="' + (u.uno ? '' : 'on') + '" aria-pressed="' + !u.uno + '"') + '</div>' +
       (u.uno ? vistaDia() : vistaVarios()) + '</div><div class="card col"><h2>Ya anulados</h2>' +
       (E.cerrados.length ? E.cerrados.map(function (c, i) {
@@ -338,7 +356,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function vistaFicha(c) {
     var f = u.ficha = u.ficha || datosDe(c), dias = [];
     for (var i = 1; i <= 31; i++) dias.push([dos(i), i]);
-    return '<div>' + boton('volver', '‹ Clientes') + '</div>' +
+    return '<div>' + boton('volver', u.de ? '‹ Agenda' : '‹ Clientes') + '</div>' +
       (u.salir ? '<div class="ojo col"><b>Tenés cambios sin guardar</b><div class="dos">' + boton('fichaNo', 'Descartar') + boton('fichaSi', 'Guardar', ' class="on"') + '</div></div>' : '') +
       '<div class="r"><h1>' + esc(c.n) + '</h1>' + (c.premio.fiel ? '<span class="et">Fiel</span>' : '') + '</div><div class="g"><div class="card dos" style="gap:14px">' +
       dato('Visitas', c.v, 1) + dato('Viene cada', c.cada ? c.cada + ' días' : '–', 1) +
@@ -366,17 +384,34 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function dibujar() {
     if (!u.serv) u.serv = JSON.parse(JSON.stringify(E.servicios));
     $('m').innerHTML = vistaClave() + (E.modo === 'prueba' ? '<p class="prueba"><b>Modo prueba.</b> Tocá tranquilo: tu agenda y tu web no cambian.' + (/^https:\/\//.test(E.link) ? ' <a href="' + esc(E.link) + '" target="_blank" rel="noopener">Ver la agenda de prueba</a> (no confirmes turnos ahí).' : '') + '</p>' : '') +
-      '<div class="col">' + (u.ver === 'agenda' ? vistaAgenda() + vistaPrueba() : u.ver === 'clientes' ? vistaClientes() : vistaServicios()) + '</div><p style="margin-top:28px;text-align:center">' + boton('salir', 'Cerrar sesión en todos lados', ' class="s" style="border:0"') + '</p>';
+      '<div class="col">' + (u.ver === 'agenda' ? vistaAgenda() : u.ver === 'libre' ? vistaLibre() + vistaPrueba() : u.ver === 'clientes' ? vistaClientes() : vistaServicios()) + '</div><p style="margin-top:28px;text-align:center">' + boton('salir', 'Cerrar sesión en todos lados', ' class="s" style="border:0"') + '</p>';
     $('nav').hidden = false;
     [].forEach.call($('nav').querySelectorAll('button'), function (b) { if (b.dataset.v === u.ver) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (u.conf) $('conf').scrollIntoView({ block: 'nearest' });
   }
 
   function mover(a) { var s = u.serv.splice(u.ed, 1)[0]; u.ed += a; u.serv.splice(u.ed, 0, s); }
+  function cerrarFicha() { u.id = ''; u.ficha = null; u.salir = false; if (u.de) u.ver = u.de; u.de = ''; }
   function limpiar() { u.abiertas = null; u.conf = null; }
 
   var HACER = {
-    cargar: function () { pedir('cargar', [], function () { avisar(''); }); },
+    cargar: function () {
+      var igual = E && u.serv && !sucio();
+      pedir('cargar', [], function () { if (igual) u.serv = null; avisar(''); });
+    },
+    mas: function () { u.mas = !u.mas; },
+    turno: function (uid) {
+      function abrir() {
+        var c = C.clientes.filter(function (x) { return (x.uids || []).indexOf(uid) >= 0; })[0];
+        if (!c) return false;
+        limpiar();
+        avisar('');
+        u.ver = 'clientes'; u.de = 'agenda';
+        HACER.ficha(c.id);
+        return true;
+      }
+      if (!C || !abrir()) pedir('cargarClientes', [], function () { if (!abrir()) avisar('No encontré la ficha de ese turno. Puede que lo hayan cancelado recién.'); });
+    },
     clave: function () { pedirClave('Creá una nueva y pegala acá. La vieja se reemplaza sola.'); return true; },
     claveNo: function () {},
     claveSi: function () { pedir('guardarClave', [$('clave').value], function () { limpiar(); avisar('Clave guardada.'); }); },
@@ -390,12 +425,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     cumOn: function () { u.reglas.cumOn = !u.reglas.cumOn; },
     reglasNo: function () { u.reglas = null; },
     reglasSi: function () { pedir('guardarReglas', [u.reglas], function () { u.reglas = null; avisar('Reglas guardadas.'); }); },
-    volver: function () { if (fichaSucia()) u.salir = true; else { if (sucias()) avisar('Las reglas quedaron sin guardar. Volvé a entrar para guardarlas.'); u.id = ''; u.ficha = null; } scrollTo(0, 0); },
-    fichaNo: function () { if (u.salir) u.id = ''; u.ficha = null; u.salir = false; },
+    volver: function () { if (fichaSucia()) u.salir = true; else { if (sucias()) avisar('Las reglas quedaron sin guardar. Volvé a entrar para guardarlas.'); cerrarFicha(); } scrollTo(0, 0); },
+    fichaNo: function () { if (u.salir) cerrarFicha(); else u.ficha = null; },
     fichaSi: function () {
       var f = u.ficha;
       if (!f.cd !== !f.cm) return avisar('Al cumpleaños le falta el día o el mes.');
-      pedir('guardarCliente', [u.id, { n: f.n, t: f.t, m: f.m, cum: f.cd ? f.cd + '/' + f.cm : '', nota: f.nota }], function () { if (u.salir) u.id = ''; u.ficha = null; u.salir = false; avisar('Guardado.'); });
+      pedir('guardarCliente', [u.id, { n: f.n, t: f.t, m: f.m, cum: f.cd ? f.cd + '/' + f.cm : '', nota: f.nota }], function () { if (u.salir) cerrarFicha(); else u.ficha = null; avisar('Guardado.'); });
     },
     falto: function (uid) {
       var t = cliente().hist.filter(function (x) { return x.uid === uid; })[0];
@@ -405,7 +440,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     distintos: function () { pedir('sonDistintos', [C.duda.id, C.duda.otro], function () { avisar('Listo, quedan separados.'); }); },
     ir: function (v) {
       if (u.ver === 'clientes' && fichaSucia()) { u.salir = true; scrollTo(0, 0); return; }
-      u.id = ''; u.ficha = null;
+      u.id = u.de = ''; u.ficha = null;
+      if ((v === 'agenda' || v === 'libre') && Date.now() - visto > 120000) setTimeout(HACER.cargar);
       if (v === 'clientes' && Date.now() - leido > 120000) setTimeout(HACER.clientes);
       u.ver = v; u.ed = -1; limpiar(); avisar(''); scrollTo(0, 0); },
     uno: function () { u.uno = true; limpiar(); }, varios: function () { u.uno = false; limpiar(); },
@@ -461,6 +497,10 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!k) return;
     u.serv[u.ed][k] = k === 'p' ? e.target.value.replace(/\D/g, '') : e.target.value;
     $('cambios').hidden = !sucio();
+  });
+  // Al volver a la admin después de un rato, trae los turnos nuevos, salvo que haya algo a medio hacer.
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && E && !$('clave') && !ocupado && (u.ver === 'agenda' || u.ver === 'libre') && !u.abiertas && !u.conf && Date.now() - visto > 120000) HACER.cargar();
   });
   if (pase) HACER.cargar(); else pedirIngreso();
 })();
