@@ -914,14 +914,14 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     if (e.target.id === 'inicio') irAlInicio('todo');
   });
   // Ingreso a la admin: 5 toques seguidos en el logo. La protege la cuenta de Google.
-  const ADMIN = 'https://script.google.com/macros/s/AKfycbzkzGXJ3NB7gzWXhAbO-K140puw9hX-sgMyA4HLps_dsCT7VIC7XpV1k3d8rNq1uD73Lw/exec';
+  const ADMIN = 'admin.html';
   let toques = 0, ultimoToque = 0;
   document.querySelectorAll('.logo, .logo-col').forEach(l => {
     l.style.touchAction = 'manipulation';
     l.addEventListener('click', () => {
       toques = Date.now() - ultimoToque < 700 ? toques + 1 : 1;
       ultimoToque = Date.now();
-      if (toques === 5 && ADMIN.startsWith('https://script.google.com/')) { toques = 0; location.href = ADMIN; }
+      if (toques === 5 && ADMIN) { toques = 0; location.href = ADMIN; }
     });
   });
   document.querySelector('.logo').addEventListener('click', e => { e.preventDefault(); if (!$('paso2').hidden) irAlInicio(); else scrollTo({ top: 0, behavior: 'smooth' }); });

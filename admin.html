@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#161616">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>Admin</title>
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Josefin+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#161616;color:#f3f1ee;font:400 16px/1.45 "DM Sans",sans-serif}
+main{max-width:900px;margin:0 auto;padding:18px 16px 180px}
+h1,h2{font-family:"Josefin Sans",sans-serif;font-weight:300;margin:0;line-height:1.1}h1{font-size:36px}h2{font-size:26px}
+p{margin:0}a{color:#f3f1ee}
+button{font:500 16px/1.25 "DM Sans",sans-serif;color:#f3f1ee;background:none;border:1.5px solid #4a4a4a;border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+button.pri,button.on{background:#f3f1ee;color:#161616;border-color:#f3f1ee}
+button.pri{font-weight:700;min-height:52px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #8fb8ee;outline-offset:2px}
+button.sw{flex:none;width:54px;height:44px;padding:0;border:0;background:radial-gradient(circle at 16px 50%,#a9a6a1 9.5px,transparent 10px),linear-gradient(#363636,#363636) center/54px 30px no-repeat;clip-path:inset(7px 0 round 15px)}
+button.sw[aria-checked=true]{background:radial-gradient(circle at 38px 50%,#161616 9.5px,transparent 10px),linear-gradient(#f3f1ee,#f3f1ee) center/54px 30px no-repeat}
+button.sw:focus-visible{clip-path:none}
+input{display:block;width:100%;font:400 16px/1.4 "DM Sans",sans-serif;color:#f3f1ee;background:#191919;border:1.5px solid #4a4a4a;border-radius:10px;min-height:48px;padding:10px 12px;margin:6px 0 0}
+.fecha{display:block;position:relative}.fecha i{display:none}
+@media(pointer:coarse){.fecha.v input:not(:focus){color:transparent}.fecha.v input:not(:focus)+i{display:block;position:absolute;left:14px;top:50%;transform:translateY(-50%);font-style:normal;font-size:16px;font-weight:400;color:#b5b2ad;pointer-events:none}}
+a.pri{display:block;background:#f3f1ee;color:#161616;font-weight:700;text-align:center;text-decoration:none;border-radius:10px;padding:15px}
+label{display:block;font-size:14px;font-weight:500;color:#c4c1bc}
+.card{background:#202020;border:1px solid #363636;border-radius:14px;padding:16px}
+.col{display:flex;flex-direction:column;gap:14px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;align-items:start}
+.r{display:flex;align-items:center;justify-content:space-between;gap:12px}.r>button{flex:none}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fila{display:flex;flex-wrap:wrap;gap:10px}
+.s{color:#b5b2ad;font-size:15px}
+.linea{border-bottom:1px solid #363636;padding-bottom:12px}.linea:last-child{border:0;padding:0}
+.horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.horas button{padding:6px 4px;min-height:52px}
+.horas small{display:block;font-size:12px;font-weight:500}
+.horas .x{background:#363636;color:#c4c1bc;border-color:#363636;text-decoration:line-through}
+.horas .x small{text-decoration:none;display:inline-block;width:100%}
+.ojo{border:1.5px solid #8fb8ee;border-radius:10px;padding:12px}
+#conf{scroll-margin-bottom:200px}
+.ojo ul{margin:0;padding-left:20px}
+.prueba{background:#1b2a3d;border-radius:12px;padding:12px 14px;margin-bottom:18px;font-size:15px}
+.dib{display:flex;flex-wrap:wrap;gap:6px}.dib button{width:46px;padding:0;font-size:22px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#202020;border-top:1px solid #363636;display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav div{width:100%;max-width:400px;display:grid;grid-template-columns:1fr 1fr}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:0;padding:10px 2px 12px;font-size:14px;color:#b5b2ad}
+nav button[aria-current]{color:#fff;box-shadow:inset 0 3px #f3f1ee}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#aviso{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none}
+#aviso div{pointer-events:auto;background:#f3f1ee;color:#161616;border-radius:12px;padding:10px 16px;display:flex;align-items:center;gap:14px;font-weight:500;box-shadow:0 8px 30px #000;max-width:560px}
+#aviso button{flex:none;color:#161616;border-color:#161616}
+.ocupado main,.ocupado nav{opacity:.55;pointer-events:none}
+</style>
+</head>
+<body>
+<main id="m"><p class="s">Abriendo tu agenda…</p></main>
+<nav id="nav" aria-label="Secciones" hidden><div>
+<button type="button" data-a="ir" data-v="agenda"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg>Agenda</button>
+<button type="button" data-a="ir" data-v="servicios"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.8 20 17M8.5 16.2 20 7"/></svg>Servicios</button>
+</div></nav>
+<div id="aviso" role="status"></div>
+<script>
+(function () {
+  // Esta página es pública y no guarda ningún secreto: sin el pase, la puerta no contesta.
+  var ENTRAR = 'https://script.google.com/macros/s/AKfycbyu_rNN3lVrZlcyt6YSjTaTS-WxSlkPCTDK4lBxaFbUYJLVKqwFd37_9NFEnQihCSFfyg/exec';
+  var PUERTA = 'https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec';
+  if (window.top !== window.self) return;
+  var pase = null;
+  try {
+    var nuevo = location.hash.match(/^#pase=([0-9a-f]{64})$/);
+    if (nuevo) localStorage.setItem('salo_admin', nuevo[1]);
+    pase = localStorage.getItem('salo_admin');
+  } catch (e) { pase = nuevo && nuevo[1]; }
+  if (location.hash) history.replaceState(null, '', location.pathname);
+
+  var MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var SEM = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  var DIBUJOS = ['👨‍🦰', '🧒', '🧔‍♂️', '🤨', '💈', '✂️', '💇‍♂️', '👨‍👦', '🎨', '🧴'];
+  var E = null; // lo último que mandó el servidor
+  var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1 };
+  var reloj, deshacer = null, ocupado = false;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function mayus(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function dia(f) { return Number(f.slice(8)) + ' de ' + MES[f.slice(5, 7) - 1]; }
+  function sem(f) { return SEM[new Date(f + 'T00:00:00Z').getUTCDay()]; }
+  function rango(d, h) { return d === h ? mayus(sem(d)) + ' ' + dia(d) : 'Del ' + (d.slice(0, 7) === h.slice(0, 7) ? Number(d.slice(8)) : dia(d)) + ' al ' + dia(h); }
+  function min(t) { return Number(t.slice(0, 2)) * 60 + Number(t.slice(3)); }
+  function hora(m) { return Math.floor(m / 60) + (m % 60 ? ':' + ('0' + m % 60).slice(-2) : ''); }
+  function franjas(hs) {
+    var g = [];
+    hs.forEach(function (t) { var n = min(t), z = g[g.length - 1]; if (z && z[1] === n) z[1] = n + E.dura; else g.push([n, n + E.dura]); });
+    var x = g.map(function (y) { return 'de ' + hora(y[0]) + ' a ' + hora(y[1]); });
+    return (x.length > 1 ? x.slice(0, -1).join(', ') + ' y ' : '') + x[x.length - 1] + ' hs';
+  }
+  function menos(a, b) { return a.filter(function (t) { return b.indexOf(t) < 0; }); }
+  function pesos(p) { return p ? '$' + String(p).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : 'Sin precio'; }
+  function boton(a, texto, mas) { return '<button type="button" data-a="' + a + '"' + (mas || '') + '>' + texto + '</button>'; }
+  function llave(a, on, texto, mas) { return '<button type="button" class="sw" role="switch" aria-checked="' + !!on + '" aria-label="' + esc(texto) + '" data-a="' + a + '"' + (mas || '') + '></button>'; }
+
+  function avisar(texto, volver) {
+    clearTimeout(reloj);
+    deshacer = volver || null;
+    $('aviso').innerHTML = texto ? '<div><span>' + esc(texto) + '</span>' + (volver ? boton('deshacer', 'Deshacer') : '') + '</div>' : '';
+    if (texto) reloj = setTimeout(function () { avisar(''); }, volver ? 12000 : Math.max(4000, texto.length * 80));
+  }
+
+  // Pide algo al servidor. Si sale bien, la página se vuelve a dibujar con lo que quedó guardado.
+  function pedir(funcion, datos, listo) {
+    if (ocupado) return;
+    ocupado = true;
+    document.body.className = 'ocupado';
+    clearTimeout(reloj);
+    if (E) $('aviso').innerHTML = '<div><span>Guardando…</span></div>';
+    function fin() { ocupado = false; document.body.className = ''; }
+    function mal(texto, clave) {
+      fin();
+      if (clave) { avisar(''); return pedirClave(texto); }
+      if (E || $('clave')) return avisar(texto);
+      $('m').innerHTML = '<div class="col"><h1>No pude abrir tu agenda</h1><p>' + esc(texto) + '</p>' + boton('cargar', 'Probar de nuevo', ' class="pri"') + '</div>';
+    }
+    // Va como texto simple para que el navegador lo mande directo, y sin cookies.
+    fetch(PUERTA, { method: 'POST', credentials: 'omit', body: JSON.stringify({ pase: pase, accion: funcion, datos: datos }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (r.entrar) { fin(); return pedirIngreso(); }
+        if (r.error) return mal(r.error, r.clave);
+        fin();
+        E = r;
+        if (r.pendientes) { avisar(''); u.conf = { funcion: funcion, datos: datos, listo: listo, turnos: r.pendientes }; return dibujar(); }
+        u.conf = null;
+        listo(r);
+        dibujar();
+      }, function () { mal('No me pude conectar. Actualizá la página para ver cómo quedó.'); });
+  }
+
+  function pedirIngreso() {
+    pase = E = null;
+    try { localStorage.removeItem('salo_admin'); } catch (e) {}
+    avisar('');
+    $('nav').hidden = true;
+    $('m').innerHTML = '<div class="col" style="max-width:420px;margin:12vh auto 0"><h1>Admin</h1><a class="pri" href="' + ENTRAR + '">Entrar con mi cuenta de Google</a><p class="s">Te lo pide una sola vez en cada celular o compu.</p></div>';
+  }
+
+  function pedirClave(texto) {
+    $('nav').hidden = true;
+    $('m').innerHTML = '<div class="col" style="max-width:520px"><h1>Clave de cal.com</h1><p>' + esc(texto) + '</p>' +
+      '<div class="card col"><p>1. Abrí <a href="https://app.cal.com/settings/developer/api-keys" target="_blank" rel="noopener">las claves de cal.com</a> y creá una nueva.</p>' +
+      '<p>2. Ponele de nombre "admin" y elegí que dure 365 días, que es lo máximo.</p><p>3. Copiala y pegala acá.</p>' +
+      '<label>Clave<input type="password" id="clave" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' + boton('claveSi', 'Guardar la clave', ' class="pri"') + '</div>' +
+      (E ? boton('claveNo', 'Ahora no') : '') + '<p class="s">Queda guardada en tu cuenta de Google. No se la pases a nadie.</p></div>';
+  }
+
+  function vistaClave() {
+    if (E.claveQueda === null) return '';
+    return '<div class="ojo r" style="margin-bottom:18px"><p>' + (E.claveQueda ? 'En unos ' + E.claveQueda + ' días vence la clave de cal.com.' : 'La clave de cal.com está por vencer.') + ' Tu web sigue andando igual, pero la admin la necesita.</p>' + boton('clave', 'Cambiarla', ' style="flex:none"') + '</div>';
+  }
+
+  function cerradoOk(texto) {
+    return function (r) { u.d = u.desde = u.hasta = ''; u.abiertas = null; avisar(texto, r.antes); };
+  }
+
+  // Si en lo que se anula hay turnos dados, primero los muestra.
+  function anular(funcion, datos, texto, fechas, horas) {
+    var dados = E.turnos.filter(function (t) {
+      return t.f >= fechas[0] && t.f <= fechas[1] && (!horas || horas.some(function (h) { return min(h) < min(t.a) && min(t.h) < min(h) + E.dura; }));
+    });
+    if (dados.length) { u.conf = { funcion: funcion, datos: datos, listo: cerradoOk(texto), turnos: dados }; avisar(''); return dibujar(); }
+    pedir(funcion, datos.concat([[]]), cerradoOk(texto));
+  }
+
+  function conf() {
+    var c = u.conf, varios = c.turnos.length > 1;
+    return '<div class="ojo col" id="conf"><b>Ojo, ya ' + (varios ? 'tenés ' + c.turnos.length + ' turnos dados' : 'tenés un turno dado') + ' ahí:</b><ul>' +
+      c.turnos.map(function (t) { return '<li>' + mayus(sem(t.f)) + ' ' + dia(t.f) + ', ' + t.h + ', ' + esc(t.n) + (t.s ? ' (' + esc(t.s) + ')' : '') + '</li>'; }).join('') +
+      '</ul><p>Anular no ' + (varios ? 'los cancela: siguen en pie hasta que los canceles vos.' : 'lo cancela: sigue en pie hasta que lo canceles vos.') + '</p><div class="dos">' +
+      boton('confNo', 'Dejar como está') + boton('confSi', 'Anular igual', ' class="on"') + '</div></div>';
+  }
+
+  function vistaDia() {
+    var x = '<label>Qué día<span class="fecha' + (u.d ? '' : ' v') + '"><input type="date" data-c="d" min="' + E.hoy + '" max="' + E.hasta + '" value="' + u.d + '"><i aria-hidden="true">Elegí un día</i></span></label>';
+    if (!u.d) return x;
+    if (u.d < E.hoy) return x + '<p class="s">Ese día ya pasó.</p>';
+    if (u.d > E.hasta) return x + '<p class="s">Elegí una fecha dentro del próximo año.</p>';
+    var d = E.dias[u.d], dados = E.turnos.filter(function (t) { return t.f === u.d; });
+    if (!d) return x + '<p class="s">Los ' + sem(u.d) + (/s$/.test(sem(u.d)) ? '' : 's') + ' no atendés.</p>';
+    var antes = menos(d.s, d.x), ab = u.abiertas || antes;
+    var cierra = menos(antes, ab), abre = menos(ab, antes);
+    x += '<p class="s">' + (antes.length ? 'Tocá los horarios que querés anular.' : 'Ese día está anulado. Tocá un horario para volver a abrirlo.') + '</p><div class="horas">' +
+      d.s.map(function (h) {
+        var on = ab.indexOf(h) >= 0, t = dados.filter(function (y) { return min(h) < min(y.a) && min(y.h) < min(h) + E.dura; })[0];
+        return '<button type="button" data-a="hora" data-v="' + h + '" class="' + (on ? '' : 'x') + '" aria-pressed="' + !on + '" aria-label="' + h + (t ? ', turno de ' + esc(t.n) : '') + (on ? '' : ', anulado') + '">' + h + (t ? '<small>' + esc(t.n.split(' ')[0]) + '</small>' : '') + '</button>';
+      }).join('') + '</div>';
+    if (dados.length) x += '<p class="s">Los que tienen nombre ya son turnos dados.</p>';
+    if (u.conf) return x + conf();
+    if (cierra.length || abre.length) {
+      return x + boton('guardarDia', cierra.length && abre.length ? 'Guardar cambios' : cierra.length ? (ab.length ? 'Anular ' + franjas(cierra) : 'Anular todo el día') : 'Volver a abrir ' + franjas(abre), ' class="pri"');
+    }
+    return x + (antes.length ? boton('todoElDia', 'Anular todo el día') : boton('abrirDia', 'Volver a abrir el día'));
+  }
+
+  function vistaVarios() {
+    return '<p class="s">Para vacaciones o viajes. Cargalos con tiempo.</p>' +
+      '<label>No atiendo desde<span class="fecha' + (u.desde ? '' : ' v') + '"><input type="date" data-c="desde" min="' + E.hoy + '" max="' + E.hasta + '" value="' + u.desde + '"><i aria-hidden="true">Elegí un día</i></span></label>' +
+      '<label>Hasta<span class="fecha' + (u.hasta ? '' : ' v') + '"><input type="date" data-c="hasta" min="' + (u.desde || E.hoy) + '" max="' + E.hasta + '" value="' + u.hasta + '"><i aria-hidden="true">Elegí un día</i></span></label>' +
+      (u.conf ? conf() : u.desde && u.hasta ? (u.hasta < u.desde ? '<p class="s">La segunda fecha tiene que ser después de la primera.</p>' : boton('cerrarVarios', 'Anular ' + rango(u.desde, u.hasta).toLowerCase(), ' class="pri"')) : '');
+  }
+
+  function vistaAgenda() {
+    return '<h1>Agenda</h1><div class="g"><div class="card col"><h2>Anular días u horarios</h2><div class="dos">' +
+      boton('uno', 'Un día', ' class="' + (u.uno ? 'on' : '') + '" aria-pressed="' + u.uno + '"') + boton('varios', 'Varios días', ' class="' + (u.uno ? '' : 'on') + '" aria-pressed="' + !u.uno + '"') + '</div>' +
+      (u.uno ? vistaDia() : vistaVarios()) + '</div><div class="card col"><h2>Ya anulados</h2>' +
+      (E.cerrados.length ? E.cerrados.map(function (c, i) {
+        return '<div class="r linea"><div><b>' + rango(c.d, c.h) + '</b><p class="s">' + (c.abre ? 'Horario especial: atendés ' + franjas(c.abre) : c.hs ? mayus(franjas(c.hs)) : 'Todo el día') + '</p></div>' +
+          (c.abre ? boton('cambiar', 'Cambiar', ' data-v="' + c.d + '"') : boton('quitar', 'Quitar', ' data-v="' + i + '" aria-label="Quitar: ' + rango(c.d, c.h) + '"')) + '</div>';
+      }).join('') : '<p class="s">No tenés nada anulado.</p>') + '</div></div>';
+  }
+
+  function sucio() { return JSON.stringify(u.serv) !== JSON.stringify(E.servicios); }
+
+  function vistaServicios() {
+    if (!E.webLista) {
+      return '<h1>Servicios</h1><div class="ojo"><p>Para cambiarlos desde acá, primero hay que subir la web nueva. Así tu web y tu agenda muestran siempre lo mismo.</p></div><div class="card col">' +
+        E.servicios.map(function (s) { return '<div class="r linea"><b>' + esc(s.e + ' ' + s.n) + '</b><span class="s">' + pesos(s.p) + '</span></div>'; }).join('') + '</div>';
+    }
+    return '<h1>Servicios</h1><p class="s">Tu web los muestra en este orden, sin el precio.</p><div class="g">' + u.serv.map(function (s, i) {
+      var ed = u.ed === i, v = ' data-v="' + i + '"', x = '<div class="card col"><div class="r"><div' + (s.on ? '' : ' style="opacity:.6"') + '><b style="font-size:18px">' + esc((s.e ? s.e + ' ' : '') + (s.n || 'Servicio nuevo')) + '</b><p class="s">' + pesos(s.p) + (s.on ? '' : '. No se puede reservar') + '</p></div>' + boton('editar', ed ? 'Listo' : 'Editar', v + ' aria-expanded="' + ed + '"') + '</div>';
+      if (!ed) return x + '</div>';
+      var dib = DIBUJOS.slice();
+      if (s.e && dib.indexOf(s.e) < 0) dib.unshift(s.e);
+      return x + '<label>Nombre<input type="text" maxlength="60" data-s="n" value="' + esc(s.n) + '"></label>' +
+        '<label>Precio en pesos<input type="text" inputmode="numeric" maxlength="9" data-s="p" value="' + esc(s.p) + '"></label>' +
+        '<div class="dib" role="group" aria-label="Dibujito">' + dib.map(function (e) { return boton('dibujo', e, ' data-v="' + e + '" class="' + (e === s.e ? 'on' : '') + '" aria-pressed="' + (e === s.e) + '"'); }).join('') + '</div>' +
+        '<div class="r"><span>Se puede reservar</span>' + llave('prende', s.on, 'Se puede reservar') + '</div>' +
+        '<div class="fila">' + boton('sube', 'Mover arriba', i ? '' : ' disabled') + boton('baja', 'Mover abajo', i < u.serv.length - 1 ? '' : ' disabled') + boton('borra', 'Borrar servicio') + '</div></div>';
+    }).join('') + '</div>' + boton('agregar', 'Agregar un servicio') + '<div class="dos" id="cambios"' + (sucio() ? '' : ' hidden') + '>' + boton('descartar', 'Descartar') + boton('guardarServ', 'Guardar cambios', ' class="pri"') + '</div>';
+  }
+
+  function vistaPrueba() {
+    if (E.modo !== 'prueba') return '';
+    return '<div class="card col" style="margin-top:14px"><h2>¿Ya la probaste?</h2>' + (u.real
+      ? '<p>Desde ahora, lo que anules se cierra de verdad en tu agenda. Lo que hiciste en la prueba se borra.</p><div class="dos">' + boton('realNo', 'Todavía no') + boton('realSi', 'Sí, usarla', ' class="on"') + '</div>'
+      : '<p class="s">Cuando estés seguro, la pasás a tu agenda de verdad.</p>' + boton('real', 'Usar con mi agenda real')) + '</div>';
+  }
+
+  function dibujar() {
+    if (!u.serv) u.serv = JSON.parse(JSON.stringify(E.servicios));
+    $('m').innerHTML = vistaClave() + (E.modo === 'prueba' ? '<p class="prueba"><b>Modo prueba.</b> Tocá tranquilo: tu agenda y tu web no cambian.' + (/^https:\/\//.test(E.link) ? ' <a href="' + esc(E.link) + '" target="_blank" rel="noopener">Ver la agenda de prueba</a> (no confirmes turnos ahí).' : '') + '</p>' : '') +
+      '<div class="col">' + (u.ver === 'agenda' ? vistaAgenda() + vistaPrueba() : vistaServicios()) + '</div><p style="margin-top:28px;text-align:center">' + boton('salir', 'Cerrar sesión en todos lados', ' class="s" style="border:0"') + '</p>';
+    $('nav').hidden = false;
+    [].forEach.call($('nav').querySelectorAll('button'), function (b) { if (b.dataset.v === u.ver) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    if (u.conf) $('conf').scrollIntoView({ block: 'nearest' });
+  }
+
+  function mover(a) { var s = u.serv.splice(u.ed, 1)[0]; u.ed += a; u.serv.splice(u.ed, 0, s); }
+  function limpiar() { u.abiertas = null; u.conf = null; }
+
+  var HACER = {
+    cargar: function () { pedir('cargar', [], function () { avisar(''); }); },
+    clave: function () { pedirClave('Creá una nueva y pegala acá. La vieja se reemplaza sola.'); return true; },
+    claveNo: function () {},
+    claveSi: function () { pedir('guardarClave', [$('clave').value], function () { limpiar(); avisar('Clave guardada.'); }); },
+    salir: function () { pedir('salir', [], function () {}); },
+    ir: function (v) { u.ver = v; u.ed = -1; limpiar(); avisar(''); scrollTo(0, 0); },
+    uno: function () { u.uno = true; limpiar(); }, varios: function () { u.uno = false; limpiar(); },
+    hora: function (h) {
+      var d = E.dias[u.d], ab = u.abiertas || menos(d.s, d.x);
+      u.conf = null;
+      u.abiertas = d.s.filter(function (t) { return (ab.indexOf(t) >= 0) !== (t === h); });
+    },
+    guardarDia: function () {
+      var d = E.dias[u.d], cierra = menos(menos(d.s, d.x), u.abiertas), f = u.d, ab = u.abiertas;
+      if (cierra.length) anular('guardarDia', [f, ab], 'Listo. ' + rango(f, f) + ': guardado.', [f, f], cierra);
+      else pedir('guardarDia', [f, ab, []], cerradoOk('Listo. ' + rango(f, f) + ': guardado.'));
+    },
+    todoElDia: function () { var d = E.dias[u.d]; u.abiertas = []; anular('guardarDia', [u.d, []], rango(u.d, u.d) + ', anulado.', [u.d, u.d], menos(d.s, d.x)); },
+    abrirDia: function () { pedir('quitar', [[u.d]], cerradoOk(rango(u.d, u.d) + ', abierto otra vez.')); },
+    cerrarVarios: function () { anular('cerrarVarios', [u.desde, u.hasta], rango(u.desde, u.hasta) + ', anulado.', [u.desde, u.hasta]); },
+    confNo: function () { limpiar(); },
+    confSi: function () { var c = u.conf; pedir(c.funcion, c.datos.slice(0, 2).concat([c.turnos.map(function (t) { return t.uid; })]), c.listo); },
+    quitar: function (i) { var c = E.cerrados[i]; limpiar(); pedir('quitar', [c.fechas], cerradoOk(rango(c.d, c.h) + ', abierto otra vez.')); },
+    cambiar: function (f) { u.uno = true; u.d = f; limpiar(); scrollTo(0, 0); },
+    deshacer: function () { var a = deshacer; pedir('restaurar', [a], function () { limpiar(); avisar('Listo, quedó como antes.'); }); },
+    editar: function (i) { u.ed = u.ed === Number(i) ? -1 : Number(i); },
+    dibujo: function (e) { u.serv[u.ed].e = e; },
+    prende: function () { u.serv[u.ed].on = !u.serv[u.ed].on; },
+    sube: function () { mover(-1); }, baja: function () { mover(1); },
+    borra: function () { u.serv.splice(u.ed, 1); u.ed = -1; },
+    agregar: function () { u.serv.push({ e: '💈', n: '', p: '', on: true }); u.ed = u.serv.length - 1; },
+    descartar: function () { u.serv = null; u.ed = -1; },
+    guardarServ: function () { pedir('guardarServicios', [u.serv, E.opciones], function () { u.serv = null; u.ed = -1; avisar('Servicios guardados.'); }); },
+    real: function () { u.real = true; }, realNo: function () { u.real = false; },
+    realSi: function () { pedir('pasarAReal', [], function () { u.real = false; u.serv = null; u.d = u.desde = u.hasta = ''; limpiar(); scrollTo(0, 0); avisar('Listo. Ya estás usando tu agenda real.'); }); }
+  };
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-a]');
+    if (!b || ocupado) return;
+    var ya = HACER[b.dataset.a](b.dataset.v); // true: ya dibujó otra cosa
+    if (E && !ocupado && !ya) dibujar();
+  });
+  document.addEventListener('change', function (e) {
+    if (!e.target.dataset.c || ocupado) return;
+    u[e.target.dataset.c] = e.target.value;
+    limpiar();
+    dibujar();
+  });
+  // Mientras escribe no se vuelve a dibujar, para no perder el cursor.
+  document.addEventListener('input', function (e) {
+    var k = e.target.dataset.s;
+    if (!k) return;
+    u.serv[u.ed][k] = k === 'p' ? e.target.value.replace(/\D/g, '') : e.target.value;
+    $('cambios').hidden = !sucio();
+  });
+  if (pase) HACER.cargar(); else pedirIngreso();
+})();
+</script>
+</body>
+</html>
