@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#161616">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; worker-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <title>Admin</title>
 <link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Josefin+Sans:wght@300;400&display=swap" rel="stylesheet">
@@ -108,7 +108,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var visto = 0; // cuándo
   var C = null, leido = 0; // lo mismo, de los clientes
   var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'darPremio', 'sacarPremio', 'guardarReglas'];
-  var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, salir: false, bq: '', filtro: 0, reglas: null, mas: false, de: '', tocados: {}, carteles: false, car: null, edF: -1, av: null };
+  var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, salir: false, bq: '', filtro: 0, reglas: null, mas: false, de: '', tocados: {}, vistos: {}, ayuda: false, carteles: false, car: null, edF: -1, av: null };
   var espera, reloj, deshacer = null, ocupado = false;
 
   function $(id) { return document.getElementById(id); }
@@ -271,11 +271,16 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 
   // Abre el chat con el mensaje escrito. En Android va directo a WhatsApp Business; en el resto, por wa.me.
   function linkWa(t, k, cambio) {
+    return chat(t.t, encodeURIComponent(mensaje(t, k === 'c' && cambio ? 'cambio' : k)));
+  }
+  function mensaje(t, cual) {
     var nombre = t.n.replace(/\b(turno|corte|barba|reserva|cita|de|con|para)\b/gi, ' ').replace(/[\d\-–|:,()\/+.]+/g, ' ').trim().split(/\s+/)[0];
-    var texto = encodeURIComponent(MENSAJE[k === 'c' && cambio ? 'cambio' : k].split('{nombre}').join(nombre).split('{fecha}').join(sem(t.f) + ' ' + dia(t.f)).split('{hora}').join(t.h).replace(/¡Hola\s+!/, '¡Hola!'));
-    var web = 'https://wa.me/549' + t.t + '?text=' + texto;
+    return MENSAJE[cual].split('{nombre}').join(nombre).split('{fecha}').join(sem(t.f) + ' ' + dia(t.f)).split('{hora}').join(t.h).replace(/¡Hola\s+!/, '¡Hola!');
+  }
+  function chat(tel, texto) {
+    var web = 'https://wa.me/549' + tel + (texto ? '?text=' + texto : '');
     return /Android/i.test(navigator.userAgent)
-      ? 'intent://send?phone=549' + t.t + '&text=' + texto + '#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'
+      ? 'intent://send?phone=549' + tel + (texto ? '&text=' + texto : '') + '#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'
       : web;
   }
   // Le avisa a tu script que lo tocaste, para que ponga la ✔ en Calendar. Sigue aunque te vayas a WhatsApp.
@@ -288,15 +293,15 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   // Los dos botones de WhatsApp de cada turno. La marca de hecho es la misma de Google Calendar.
   function botonesWa(t) {
     if (!E.wa) return '';
-    var m = E.wa[t.uid];
+    var m = E.wa[t.uid], cambio = m && (m.c.cambio || t.movido);
     if (!m) return '<div class="wa"><p class="s">' + (Date.parse(t.f) - Date.parse(E.hoy) >= 30 * 864e5 ? 'Los botones de WhatsApp aparecen 30 días antes.' : 'Los botones de WhatsApp todavía no están en tu Google Calendar.') + '</p></div>';
     function uno(k, falta, listo) {
       var si = hecho(t.uid, k);
       // Sin un celular completo no se puede armar acá: va por la página de siempre, que también lo marca.
-      var link = t.t ? linkWa(t, k, m.c.cambio) : m[k].l;
+      var link = t.t ? linkWa(t, k, cambio) : m[k].l;
       return '<a' + (link.indexOf('intent:') ? ' target="_blank"' : '') + ' rel="noopener noreferrer" href="' + esc(link) + '" data-wa="' + esc(t.uid) + '" data-k="' + k + '" class="' + (si ? 'ok' : '') + '" aria-label="' + (si ? listo + ', hecho' : 'Falta: ' + falta) + ', ' + esc(t.n) + '"><span>' + (si ? listo : falta) + (k === 'r' ? ' <span class="hr">' + horaAviso(t) + '</span>' : '') + '</span></a>';
     }
-    return '<div class="wa">' + uno('r', 'Programar recordatorio', 'Recordatorio') + (m.c.cambio ? uno('c', 'Avisar el cambio', 'Cambio avisado') : uno('c', 'Enviar confirmación', 'Confirmación')) + '</div>';
+    return '<div class="wa">' + uno('r', 'Programar recordatorio', 'Recordatorio') + (cambio ? uno('c', 'Avisar el cambio', 'Cambio avisado') : uno('c', 'Enviar confirmación', 'Confirmación')) + '</div>';
   }
   function resumenWa(l) {
     if (!E.wa) return '';
@@ -316,7 +321,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       .then(function (r) {
         if (r.entrar) return pedirIngreso();
         if (r.error || !r.wa) throw new Error();
-        if (E) { E.turnos = r.turnos; E.wa = r.wa; }
+        if (E) { E.turnos = r.turnos; E.wa = r.wa; E.nov = r.nov; }
       }).catch(function () {})
       .then(function () {
         if (!E) return;
@@ -333,6 +338,96 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       });
   }
 
+  // Notificaciones en este aparato. "aca" es su huella si ya está anotado en el navegador.
+  var aca = '', PUEDE = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  function elegido(v) { try { if (v) localStorage.setItem('salo_avisos', v); return localStorage.getItem('salo_avisos'); } catch (e) { return ''; } }
+  function mandar(accion, datos) {
+    return fetch(PUERTA, { method: 'POST', credentials: 'omit', body: JSON.stringify({ pase: pase, accion: accion, datos: datos }) })
+      .then(function (r) { return r.json(); }, function () { throw new Error('No me pude conectar. Probá de nuevo.'); })
+      .then(function (r) {
+        if (r.entrar) { pedirIngreso(); throw new Error('Volvé a entrar y probá de nuevo.'); }
+        if (r.error) throw new Error(r.error);
+        if (r.noti && E) E.noti = r.noti;
+        return r;
+      });
+  }
+  function aBytes(t) { return Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); }); }
+  function huella(link) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(link)).then(function (b) { return btoa(String.fromCharCode.apply(null, new Uint8Array(b))); });
+  }
+  function suscribir() {
+    var reg;
+    return navigator.serviceWorker.register('admin-sw.js', { scope: 'admin.html', updateViaCache: 'none' }).catch(function () { throw new Error('Falta subir a tu web el archivo admin-sw.js.'); })
+      .then(function (r) {
+        reg = r;
+        var w = r.active || r.waiting || r.installing;
+        return r.active || new Promise(function (si) { w.addEventListener('statechange', function () { if (w.state === 'activated') si(); }); });
+      })
+      .then(function () { return reg.pushManager.getSubscription(); })
+      .then(function (s) {
+        var igual = s && s.options.applicationServerKey && String(new Uint8Array(s.options.applicationServerKey)) === String(aBytes(E.noti.k));
+        return igual ? s : (s ? s.unsubscribe() : Promise.resolve()).then(function () {
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: aBytes(E.noti.k) })
+            .catch(function () { throw new Error('Este navegador no deja recibir avisos. Entrá a la admin con Chrome y activalos ahí.'); });
+        });
+      })
+      .then(function (s) {
+        return huella(s.endpoint).then(function (id) {
+          return (E.noti.ids.indexOf(id) >= 0 ? Promise.resolve() : mandar('avisosSi', [s.toJSON()])).then(function () { aca = id; });
+        });
+      });
+  }
+  function redibujar() { if (E && !ocupado && u.ver === 'agenda' && !$('clave')) dibujar(); }
+  // Al abrir, si ya los habías activado acá, confirma que siguen andando y los renueva si hace falta.
+  function revisarAvisos() {
+    if (!E || !E.noti || !PUEDE || elegido() !== 'si' || Notification.permission !== 'granted') return;
+    if (aca && E.noti.ids.indexOf(aca) >= 0) return;
+    suscribir().then(redibujar, function () { aca = ''; redibujar(); });
+  }
+  function avisosAca() { return !!aca && E.noti.ids.indexOf(aca) >= 0; }
+  function vistaActivar() {
+    if (!E.noti || !PUEDE || elegido()) return '';
+    return '<div class="card col" style="margin-bottom:14px"><div><b>🔔 ¿Te aviso acá?</b><p class="s">Te llega una notificación cuando entra, cambia o se cancela un turno, aunque la admin esté cerrada.</p></div><div class="dos">' +
+      boton('avisosDespues', 'Ahora no') + boton('avisosSi', 'Activar', ' class="on"') + '</div></div>';
+  }
+  function vistaNoti() {
+    if (!E.noti || (PUEDE && !elegido())) return '';
+    var x = '<div class="card col" style="margin-top:14px"><b>🔔 Notificaciones</b>';
+    if (!PUEDE) return x + '<p class="s">Este navegador no deja recibir avisos. Para tenerlos, entrá a la admin con Chrome.</p></div>';
+    if (!avisosAca()) return x + (Notification.permission === 'denied' ? '<p class="s">Están bloqueadas para tu web en este navegador. Tocá el dibujito al lado de la dirección, entrá a Permisos y permití las notificaciones.</p>' : '<p class="s">No están activadas en este aparato.</p>') + boton('avisosSi', 'Activar') + '</div>';
+    var frena = !E.noti.lista || (E.noti.al && Date.now() - E.noti.al > 36e5);
+    return x + (frena ? '<p class="s falta">La revisión automática no está andando. En Apps Script, elegí "autorizar" y tocá Ejecutar.</p>' : '<p class="s listo">✔ Activadas en este aparato</p>') +
+      '<div class="dos">' + boton('avisosProbar', 'Probar aviso') + boton('avisosNo', 'Desactivar') + '</div>' + boton('ayuda', 'No me llegan', ' class="lk" style="align-self:flex-start" aria-expanded="' + u.ayuda + '"') +
+      (u.ayuda ? '<div class="ojo col"><p>Suele ser el ahorro de batería. En un OPPO:</p><p>1. Ajustes, Aplicaciones, Administrar aplicaciones, y elegí el navegador donde usás la admin.</p><p>2. En Notificaciones, permitilas.</p><p>3. En Uso de batería, permití la actividad en segundo plano y el inicio automático.</p><p>4. No fuerces la detención del navegador.</p><p class="s">Los nombres pueden cambiar un poco según tu versión. Si tampoco llegan, probá activarlas desde Chrome.</p></div>' : '') + '</div>';
+  }
+
+  // Lo que se canceló o cambió de horario, hasta que toques "Listo".
+  function vistaCambios() {
+    if (E.nov === null) return '<p class="s">No pude revisar si se canceló o cambió algún turno. Actualizá la página en un rato.</p>';
+    var l = (E.nov || []).filter(function (x) { return !u.vistos[x.uids.join()]; });
+    if (!l.length) return '';
+    return '<div class="card col" style="margin-bottom:14px"><h2>Cambios en tus turnos</h2>' + l.map(function (x) {
+      var v = x.viejos[x.viejos.length - 1], id = x.uids.join();
+      var otro = E.turnos.filter(function (t) { return t.f === v.f && min(v.h) < min(t.a) && min(t.h) < min(v.h) + E.dura; })[0], d = E.dias[v.f];
+      var hs = x.viejos.filter(function (y) { return Date.parse(y.f + 'T' + horaAviso(y) + ':00-03:00') > Date.now(); }).map(function (y) { return horaAviso(y); }).filter(function (h, i, a) { return a.indexOf(h) === i; });
+      var ese = x.ahora ? ' El horario viejo ' : ' Ese horario ';
+      var libre = x.igual ? '' : otro ? ese + 'ya lo tomó ' + esc(otro.n) + '.' : d && d.s.indexOf(v.h) >= 0 && d.x.indexOf(v.h) < 0 ? ese + 'quedó libre.' : '';
+      return '<div class="col linea" style="gap:8px"><div><b>' + (x.cambio ? '🔁 Cambió de horario: ' : '❌ Turno cancelado: ') + esc(x.n) + '</b>' +
+        '<p class="s">' + (x.ahora ? 'Era el ' : mayus(sem(v.f)) + ' ' + dia(v.f) + ', ' + v.h + '.') + (x.ahora ? sem(v.f) + ' ' + dia(v.f) + ', ' + v.h + '. Ahora es el <b>' + sem(x.ahora.f) + ' ' + dia(x.ahora.f) + ', ' + x.ahora.h + '</b>.' : '') + libre + '</p></div>' +
+        (x.igual ? '<p>Volvió a reservar el mismo horario. Si ya habías programado el recordatorio, te sirve el mismo.</p>' : hs.length ? '<p>Si ya habías programado el recordatorio de las ' + hs.join(' o ') + ', borralo de WhatsApp porque le va a llegar igual.' + (x.ahora ? ' El nuevo lo programás desde el turno, acá abajo.' : '') + '</p>' : '') +
+        '<div class="' + (x.t ? 'dos' : '') + '">' + (x.t ? '<a class="bot" rel="noopener noreferrer"' + (/Android/i.test(navigator.userAgent) ? '' : ' target="_blank"') + ' href="' + esc(chat(x.t)) + '" aria-label="Abrir el chat de ' + esc(x.n) + '">Abrir su chat</a>' : '') +
+        boton('cambioVisto', 'Listo', ' class="on" data-v="' + esc(id) + '" aria-label="Listo, ya vi el cambio de ' + esc(x.n) + '"') + '</div></div>';
+    }).join('') + '</div>';
+  }
+  // Se saca en el momento y se guarda por detrás. Si no se pudo guardar, vuelve a aparecer.
+  function cambioVisto(id) {
+    u.vistos[id] = true;
+    fetch(PUERTA, { method: 'POST', credentials: 'omit', keepalive: true, body: JSON.stringify({ pase: pase, accion: 'cambioVisto', datos: [id.split(',')] }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (r.entrar) return pedirIngreso(); if (!r.listo) throw new Error(); })
+      .catch(function () { delete u.vistos[id]; avisar('No se pudo guardar. Probá de nuevo.'); if (E && !ocupado && u.ver === 'agenda' && !$('clave')) dibujar(); });
+  }
+
   // Los turnos reservados, por día: los cuatro primeros días con turnos y el resto con "ver más".
   function vistaAgenda() {
     var dias = [], de = {};
@@ -341,11 +436,11 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       de[t.f].push(t);
     });
     var ver = u.mas ? dias : dias.slice(0, 4), resto = dias.slice(ver.length).reduce(function (n, f) { return n + de[f].length; }, 0);
-    return '<h1>Agenda</h1>' + (de[E.hoy] ? '' : '<p class="s">' + (dias.length ? 'Hoy no te quedan turnos.' : 'No tenés turnos reservados.') + '</p>') + (E.wa && E.turnos.some(function (t) { return E.wa[t.uid] && !hecho(t.uid, 'r'); }) ? '<p class="s">Para programar un recordatorio: en WhatsApp, mantené apretado Enviar y elegí el día del turno y la hora que dice el botón.</p>' : '') + (E.wa === null ? '<p class="s">No pude leer tu Google Calendar, así que no sé qué WhatsApp faltan. En Apps Script, ejecutá "autorizar".</p>' : '') + '<div class="g">' +
+    return '<h1>Agenda</h1>' + vistaActivar() + vistaCambios() + (de[E.hoy] ? '' : '<p class="s">' + (dias.length ? 'Hoy no te quedan turnos.' : 'No tenés turnos reservados.') + '</p>') + (E.wa && E.turnos.some(function (t) { return E.wa[t.uid] && !hecho(t.uid, 'r'); }) ? '<p class="s">Para programar un recordatorio: en WhatsApp, mantené apretado Enviar y elegí el día del turno y la hora que dice el botón.</p>' : '') + (E.wa === null ? '<p class="s">No pude leer tu Google Calendar, así que no sé qué WhatsApp faltan. En Apps Script, ejecutá "autorizar".</p>' : '') + '<div class="g">' +
       ver.map(function (f) {
         return '<div class="card"><div class="r" style="padding-bottom:10px"><div><b style="font-size:18px">' + (f === E.hoy ? 'Hoy, ' + sem(f) : mayus(sem(f))) + ' ' + dia(f) + '</b>' + resumenWa(de[f]) + '</div><span class="s" style="flex:none">' + pl(de[f].length, 'turno', 'turnos') + '</span></div>' +
           de[f].map(function (t) { return '<div class="tur"><button type="button" class="turno" data-a="turno" data-v="' + esc(t.uid) + '"><b>' + t.h + '</b><span><b>' + esc(t.n) + '</b><span class="s">' + esc(t.s) + '</span></span>' + flecha('m3 6 6 6-6 6') + '</button>' + botonesWa(t) + '</div>'; }).join('') + '</div>';
-      }).join('') + '</div>' + (resto ? boton('mas', 'Ver más (' + pl(resto, 'turno', 'turnos') + ')') : u.mas && dias.length > 4 ? boton('mas', 'Ver menos') : '');
+      }).join('') + '</div>' + (resto ? boton('mas', 'Ver más (' + pl(resto, 'turno', 'turnos') + ')') : u.mas && dias.length > 4 ? boton('mas', 'Ver menos') : '') + vistaNoti();
   }
 
   function vistaLibre() {
@@ -529,7 +624,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var HACER = {
     cargar: function () {
       var igual = E && u.serv && !sucio(), carIgual = E && !carSucio();
-      pedir('cargar', [], function () { if (igual) u.serv = null; if (carIgual) u.car = null; avisar(''); });
+      pedir('cargar', [], function () { if (igual) u.serv = null; if (carIgual) u.car = null; avisar(''); setTimeout(revisarAvisos); });
     },
     aviso: function (i) { abrirAviso(i); },
     avisoNo: function () { u.av = u.verAv = null; },
@@ -549,6 +644,28 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     fBorra: function (i) { u.car.fiestas.splice(i, 1); u.edF = -1; },
     carNo: function () { u.car = null; u.edF = -1; },
     carSi: function () { pedir('guardarCarteles', [u.car], function () { u.car = null; u.edF = -1; avisar('Guardado. En tu web puede tardar un minuto.'); }); },
+    cambioVisto: cambioVisto,
+    ayuda: function () { u.ayuda = !u.ayuda; },
+    avisosDespues: function () { elegido('no'); avisar('Las podés activar cuando quieras, al final de la Agenda.'); },
+    avisosSi: function () {
+      // El permiso se pide acá mismo, porque el navegador solo lo acepta apenas tocás el botón.
+      Promise.resolve(Notification.requestPermission()).then(function (p) {
+        if (p !== 'granted') { if (p === 'denied') elegido('no'); throw new Error('El navegador no dio permiso para las notificaciones.'); }
+        avisar('Activando…');
+        return suscribir();
+      }).then(function () { elegido('si'); avisar('Activadas. Probalas al final de la Agenda, con "Probar aviso".'); redibujar(); }, function (e) { avisar(e.message); redibujar(); });
+    },
+    avisosNo: function () {
+      var id = aca;
+      navigator.serviceWorker.getRegistration('admin.html').then(function (r) { return r && r.pushManager.getSubscription(); })
+        .then(function (s) { return s && s.unsubscribe(); }).catch(function () {})
+        .then(function () { return mandar('avisosNo', [id]); })
+        .then(function () { elegido('no'); aca = ''; avisar('Desactivadas en este aparato.'); redibujar(); }, function (e) { avisar(e.message); });
+    },
+    avisosProbar: function () {
+      avisar('En unos 10 segundos te llega. Bloqueá el celular y esperá.');
+      mandar('avisosProbar', [aca]).catch(function (e) { avisar(e.message); });
+    },
     mas: function () { u.mas = !u.mas; },
     turno: function (uid) {
       function abrir() {
@@ -668,6 +785,11 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!k) return;
     u.serv[u.ed][k] = k === 'p' ? e.target.value.replace(/\D/g, '') : e.target.value;
     $('cambios').hidden = !sucio();
+  });
+  // Tocó una notificación con la admin ya abierta. Si estaba escribiendo algo, no se lo saca.
+  if (PUEDE) navigator.serviceWorker.addEventListener('message', function (e) {
+    if (e.data !== 'agenda' || !E || ocupado || $('clave') || (u.ver === 'clientes' && fichaSucia())) return;
+    limpiar(); u.ver = 'agenda'; scrollTo(0, 0); HACER.cargar();
   });
   // Al volver a la admin después de un rato, trae los turnos nuevos, salvo que haya algo a medio hacer.
   document.addEventListener('visibilitychange', function () {
