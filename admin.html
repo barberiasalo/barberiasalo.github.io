@@ -155,6 +155,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     pase = localStorage.getItem('salo_admin');
   } catch (e) { pase = nuevo && nuevo[1]; }
   var pedido = (location.hash.match(/^#turno=([\w-]{1,64})$/) || [])[1] || ''; // viene de tocar una notificación
+  var pideWa = location.hash.match(/^#wa=([\w-]{1,64}),([crx])$/); // o uno de sus botones de WhatsApp
   if (location.hash) history.replaceState(null, '', location.pathname);
 
   var MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -275,6 +276,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         var primera = !E.noti;
         poner(r, Date.now());
         guardarCopia();
+        ponerAlDiaAvisos();
         if (igual) u.serv = null;
         if (carIgual) { u.car = null; }
         if (!u.serv) u.serv = JSON.parse(JSON.stringify(E.servicios));
@@ -293,14 +295,64 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       }, function () { mal('No me pude conectar. Lo que ves es de las ' + new Date(visto - 108e5).toISOString().slice(11, 16) + '.'); });
   }
 
+  // Las fichas llegan sin lo que está vacío. Acá se completan.
+  function completar(c) {
+    var x = Object.assign({ t: '', m: '', cum: '', nota: '', v: 0, ult: '', desde: '', prox: null, cada: 0, hab: '', regalo: null, desc: {}, uids: [], hist: [], debe: 0, debeDe: '', fi: [] }, c);
+    x.premio = Object.assign({ c: 0, m: 0, frio: false, ult: '', listo: false, fiel: false }, c.premio);
+    x.hist = x.hist.map(function (t) { return Object.assign({ s: '', p: '', falto: false, mano: false }, t); });
+    return x;
+  }
+  var deUid = {}, busca = {}, orden = [], letras = new Intl.Collator('es').compare; // para encontrar rápido, aunque sean miles
   function ponerClientes(r) {
-    C = r; leido = Date.now();
-    C.clientes.forEach(function (c) { c.fi = c.fi || []; c.debe = c.debe || 0; });
+    C = r; leido = Date.now(); vueltaC++; crudoC = '';
+    C.clientes = C.clientes.map(completar);
+    deUid = {}; busca = {};
+    C.clientes.forEach(function (c) { c.uids.forEach(function (uid) { deUid[uid] = c; }); busca[c.id] = sinTildes(c.n + ' ' + c.m); });
+    function cuando1(c) { return c.ult || (c.prox ? c.prox.f : ''); }
+    orden = C.clientes.slice().sort(function (a, b) { var x = cuando1(a), y = cuando1(b); return x < y ? 1 : x > y ? -1 : letras(a.n, b.n); });
     Object.keys(PG).forEach(function (uid) { var x = enCaja(uid); if (x && (x.pg || '') === PG[uid]) delete PG[uid]; });
     corregir(C.corr);
     if (E && !vieja) guardarCopia();
     if (C.reglas) C.reglas.msj = C.reglas.msj.replace(/https?:\/\/(barberiasalo\.github\.io)\/?/g, '$1');
   }
+
+  // Trae los clientes por detrás. Si todavía no hay nada para mostrar, pide primero lo que ya está en la planilla, que
+  // no espera a cal.com, y después lo pone al día. Si ya se están trayendo, no los pide dos veces.
+  var pidiendoC = null, vueltaC = 0, crudoC = '';
+  function traerClientes() {
+    if (pidiendoC) return pidiendoC;
+    var rapido = !C;
+    function traer(accion) {
+      var v = vueltaC;
+      return mandar(accion, []).then(function (r) { if (v === vueltaC) ponerDetras(r); }); // si no, guardaste algo mientras tanto y eso es más nuevo
+    }
+    function fin() { pidiendoC = null; verEstadoC(); }
+    pidiendoC = (rapido ? traer('verClientes').catch(function (e) {
+      if (!/No entendí/.test(e.message)) throw e;
+      rapido = false; // el .gs es el de antes
+      return traer('cargarClientes');
+    }) : traer('cargarClientes')).then(function () {
+      fin();
+      if (rapido && C) { leido = 0; traerClientes().catch(function () {}); }
+    }, function (e) { fin(); throw e; });
+    verEstadoC();
+    return pidiendoC;
+  }
+  function verEstadoC() { if ($('estC')) $('estC').textContent = pidiendoC ? 'Actualizando…' : ''; }
+  function ponerDetras(r) {
+    var crudo = JSON.stringify(r), era = enAgenda(), habia = !!C, hace2 = Date.now() - 121e3; // al entrar a Clientes igual se actualiza
+    if (C && crudo === crudoC) { leido = hace2; return; }
+    var ficha = u.ficha && !fichaSucia(), reglas = u.reglas && !sucias();
+    ponerClientes(r);
+    crudoC = crudo; leido = hace2;
+    if (ficha) { var c = cliente(); u.ficha = c ? datosDe(c) : null; }
+    if (reglas) u.reglas = JSON.parse(JSON.stringify(C.reglas));
+    // Si no cambió nada de lo que se ve, o estás escribiendo, no se mueve.
+    if (ocupado || !E || (habia && editando())) return;
+    if (u.ver === 'clientes' || u.ver === 'caja' || (u.ver === 'agenda' && enAgenda() !== era)) dibujar();
+  }
+  // Lo de las fichas que se ve en la Agenda.
+  function enAgenda() { return !E ? '' : !!(C && C.caja) + JSON.stringify(E.turnos.concat(E.pasados || []).map(function (t) { var c = fichaDe(t.uid); return [descDe(t.uid) || 0, c ? c.debe : 0, t.n, t.t, cobro(t)]; })); }
 
   // Pide algo al servidor. Si sale bien, la página se vuelve a dibujar con lo que quedó guardado.
   function pedir(funcion, datos, listo) {
@@ -324,7 +376,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       $('m').innerHTML = '<div class="col"><h1>No pude abrir tu agenda</h1><p>' + esc(texto) + '</p>' + boton('cargar', 'Probar de nuevo', ' class="pri"') + '</div>';
     }
     // Va como texto simple para que el navegador lo mande directo, y sin cookies.
-    fetch(PUERTA, { method: 'POST', credentials: 'omit', body: JSON.stringify({ pase: pase, accion: funcion, datos: datos }) })
+    fetch(PUERTA, { method: 'POST', credentials: 'omit', body: JSON.stringify({ pase: pase, accion: funcion, datos: datos, corto: 1 }) })
       .then(function (r) { return r.json(); })
       .then(function (r) {
         if (r.entrar) { fin(); return pedirIngreso(); }
@@ -334,6 +386,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
           poner(r, Date.now());
           falloTraer = false;
           guardarCopia();
+          ponerAlDiaAvisos();
         }
         if (r.pendientes) { avisar(''); u.conf = { funcion: funcion, datos: datos, listo: listo, turnos: r.pendientes }; return dibujar(); }
         u.conf = null;
@@ -346,6 +399,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     pase = E = C = null;
     trayendo = 0; vieja = false; hechas = {};
     borrarCopia();
+    if (window.caches) caches.delete(AVISOS).catch(function () {});
     try { localStorage.removeItem('salo_admin'); } catch (e) {}
     avisar('');
     $('nav').hidden = true;
@@ -516,9 +570,10 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   // El link va sin https:// adelante: a varios clientes no les abría.
   // Con la web nueva va el link de ese turno. Si no, el texto de antes.
   function cambiarlo(t) {
-    var k = E.webLink && E.links && E.links[t.uid];
+    var k = t.k || (E && E.webLink && E.links && E.links[t.uid]);
     return k ? '\n\nSi necesitás reprogramar o cancelar, entrá acá:\nbarberiasalo.github.io/?t=' + k : CANCELAR;
   }
+  var AVISOS = 'salo-avisos'; // donde admin-sw.js deja los datos de cada notificación
   var CANCELAR = '\n\nSi necesitás *reprogramar* o *cancelar* tu turno:\n' +
     '• Desde el celular donde reservaste: entrá a barberiasalo.github.io y tocá *Reprogramar* o *Cancelar* en "Tu turno".\n' +
     '• Desde cualquier otro lado: usá los botones del mail de confirmación que te llegó.\n' +
@@ -548,20 +603,71 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       : web;
   }
   // Guarda la marca por detrás. Sigue aunque te vayas a WhatsApp, y si se corta vuelve a probar.
-  function registrar(x) {
-    var p = x.split(' '), t = E && E.turnos.filter(function (y) { return y.uid === p[0]; })[0];
+  // "de": el turno, si todavía no está en la agenda. "listo": cuando quedó guardada.
+  function registrar(x, de, listo) {
+    var p = x.split(' '), t = (E && E.turnos.filter(function (y) { return y.uid === p[0]; })[0]) || de;
     if (!t || !u.tocados[x]) { delete u.tocados[x]; return; }
     u.tocados[x]++;
     mandar('marcar', [p[0], p[1], t.f], true).then(function () {
       hechas[x] = 1;
       if (E && E.wa[p[0]]) { E.wa[p[0]][p[1]].ok = true; guardarCopia(); }
       delete u.tocados[x];
+      try { localStorage.setItem('salo_hecha', x + ' ' + Date.now()); } catch (e) {} // para la admin abierta en otra pestaña
+      if (listo) listo();
     }, function () {
-      if (!u.tocados[x] || !E) return;
-      if (u.tocados[x] < 4) return setTimeout(function () { registrar(x); }, 8000);
+      if (!u.tocados[x] || !pase) return;
+      if (u.tocados[x] < 4) return setTimeout(function () { registrar(x, de, listo); }, 8000);
       delete u.tocados[x];
       avisar('No se pudo guardar que ya hiciste ese WhatsApp de ' + t.n + '. Tocalo de nuevo.');
       redibujar();
+    });
+  }
+  window.addEventListener('storage', function (e) {
+    var p = e.key === 'salo_hecha' && e.newValue ? e.newValue.split(' ') : [];
+    if (p.length !== 3 || (p[1] !== 'r' && p[1] !== 'c')) return;
+    hechas[p[0] + ' ' + p[1]] = 1;
+    if (E && E.wa[p[0]]) { E.wa[p[0]][p[1]].ok = true; guardarCopia(); if (!editando()) redibujar(); }
+  });
+  // Le cuenta a las notificaciones qué está hecho, así pierden ese botón o se van.
+  function ponerAlDiaAvisos() {
+    if (!PUEDE || !E || vieja) return;
+    var wa = {}, al = visto;
+    E.turnos.forEach(function (t) { wa[t.uid] = (hecho(t.uid, 'r') ? 'r' : '') + (hecho(t.uid, 'c') ? 'c' : ''); });
+    navigator.serviceWorker.getRegistration('admin.html').then(function (r) { if (r && r.active) r.active.postMessage({ wa: wa, al: al }); }).catch(function () {});
+  }
+
+  // Tocó un botón de WhatsApp en una notificación. No espera a la agenda: los datos vinieron con el aviso.
+  // Si Chrome no deja abrir WhatsApp solo, queda un botón grande para tocar.
+  var seguirWa = null;
+  function abrirWa(uid, k) {
+    var hecha = false, intento = 0;
+    function seguir() { document.removeEventListener('visibilitychange', cambio); seguirWa = null; $('m').innerHTML = ''; pedido = uid; arrancar(); }
+    function cerrar() { if (document.hidden) window.close(); } // no deja una pestaña por cada mensaje
+    function cambio() {
+      if (document.hidden) { if (Date.now() - intento < 10000) listo(); } else if (hecha) seguir();
+    }
+    var t, x = uid + ' ' + k;
+    function listo() {
+      if (hecha) return;
+      hecha = true;
+      if (k === 'x') return setTimeout(cerrar, 1500);
+      u.tocados[x] = 1;
+      registrar(x, t, cerrar);
+    }
+    caches.open(AVISOS).then(function (c) { return c.match('aviso/' + uid); }).then(function (r) { return r && r.json(); }).catch(function () {}).then(function (r) {
+      if (!r) return seguir();
+      t = Object.assign({}, r, { uid: uid });
+      var link = k === 'x' ? chat(t.t) : linkWa(t, k, t.cambio), solo = !link.indexOf('intent:'), aviso = aHora(t.f, t.h) - ANTES * 6e4;
+      $('m').innerHTML = '<div class="col" style="max-width:420px;margin:8vh auto 0"><h1>' + (k === 'r' ? 'Recordatorio' : k === 'x' ? 'Turno cancelado' : t.cambio ? 'Avisar cambio' : 'Confirmación') + '</h1>' +
+        '<p><b>' + esc(t.n) + '</b><br>' + mayus(sem(t.f)) + ' ' + dia(t.f) + ', ' + esc(t.h) + '</p>' +
+        (k !== 'r' ? '' : aviso > Date.now() ? '<p>Programalo para el ' + sem(t.f) + ' ' + dia(t.f) + ' a las <b>' + horaAviso(t) + '</b>.</p>' : '<p>Ya pasó la hora del recordatorio, las ' + horaAviso(t) + '.</p>') +
+        '<a class="pri" id="abreWa" rel="noopener noreferrer" href="' + esc(link) + '">Abrir WhatsApp</a>' + boton('waAgenda', 'Ver el turno en la Agenda') + '</div>';
+      $('abreWa').addEventListener('click', function () { intento = Date.now(); listo(); });
+      seguirWa = seguir;
+      document.addEventListener('visibilitychange', cambio);
+      intento = Date.now();
+      if (!solo) listo();
+      location.href = link;
     });
   }
 
@@ -586,7 +692,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var aca = '', PUEDE = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   function elegido(v) { try { if (v) localStorage.setItem('salo_avisos', v); return localStorage.getItem('salo_avisos'); } catch (e) { return ''; } }
   function mandar(accion, datos, seguir) {
-    return fetch(PUERTA, { method: 'POST', credentials: 'omit', keepalive: !!seguir, body: JSON.stringify({ pase: pase, accion: accion, datos: datos }) })
+    return fetch(PUERTA, { method: 'POST', credentials: 'omit', keepalive: !!seguir, body: JSON.stringify({ pase: pase, accion: accion, datos: datos, corto: 1 }) })
       .then(function (r) { return r.json(); }, function () { throw new Error('No me pude conectar. Probá de nuevo.'); })
       .then(function (r) {
         if (r.entrar) { pedirIngreso(); throw new Error('Volvé a entrar y probá de nuevo.'); }
@@ -831,7 +937,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     scrollTo(0, 0);
     if (C && Date.now() - leido < 6e5) return;
     u.sinClientes = false;
-    mandar('cargarClientes', []).then(function (r) { ponerClientes(r); verSugeridos(); }, function () { u.sinClientes = true; verSugeridos(); });
+    traerClientes().then(verSugeridos, function () { u.sinClientes = true; verSugeridos(); });
   }
   // Lo que suele hacerse, si está entre los servicios de ahora.
   function servicioDe(c) { return (c && c.hab && E.opciones.filter(function (o) { return soloNombre(o).indexOf(c.hab) >= 0; })[0]) || E.opciones[0] || ''; }
@@ -924,16 +1030,15 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function totalDe(t) { return (t.p || '').split('+').reduce(function (a, p) { return a + Number(p); }, 0); }
   // Los descuentos salen de las fichas: aparecen cuando terminan de llegar por detrás.
   function descDe(uid) {
-    var d;
-    (C ? C.clientes : []).some(function (c) { d = c.desc && c.desc[uid]; return !!d; });
-    return d;
+    var c = fichaDe(uid);
+    return c && c.desc[uid];
   }
   function vistaDesc(t) {
     var d = descDe(t.uid);
     return d ? '<p class="desc">' + (d.por === 'premio' ? '🎁 Premio' : '🎂 Cumpleaños') + ', ' + d.pct + '%: <s>' + precio(d.de) + '</s> <b>' + precio(d.a) + '</b></p>' : '';
   }
   // ----- Al fiado -----
-  function fichaDe(uid) { return (C ? C.clientes : []).filter(function (c) { return (c.uids || []).indexOf(uid) >= 0; })[0]; }
+  function fichaDe(uid) { return C ? deUid[uid] : undefined; }
   function fiadoDe(c, uid) { return c ? c.fi.filter(function (x) { return x.u === uid; })[0] : null; }
   function vistaDebe(t) {
     var c = fichaDe(t.uid), x = fiadoDe(c, t.uid);
@@ -980,7 +1085,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return '<button type="button" class="camb pasaron" data-a="irCaja"><span>Caja de hoy: ' + precio(x.e) + '</span>' + flecha('m3 6 6 6-6 6') + '</button>';
   }
   function vistaCaja() {
-    if (!C) return '<h1>Caja</h1>' + (ocupado ? '<p class="s">Juntando los turnos…</p>' : boton('clientes', 'Probar de nuevo', ' class="pri"'));
+    if (!C) return '<h1>Caja</h1>' + (ocupado || pidiendoC ? '<p class="s">Juntando los turnos…</p>' : boton('clientes', 'Probar de nuevo', ' class="pri"'));
     var debe = C.clientes.reduce(function (t, c) { return t + c.debe; }, 0);
     return '<h1>Caja</h1><div class="dos tres">' + [['', 'Hoy'], ['mes', 'Mes'], ['fiados', 'Fiados']].map(function (x) {
       return boton('cajaVer', x[1], ' data-v="' + x[0] + '" class="' + (u.cv === x[0] ? 'on' : '') + '" aria-pressed="' + (u.cv === x[0]) + '"');
@@ -1033,17 +1138,9 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
   function traerFichas() {
     if (!E || E.modo !== 'real') return;
-    var estan = {};
-    (C ? C.clientes : []).forEach(function (c) { (c.uids || []).forEach(function (uid) { estan[uid] = true; }); });
     // Cada diez minutos, o antes si entró un turno nuevo.
-    if (C && Date.now() - leido < (E.turnos.every(function (t) { return estan[t.uid]; }) ? 6e5 : 6e4)) return;
-    function descuentos() { return !!(C && C.caja) + JSON.stringify(E.turnos.concat(E.pasados || []).map(function (t) { var c = fichaDe(t.uid); return [descDe(t.uid) || 0, c ? c.debe : 0, t.n, t.t, cobro(t)]; })); }
-    mandar('cargarClientes', []).then(function (r) {
-      var era = descuentos();
-      ponerClientes(r);
-      leido -= 121e3; // al entrar a Clientes igual se actualiza
-      if (descuentos() !== era && !editando()) redibujar(); // si no cambia nada, no se mueve lo que estás por tocar
-    }, function () {});
+    if (C && Date.now() - leido < (E.turnos.every(function (t) { return fichaDe(t.uid); }) ? 6e5 : 6e4)) return;
+    traerClientes().catch(function () {});
   }
   // "No vino", apenas llega la hora del turno. Se puede volver atrás.
   function noVino(t) { return (E.faltos || []).indexOf(t.uid) >= 0; }
@@ -1378,8 +1475,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 
   function listaClientes() {
     var q = sinTildes(u.bq.trim()), num = q.replace(/\D/g, '');
-    var l = C.clientes.filter(function (c) { return (!u.filtro || (u.filtro === 1 ? c.premio.listo : c.premio.fiel)) && (!q || sinTildes(c.n + ' ' + c.m).indexOf(q) >= 0 || (num.length > 2 && c.t.indexOf(num) >= 0)); })
-      .sort(function (a, b) { var x = a.ult || (a.prox ? a.prox.f : ''), y = b.ult || (b.prox ? b.prox.f : ''); return x < y ? 1 : x > y ? -1 : a.n.localeCompare(b.n); });
+    var l = orden.filter(function (c) { return (!u.filtro || (u.filtro === 1 ? c.premio.listo : c.premio.fiel)) && (!q || busca[c.id].indexOf(q) >= 0 || (num.length > 2 && c.t.indexOf(num) >= 0)); });
     if (!l.length) return '<p class="s">' + (q ? 'No encontré a nadie con eso.' : u.filtro ? 'Por ahora, nadie.' : 'Todavía no hay clientes. Aparecen solos cuando reservan.') + '</p>' + (q ? boton('altaC', '＋ Cargarlo como cliente nuevo', ' data-v="1"') : '');
     return l.slice(0, 40).map(function (c) {
       return '<button type="button" class="cli" data-a="ficha" data-v="' + esc(c.id) + '"><span><b>' + esc(c.n) + '</b><span class="s">' + (c.v ? c.v + (c.v === 1 ? ' visita' : ' visitas') + '. Vino ' + hace(c.ult) + '.' : 'Cliente nuevo.') + (c.prox ? ' Tiene turno.' : '') + '</span></span>' + etiqueta(c.premio) + flecha('m3 6 6 6-6 6') + '</button>';
@@ -1387,18 +1483,19 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
 
   function vistaClientes() {
-    if (!C) return '<h1>Clientes</h1>' + (ocupado ? '<p class="s">Juntando tus clientes. La primera vez puede tardar un poco.</p>' : boton('clientes', 'Probar de nuevo', ' class="pri"'));
+    if (!C) return '<h1>Clientes</h1>' + (ocupado || pidiendoC ? '<p class="s">Juntando tus clientes. La primera vez puede tardar un poco.</p>' : boton('clientes', 'Probar de nuevo', ' class="pri"'));
     if (u.alta) return vistaAlta();
     if (u.id && cliente()) return vistaFicha(cliente());
     if (u.id === 'reglas') return vistaReglas();
     var d = C.duda, listos = C.clientes.filter(function (c) { return c.premio.listo; }).length, cumples = C.clientes.filter(function (c) { return c.cum && faltan(c.cum) <= 30; }).sort(function (a, b) { return faltan(a.cum) - faltan(b.cum); });
-    return '<h1>Clientes</h1><div class="dos">' + boton('altaC', '＋ Cliente nuevo') + boton('ficha', 'Premios y mails', ' data-v="reglas"') + '</div>' + [C.copiaFallo, C.graciasFallo].map(function (f) { return f ? '<div class="ojo"><p>' + esc(f) + '</p></div>' : ''; }).join('') + vistaPedidos() +
+    function cumple1(c) {
+      var n = faltan(c.cum);
+      return '<div class="r linea"><div><b>' + esc(c.n) + '</b><p class="s">' + (n === 0 ? '¡Cumple hoy! 🎂' : n === 1 ? 'Cumple mañana.' : 'El ' + Number(c.cum.slice(0, 2)) + ' de ' + MES[c.cum.slice(3) - 1] + ', faltan ' + n + ' días.') + '</p></div>' +
+        (c.t ? '<a class="bot" target="_blank" rel="noopener" href="https://wa.me/549' + esc(c.t) + '?text=' + encodeURIComponent(saludo(c)) + '"' + (c.regalo && !c.regalo.ya ? ' data-a="avisado" data-v="' + esc(c.id) + '"' : '') + ' aria-label="Saludar a ' + esc(c.n) + '">Saludar</a>' : '') + '</div>';
+    }
+    return '<div class="r"><h1>Clientes</h1><span class="s" id="estC">' + (pidiendoC ? 'Actualizando…' : '') + '</span></div><div class="dos">' + boton('altaC', '＋ Cliente nuevo') + boton('ficha', 'Premios y mails', ' data-v="reglas"') + '</div>' + [C.copiaFallo, C.graciasFallo].map(function (f) { return f ? '<div class="ojo"><p>' + esc(f) + '</p></div>' : ''; }).join('') + vistaPedidos() +
       (d ? '<div class="ojo col"><b>¿Es el mismo cliente?</b><p>' + esc(d.n) + ' y ' + esc(d.no) + ' reservaron con ' + d.por + '.</p><div class="dos">' + boton('distintos', 'No, son dos') + boton('unir', 'Sí, es el mismo') + '</div></div>' : '') +
-      vistaPorAvisar() + (cumples.length ? '<div class="card col"><h2>Próximos cumpleaños</h2>' + cumples.map(function (c) {
-        var n = faltan(c.cum);
-        return '<div class="r linea"><div><b>' + esc(c.n) + '</b><p class="s">' + (n === 0 ? '¡Cumple hoy! 🎂' : n === 1 ? 'Cumple mañana.' : 'El ' + Number(c.cum.slice(0, 2)) + ' de ' + MES[c.cum.slice(3) - 1] + ', faltan ' + n + ' días.') + '</p></div>' +
-          (c.t ? '<a class="bot" target="_blank" rel="noopener" href="https://wa.me/549' + esc(c.t) + '?text=' + encodeURIComponent(saludo(c)) + '"' + (c.regalo && !c.regalo.ya ? ' data-a="avisado" data-v="' + esc(c.id) + '"' : '') + ' aria-label="Saludar a ' + esc(c.n) + '">Saludar</a>' : '') + '</div>';
-      }).join('') + '</div>' : '') +
+      vistaPorAvisar() + (cumples.length ? '<div class="card col"><h2>Próximos cumpleaños</h2>' + cumples.slice(0, 5).map(cumple1).join('') + (cumples.length > 5 ? '<details><summary>Ver ' + (cumples.length - 5) + ' más</summary>' + cumples.slice(5).map(cumple1).join('') + '</details>' : '') + '</div>' : '') +
       '<label>Buscar por nombre, WhatsApp o mail<input type="search" id="bq" autocomplete="off" value="' + esc(u.bq) + '"></label><div class="fila" style="gap:8px">' + ['Todos', 'Les toca premio' + (listos ? ' (' + listos + ')' : ''), 'Fieles'].map(function (t, i) { return boton('filtro', t, ' data-v="' + i + '" class="' + (u.filtro === i ? 'on' : '') + '" aria-pressed="' + (u.filtro === i) + '"'); }).join('') + '</div><div class="col" style="gap:10px" id="lista">' + listaClientes() + '</div>' +
       '<p class="s">Las visitas se cuentan desde que usás esta agenda. Todo se guarda en <a href="' + esc(C.planilla) + '" target="_blank" rel="noopener">una planilla privada tuya</a>.</p>' + vistaCopias();
   }
@@ -1547,6 +1644,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       pedir('cargar', [], function () { avisar(''); if (pedido) { irAlTurno(pedido); pedido = ''; } setTimeout(revisarAvisos); setTimeout(traerFichas, 300); });
     },
     aviso: function (i) { abrirAviso(i); },
+    waAgenda: function () { if (seguirWa) seguirWa(); return true; },
     avisoNo: function () { u.av = u.verAv = null; },
     avisoSi: function () {
       var c = E.cerrados.filter(function (x) { return x.d === u.av.d; })[0];
@@ -1748,7 +1846,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     copiaSi: function () { pedir('volverACopia', [u.copia], function () { u.copia = undefined; avisar('Listo, tus clientes quedaron como en esa copia.'); }); },
     turno: function (uid) {
       function abrir() {
-        var c = C.clientes.filter(function (x) { return (x.uids || []).indexOf(uid) >= 0; })[0];
+        var c = fichaDe(uid);
         if (!c) return false;
         limpiar();
         avisar('');
@@ -1756,13 +1854,21 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         HACER.ficha(c.id);
         return true;
       }
-      if (!C || !abrir()) pedir('cargarClientes', [], function () { if (!abrir()) avisar('No encontré la ficha de ese turno. Puede que lo hayan cancelado recién.'); });
+      function pedirla() { pedir('cargarClientes', [], function () { if (!abrir()) avisar('No encontré la ficha de ese turno. Puede que lo hayan cancelado recién.'); }); }
+      if (C && abrir()) return;
+      if (C) return pedirla();
+      avisar('Abriendo su ficha…');
+      traerClientes().then(function () { if (u.ver !== 'agenda' || ocupado || editando()) return; if (abrir()) dibujar(); else pedirla(); }, function (e) { avisar(e.message); });
     },
     clave: function () { pedirClave('Creá una nueva y pegala acá. La vieja se reemplaza sola.'); return true; },
     claveNo: function () {},
     claveSi: function () { pedir('guardarClave', [$('clave').value], function () { limpiar(); avisar('Clave guardada.'); }); },
     salir: function () { pedir('salir', [], function () {}); },
-    clientes: function () { pedir('cargarClientes', [], function () { avisar(''); }); if (!C) dibujar(); },
+    clientes: function () {
+      traerClientes().catch(function (e) { if (!pase) return; avisar(e.message); if (!C && !ocupado && (u.ver === 'clientes' || u.ver === 'caja')) dibujar(); });
+      if (!C) dibujar();
+      return true;
+    },
     altaC: function (v) {
       var q = v ? u.bq.trim() : '', num = /^[\d\s+()-]+$/.test(q), mail = q.indexOf('@') > 0;
       u.alta = { id: idNuevo(), n: num || mail ? '' : mayus(q), t: num ? q : '', m: mail ? q : '', cd: '', cm: '', nota: '' };
@@ -1835,8 +1941,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       u.id = u.de = ''; u.ficha = u.alta = null;
       if ((v === 'agenda' || v === 'libre' || v === 'caja') && Date.now() - visto > 120000) setTimeout(HACER.cargar);
       if ((v === 'clientes' || v === 'caja') && Date.now() - leido > 120000) {
-        if (v === 'clientes' || !C) setTimeout(HACER.clientes);
-        else mandar('cargarClientes', []).then(function (r) { ponerClientes(r); if (u.ver === 'caja' && !editando()) redibujar(); }, function (e) { avisar(e.message); }); // por detrás: ya se puede mirar
+        setTimeout(HACER.clientes); // por detrás: ya se puede mirar
       }
       u.ver = v; u.ed = -1; u.foco = ''; u.pas = false; u.caja = u.cv = u.mes = ''; u.anota = u.mueve = u.sem = u.pre = u.punt = null; u.anulaP = ''; limpiar(); avisar(''); scrollTo(0, 0); },
     uno: function () { u.uno = true; limpiar(); }, varios: function () { u.uno = false; limpiar(); },
@@ -1896,6 +2001,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         var x = w.dataset.wa + ' ' + w.dataset.k;
         u.tocados[x] = 1;
         registrar(x);
+        ponerAlDiaAvisos();
         setTimeout(function () { if (E && !ocupado && u.ver === 'agenda') dibujar(); }); // recién después de que se abra el link
       }
       return;
@@ -2000,7 +2106,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!editando() && E.turnos.some(function (t) { return t.uid === u.abierto && !!vistaNoVino(t) && !document.querySelector('.nv'); })) redibujar();
     if (Date.now() - visto > 3e5 && !editando()) traer();
   }, 60000);
-  if (!pase) pedirIngreso(); else {
+  function arrancar() {
     leerCopia();
     if (E) {
       if (pedido && E.turnos.some(function (t) { return t.uid === pedido; })) irAlTurno(pedido);
@@ -2008,6 +2114,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     }
     HACER.cargar();
   }
+  if (!pase) pedirIngreso(); else if (pideWa && window.caches) abrirWa(pideWa[1], pideWa[2]); else arrancar();
 })();
 </script>
 </body>
