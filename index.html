@@ -59,6 +59,13 @@ legend{font-weight:700;font-size:14px;margin-bottom:8px}
 .svc .globo::after{content:"";position:absolute;top:100%;right:12px;border:5px solid transparent;border-top-color:#fff;border-bottom:0}
 @media(prefers-reduced-motion:no-preference){.svc .globo{animation:globo .18s ease-out}@keyframes globo{from{opacity:0;transform:translateY(4px) scale(.9)}}}
 .cumple[hidden]{display:none}
+.dudas{max-width:1180px;margin:0 auto 32px;padding:0 20px}
+.dudas h2{margin:0 0 6px}
+.dudas details{border-top:1px solid var(--line)}.dudas details[hidden]{display:none}.dudas details:last-of-type{border-bottom:1px solid var(--line)}
+.dudas summary{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:52px;padding:8px 2px;font-weight:700;cursor:pointer;list-style:none}.dudas summary::-webkit-details-marker{display:none}
+.dudas summary::after{content:"";flex:none;width:8px;height:8px;margin:-4px 4px 0 0;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}.dudas details[open] summary::after{margin-top:4px;transform:rotate(-135deg)}
+.dudas summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
+.dudas p{margin:0;padding:0 2px 16px;color:var(--soft);max-width:65ch}
 .cumple{margin:-6px 0 18px}.cumple[open]{margin-bottom:28px}
 .cumple summary{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--soft);cursor:pointer;list-style:none}.cumple summary::-webkit-details-marker{display:none}
 .cumple summary::after{content:"";flex:none;width:7px;height:7px;margin-top:-4px;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}.cumple[open] summary::after{margin-top:4px;transform:rotate(-135deg)}
@@ -333,7 +340,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   .enero body:not(:has(main.agenda)):not(.en-cuenta)>nav{margin-bottom:0}
 }
 @media(max-width:345px){.con-cuenta #irCuenta{padding:0 8px;font-size:12.5px}}
-.en-cuenta main,.en-cuenta .trabajos,.en-cuenta .donde,.en-cuenta #irCuenta{display:none!important}
+.en-cuenta main,.en-cuenta .dudas,.en-lugar .dudas,.en-cuenta .trabajos,.en-cuenta .donde,.en-cuenta #irCuenta{display:none!important}
 #cuenta[hidden]{display:none}
 .en-lugar main,.en-lugar .trabajos,.en-lugar .donde,.en-lugar #irCuenta{display:none!important}
 #lugar[hidden]{display:none}#lugar{max-width:560px;margin:0 auto 32px;padding:8px 12px 0}
@@ -341,6 +348,9 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 #lugar .cuando{font-size:22px;font-weight:700}#lugar .cuando::first-letter{text-transform:uppercase}
 #lugar .cuenta-atras{font-variant-numeric:tabular-nums}#lugar button[disabled]{opacity:.6;cursor:default}
 #lugar .dice{margin:12px 0 0;font-weight:700}#lugar .dice:empty{display:none}
+.puntual{border:1.5px solid var(--ink);border-radius:12px;padding:14px 16px;margin:0 0 20px}.puntual[hidden]{display:none}.puntual p{margin:0}.puntual b{display:block;font-size:22px;line-height:1.25;margin:2px 0 4px}.puntual b::first-letter{text-transform:uppercase}
+.puntual-dice{margin:12px 0 0;font-weight:700}.puntual-dice[hidden]{display:none}
+.en-puntual .steps,.en-puntual #mis{display:none}
 #cuenta{max-width:560px;margin:0 auto 32px;padding:8px 12px 0;display:grid;gap:14px}
 #cuenta .card{position:relative}
 #cuenta h1{font-size:30px;margin:0}
@@ -374,6 +384,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 </nav>
 <!-- mi-cuenta-en-vivo: se prende y se apaga desde la admin -->
 <!-- link-turno-en-vivo: ?t=CLAVE abre el turno con Reprogramar y Cancelar -->
+<!-- link-puntual-en-vivo: ?r=CLAVE reserva justo ese día y esa hora -->
 <section id="lugar" aria-label="Tu turno" hidden></section>
 <section id="cuenta" aria-label="Mi cuenta" hidden></section>
 
@@ -411,6 +422,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     <div class="steps"><span class="on" id="s1">1. Tus datos</span><span id="s2">2. Día y horario</span></div>
 
     <div id="mis" hidden></div>
+    <div id="puntual" class="puntual" hidden></div>
     <form id="paso1" novalidate>
       <p class="yo" id="yo" hidden></p>
       <h2>Tus datos</h2>
@@ -436,7 +448,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
         <div class="fecha"><select id="cumDia" aria-label="Día de tu cumpleaños"><option value="">Día</option></select><select id="cumMes" aria-label="Mes de tu cumpleaños"><option value="">Mes</option></select></div>
         <p id="cumAviso" role="status"></p>
       </details>
-      <button type="submit">Elegir día y horario</button>
+      <button type="submit" id="seguir">Elegir día y horario</button>
+      <p class="puntual-dice" id="puntDice" role="status" hidden></p>
     </form>
 
     <div id="paso2" hidden>
@@ -448,6 +461,14 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     </div>
   </section>
 </main>
+
+<section class="dudas" id="dudas">
+  <h2>¿Dudas?</h2>
+  <details><summary>¿Cómo cambio o cancelo mi turno?</summary><p>Tocá el link que te mandé por WhatsApp cuando te confirmé el turno. Ahí tenés los botones Reprogramar y Cancelar.</p></details>
+  <details><summary>El día que quiero está completo, ¿qué hago?</summary><p>Anotate en la lista de espera, arriba del calendario<span data-espera hidden>, y elegí entre qué horarios podrías venir. Si se libera un lugar en esa franja, queda a tu nombre</span>.</p></details>
+  <details data-espera hidden><summary>Me anoté en la lista de espera, ¿cómo me entero?</summary><p>Te llega un mail con el día y la hora. Fijate también en spam. Además te mando un WhatsApp con la confirmación. Si no podés venir, cancelá desde ese mismo mail.</p></details>
+  <details><summary>¿Cómo se paga?</summary><p>En efectivo o por transferencia.</p></details>
+</section>
 
 <section class="trabajos" id="trabajos" hidden>
   <div class="trabajos-top"><h2>Mis trabajos</h2><a href="https://www.instagram.com/barberiasalo/" target="_blank" rel="noopener">Ver más en Instagram</a></div>
@@ -491,6 +512,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   const CAMPO_SERVICIO = 'servicios';
   const CAL_LINK = 'barberiasalo/turnosbarberiasalo';
   let ultimo = {}, ultimoServicio = '';
+  var puntual; // si entró con el link de un turno puntual, cómo reservarlo sin pasar por el calendario
   // servicios-en-vivo: la lista se lee de la agenda, así siempre coincide con lo que se cambia en la admin.
   // Estos son los de respaldo, por si la agenda no contesta.
   let servicios = [
@@ -871,6 +893,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       ponerSemana(c.semana);
       if (Array.isArray(c.fotos)) { ordenFotos = c.fotos; pintarFotos(); }
       prenderCuenta(c.cuenta === true);
+      document.querySelectorAll('.dudas [data-espera]').forEach(x => { x.hidden = c.espera !== true; });
       $('avisoTop').replaceChildren(...lista(c.carteles).map(x => {
         const p = document.createElement('p');
         p.textContent = x.t + (x.i > hoy ? ' ¡Reservá con tiempo!' : '');
@@ -1006,6 +1029,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     }
     ultimoServicio = svcs.map(v => partes(v)[1]).join(' + ');
     if (cumple) datos['metadata[cumple]'] = cumple; // viaja con la reserva y termina en la ficha del cliente
+    if (puntual) return puntual({ n: ultimo.name, t: tel, m: email, s: svcs, cum: cumple });
     const cuenta = cuentaDe();
     $('t2').textContent = 'Elegí día y horario, ' + nombre;
     modo = 'nuevo'; $('resumen').hidden = false; $('mis').hidden = true;
@@ -1041,7 +1065,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     try { return (JSON.parse(localStorage.getItem(CLAVE_ESPERA)) || []).filter(x => x && x.id && x.f >= hoy); } catch { return []; }
   }
   function grabarMias(l) { try { localStorage.setItem(CLAVE_ESPERA, JSON.stringify(l)); } catch {} pintarMis(); }
-  const filaEspera = x => `<div class="mis-i"><div><b>${esc(diaEspera(x.f))}</b><span>${puestos[x.id] ? `Sos el ${puestos[x.id]}.º en la lista de espera` : 'En lista de espera'}</span></div><div class="mis-b"><button type="button" class="ghost" data-sale="${esc(x.id)}" aria-label="Salirme de la lista de espera del ${esc(diaEspera(x.f))}">Salirme</button></div></div>`;
+  const filaEspera = x => `<div class="mis-i"><div><b>${esc(diaEspera(x.f))}</b><span>${x.n && mias().some(y => y.f === x.f && y.n !== x.n) ? esc(x.n.split(' ')[0]) + '. ' : ''}${puestos[x.id] ? `Sos el ${puestos[x.id]}.º en la lista de espera` : 'En lista de espera'}</span></div><div class="mis-b"><button type="button" class="ghost" data-sale="${esc(x.id)}" aria-label="Salirme de la lista de espera del ${esc(diaEspera(x.f))}">Salirme</button></div></div>`;
   async function salirme(b) {
     const id = b.dataset.sale, x = mias().find(y => y.id === id);
     b.disabled = true; b.textContent = 'Un segundo…';
@@ -1054,7 +1078,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   }
   const libresEspera = () => $('espDias').children.length;
   function pintarEspera() {
-    const l = mias(), libres = (llenos || []).filter(f => !l.some(x => x.f === f));
+    const l = mias(), libres = (llenos || []).filter(f => !l.some(x => x.f === f && (!x.n || x.n === ultimo.name)));
     $('espera').hidden = !(llenos && llenos.length);
     $('espDice').textContent = '';
     $('espHora').hidden = true;
@@ -1097,7 +1121,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     if (r.listo && r.id) {
       if (!mias().some(x => x.id === r.id)) cola[b.dataset.f] = (cola[b.dataset.f] || 0) + 1;
       puestos[r.id] = r.puesto;
-      grabarMias([...mias().filter(x => x.id !== r.id), { id: r.id, f: b.dataset.f }]);
+      grabarMias([...mias().filter(x => x.id !== r.id), { id: r.id, f: b.dataset.f, n: ultimo.name }]);
       pintarEspera();
       $('espComo').hidden = !libresEspera(); // lo dice el renglón de abajo
     }
@@ -1120,7 +1144,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       caja.querySelector('.cuenta-atras').textContent = `${Math.floor(q / 60)}:${String(q % 60).padStart(2, '0')}`;
     };
     const confirmado = t => {
-      grabarMias(mias().filter(x => x.f !== t.f));
+      grabarMias(mias().filter(x => x.f !== t.f || (x.n && t.n && x.n.split(' ')[0] !== t.n)));
       guardarTurno({ uid: t.uid, start: new Date(`${t.f}T${t.h}:00-03:00`).toISOString(), servicio: t.s });
       cartel('¡Turno reservado!', `<p class="cuando">${cuando(t)}</p><p>${esc(t.s)}</p><p>Te llega la confirmación por mail. Si no podés venir, cancelá o reprogramá desde esta misma web.</p>${inicio}`);
     };
@@ -1137,7 +1161,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       if (r.turno) return confirmado(r.turno);
       if (r.anotado) {
         const t = r.anotado;
-        grabarMias(mias().filter(x => x.f !== t.f));
+        grabarMias(mias().filter(x => x.f !== t.f || (x.n && t.n && x.n.split(' ')[0] !== t.n)));
         guardarTurno({ uid: t.uid, start: new Date(`${t.f}T${t.h}:00-03:00`).toISOString(), servicio: t.s });
         return cartel(`¡Tenés turno, ${esc(t.n)}!`, `<p class="cuando">${cuando(t)}</p><p>${esc(t.s)}</p><p>Ya está anotado, no hace falta que confirmes.</p><a class="go" href="./">Perfecto, ahí estaré</a>
           <button type="button" class="ghost" data-l="no" data-seguro="1">Cancelar y esperar otro horario</button><button type="button" class="ghost" data-l="salir" data-seguro="1">Cancelar, no puedo ese día</button><p class="dice" role="status"></p>`);
@@ -1211,7 +1235,41 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       todos.forEach(x => { x.disabled = false; });
       dice.textContent = r.error || 'No pude cancelarlo. Probá de nuevo.';
     });
-    if (clave()) setTimeout(mostrarLugar); else if (claveT) setTimeout(mostrarTurno);
+
+    // El link para un turno puntual: ?r=CLAVE. El día y la hora ya están elegidos, así que solo completa sus datos.
+    const claveR = new URLSearchParams(location.search).get('r');
+    const pedirR = async (que, datos) => {
+      try { return await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: que, puntual: claveR, datos }) })).json(); } catch { return { error: 'No me pude conectar. Probá de nuevo.', red: true }; }
+    };
+    const abrirCaja = si => { document.body.classList.toggle('en-lugar', si); caja.hidden = !si; scrollTo(0, 0); };
+    const mostrarPuntual = async () => {
+      abrirCaja(true);
+      cartel('Un segundo', '<p>Buscando tu turno…</p>');
+      const r = await pedirR('ver'), t = r.puntual;
+      if (!t) return cartel(r.red ? 'Sin conexión' : 'Este link ya no sirve', `<p>${esc(r.error || 'Probá de nuevo en un rato.')}</p>${r.red ? '<button type="button" data-r="ver">Probar de nuevo</button>' : inicio}`);
+      abrirCaja(false);
+      document.body.classList.add('en-puntual');
+      document.querySelector('main h1').textContent = 'Te guardé un turno';
+      document.querySelector('main .lead').textContent = 'Completá tus datos y confirmalo.';
+      $('puntual').innerHTML = `<p>Tu turno:</p><b>${cuando(t)}</b><p>Confirmalo antes del ${esc(fecha(new Date(t.x).toISOString()))}.</p>`;
+      $('puntual').hidden = false;
+      $('seguir').textContent = 'Confirmar mi turno';
+      puntual = async datos => {
+        const dice = $('puntDice');
+        $('seguir').disabled = true;
+        dice.hidden = false;
+        dice.textContent = 'Reservando tu turno…';
+        const x = await pedirR('si', datos);
+        $('seguir').disabled = false;
+        if (!x.turno) { dice.textContent = x.error || 'No pude reservarlo. Probá de nuevo.'; return; }
+        puntual = null;
+        history.replaceState(null, '', location.pathname);
+        abrirCaja(true);
+        confirmado(x.turno);
+      };
+    };
+    caja.addEventListener('click', e => { if (e.target.dataset.r) mostrarPuntual(); });
+    if (clave()) setTimeout(mostrarLugar); else if (claveT) setTimeout(mostrarTurno); else if (claveR) setTimeout(mostrarPuntual);
   }
 
   // Agenda de cal.com integrada en la página (embed oficial)
