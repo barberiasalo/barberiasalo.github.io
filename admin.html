@@ -100,6 +100,9 @@ label{display:block;font-size:14px;font-weight:500;color:#c4c1bc}
 .ft.on{outline:3px solid #f4f1ec;outline-offset:2px}.ft.no img{opacity:.35}
 .ft .xx{position:absolute;top:4px;right:4px;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:rgba(0,0,0,.72);color:#fff}
 .mueve{display:flex;gap:8px}.mueve button{flex:1 1 auto;padding-left:10px;padding-right:10px}
+/* En la compu no hay cámara para sacar la foto */
+.pc{display:none}
+@media (hover:hover) and (pointer:fine){.cel,.subir label:first-child{display:none!important}.pc{display:inline}.subir{grid-template-columns:minmax(0,1fr)}}
 label.bot{position:relative;cursor:pointer;text-align:center}label.bot input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}label.bot:focus-within{outline:3px solid #8fb8ee;outline-offset:2px}
 @media(min-width:900px){.fotos{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .fila{display:flex;flex-wrap:wrap;gap:10px}
@@ -393,14 +396,28 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       boton('confNo', 'Dejar como está') + boton('confSi', 'Anular igual', ' class="on"') + '</div></div>';
   }
 
-  function abrirAviso(i) { var c = E.cerrados[i]; u.av = { d: c.d, m: c.av ? c.av.m : '', s: c.av && c.av.s > E.hoy ? c.av.s : '' }; }
+  function abrirAviso(i) { var c = E.cerrados[i]; u.av = { d: c.d, m: c.av ? c.av.m : '', s: c.av && c.av.s > E.hoy ? c.av.s : '', k: c.av ? c.av.k : E.car && E.car.libre.k, q: !!(c.av && c.av.q) }; }
+  // Decoración de cada cartel ("l" el libre, "a" el aviso de un día) y de cada fiesta ("f"). Los dibujos están en index.html.
+  var DECO = {
+    c: [['letrero', 'Letrero colgado', 'Se hamaca apenas al entrar y queda quieto.'], ['tijera', 'Tijera', 'Recorre la línea de corte una vez y queda quieta en la punta.'], ['espejo', 'Luces de espejo', 'Lucecitas blancas que suben y bajan despacio.'], ['', 'Ninguna', 'La franja clara, sin nada.']],
+    f: [['', 'Ninguna', 'Solo el saludo, debajo del título.'], ['banderines', 'Banderines', 'Una guirnalda arriba de todo, que se mueve apenas.'], ['papelitos', 'Papelitos', 'Caen una sola vez al entrar y desaparecen.']]
+  };
+  function conDeco(donde) { return donde === 'a' ? u.av : donde === 'l' ? u.car.libre : u.car.fiestas[u.edF]; }
+  function vistaDeco(donde) {
+    var o = conDeco(donde), l = DECO[donde === 'f' ? 'f' : 'c'], es = l.filter(function (x) { return x[0] === o.k; })[0];
+    if (!es) return '<p class="s">Para elegir la decoración falta pegar el .gs nuevo.</p>';
+    return '<div class="col" style="gap:8px" role="group" aria-label="Decoración"><b style="font-weight:500">Decoración</b><div class="dos">' + l.map(function (x) {
+      return boton('deco', x[1], ' data-v="' + donde + x[0] + '" class="' + (x === es ? 'on' : '') + '" aria-pressed="' + (x === es) + '"');
+    }).join('') + '</div><p class="s">' + es[2] + '</p>' +
+      (o.k && o.k !== 'papelitos' ? '<div class="r"><span>Con movimiento</span>' + llave('decoMov', !o.q, 'Con movimiento', ' data-v="' + donde + '"') + '</div>' : '') + '</div>';
+  }
   function textoAviso(c, m) { m = m.trim(); return (m ? m + ': ' + c.txt : mayus(c.txt)) + '.' + (c.d > E.hoy ? ' ¡Reservá con tiempo!' : ''); }
   function faltaWeb() { return E.webCarteles ? '' : '<p class="s falta">Todavía no está subido el index.html nuevo, así que esto no se va a ver en tu web.</p>'; }
 
   function vistaAviso(c) {
     return '<div class="ojo col" id="avi"><b>' + (c.av ? 'Aviso en tu web' : '¿Lo avisás en tu web?') + '</b>' + faltaWeb() +
       '<label>Motivo (opcional)<input type="text" maxlength="60" placeholder="Vacaciones" data-v="m" value="' + esc(u.av.m) + '"></label>' +
-      '<label>Mostrarlo desde<span class="fecha' + (u.av.s ? '' : ' v') + '"><input type="date" data-v="s" min="' + E.hoy + '" max="' + c.d + '" value="' + u.av.s + '"><i aria-hidden="true">Hoy</i></span></label>' +
+      '<label>Mostrarlo desde<span class="fecha' + (u.av.s ? '' : ' v') + '"><input type="date" data-v="s" min="' + E.hoy + '" max="' + c.d + '" value="' + u.av.s + '"><i aria-hidden="true">Hoy</i></span></label>' + vistaDeco('a') +
       '<p class="franja" id="avPrev">' + esc(textoAviso(c, u.av.m)) + '</p><p class="s">Se saca solo cuando pasa.</p><div class="dos">' +
       (c.av ? boton('avisoSacar', 'Sacar el aviso') : boton('avisoNo', 'Ahora no')) + boton('avisoSi', c.av ? 'Guardar' : 'Avisar', ' class="on"') + '</div></div>';
   }
@@ -1113,7 +1130,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       x += '<div class="fotos">' + u.sube.map(function (y, i) { return '<div class="ft"><img src="' + y.url + '" alt="Foto ' + (i + 1) + ' para subir">' + boton('subeSin', '✕', ' class="xx" data-v="' + y.id + '" aria-label="No subir la foto ' + (i + 1) + '"') + '</div>'; }).join('') + '</div>' +
         '<p class="s">Si se ve la cara de un cliente, pedile permiso antes de subirla.</p><div class="dos">' + boton('subeNo', 'Descartar') + boton('subeSi', 'Subir ' + pl(u.sube.length, 'foto', 'fotos'), ' class="on"') + '</div>';
     } else {
-      x += '<div class="dos"><label class="bot">Sacar una foto<input type="file" accept="image/*" capture="environment" data-foto="1"></label><label class="bot">Elegir de la galería<input type="file" accept="image/*" multiple data-foto="1"></label></div>' +
+      x += '<div class="dos subir"><label class="bot">Sacar una foto<input type="file" accept="image/*" capture="environment" data-foto="1"></label><label class="bot"><span class="cel">Elegir de la galería</span><span class="pc">Elegir fotos</span><input type="file" accept="image/*" multiple data-foto="1"></label></div>' +
         '<p class="s">Se achican solas y se les borra el lugar donde las sacaste.</p>';
     }
     x += '</div><div class="card col"><h2>Mis trabajos</h2>';
@@ -1233,14 +1250,14 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var c = u.car, l = c.libre, avisos = E.cerrados.filter(function (x) { return x.av; });
     return solapas() + faltaWeb() + '<div class="g"><div class="card col"><div class="r"><h2>Cartel libre</h2>' + llave('carOn', l.on, 'Mostrar el cartel') + '</div><p class="s">Sale arriba de todo en tu web. Para los días que no atendés, el aviso se pone en Disponibilidad.</p>' +
       '<label>Qué dice<textarea rows="3" maxlength="160" data-w="t" placeholder="El 24 y el 31 atiendo de 8 a 14 hs.">' + esc(l.t) + '</textarea></label>' +
-      '<div class="dos">' + campoFecha('Desde', 'd', l.d, 'Hoy') + campoFecha('Hasta', 'h', l.h, 'Sin fecha') + '</div>' +
+      '<div class="dos">' + campoFecha('Desde', 'd', l.d, 'Hoy') + campoFecha('Hasta', 'h', l.h, 'Sin fecha') + '</div>' + vistaDeco('l') +
       (avisos.length ? '<p class="s">Además, tenés ' + pl(avisos.length, 'aviso', 'avisos') + ' de días que no atendés.</p>' : '') + '</div>' +
       '<div class="card col"><h2>Fiestas</h2><p class="s">El saludo sale debajo del título de tu web, y se pone y se saca solo todos los años.</p>' + c.fiestas.map(function (f, i) {
         var ed = u.edF === i, v = ' data-v="' + i + '"';
         return '<div class="col linea" style="gap:4px"><div class="r"><div><b>' + esc(f.n || 'Fiesta nueva') + '</b><p class="s">' + (f.d && f.h ? rango(f.d, f.h) + '.' : 'Falta la fecha.') + ' ' + esc(f.deco) + '</p></div>' + llave('fOn', f.on, f.n, v) + '</div>' +
           (ed ? (f.id ? '' : '<label>Nombre<input type="text" maxlength="40" data-w="fn" value="' + esc(f.n) + '"></label><div class="dos">' + campoFecha('Desde', 'fd', f.d, 'Elegí') + campoFecha('Hasta', 'fh', f.h, 'Elegí') + '</div>') +
-            '<label>Saludo' + (f.deco ? ' (vacío: el de siempre)' : '') + '<textarea rows="2" maxlength="90" data-w="ft">' + esc(f.t) + '</textarea></label>' : '') +
-          '<div class="fila">' + boton('fEd', ed ? 'Listo' : f.id ? 'Cambiar el saludo' : 'Editar', v + ' class="lk" aria-expanded="' + ed + '" aria-label="' + (ed ? 'Listo: ' : 'Editar: ') + esc(f.n) + '"') + (ed && !f.id ? boton('fBorra', 'Borrar fiesta', v) : '') + '</div></div>';
+            '<label>Saludo' + (f.deco ? ' (vacío: el de siempre)' : '') + '<textarea rows="2" maxlength="90" data-w="ft">' + esc(f.t) + '</textarea></label>' + (f.deco ? '' : vistaDeco('f')) : '') +
+          '<div class="fila">' + boton('fEd', ed ? 'Listo' : f.id && f.deco ? 'Cambiar el saludo' : 'Editar', v + ' class="lk" aria-expanded="' + ed + '" aria-label="' + (ed ? 'Listo: ' : 'Editar: ') + esc(f.n) + '"') + (ed && !f.id ? boton('fBorra', 'Borrar fiesta', v) : '') + '</div></div>';
       }).join('') + boton('fMas', 'Agregar otra fiesta') + '</div></div>' +
       '<div class="dos" id="guardarW"' + (carSucio() ? '' : ' hidden') + ' style="position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));background:#161616;padding:8px 0">' + boton('carNo', 'Descartar') + boton('carSi', 'Guardar', ' class="pri"') + '</div>';
   }
@@ -1256,7 +1273,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         return '<label>' + esc(y.n) + ', hoy ' + pesos(y.de) + '<input type="text" inputmode="numeric" maxlength="11" autocomplete="off" data-pp="' + i + '" value="' + (y.p ? pesos(y.p) : '') + '"></label>';
       }).join('') + '</div><div class="dos">' + boton('preNo', 'Volver') + boton('preSi', 'Programar', ' class="on"') + '</div></div>';
     }
-    if (!x) return boton('pre', 'Cambiar precios con fecha');
+    if (!x) return boton('pre', 'Programar cambio de precios');
     return '<div class="card col"><h2>Precios programados</h2><p>Desde el <b>' + sem(x.f) + ' ' + dia(x.f) + '</b>:</p><ul style="margin:0;padding-left:20px">' + E.servicios.filter(nuevo).map(function (s) { return '<li>' + esc(s.n) + ': ' + pesos(s.p) + ' → <b>' + pesos(nuevo(s)) + '</b></li>'; }).join('') + '</ul><p class="s">Cambian solos en tu web y en tu agenda. Los turnos reservados antes de ese día quedan con el precio de ahora.</p><div class="dos">' + boton('preSaca', 'Cancelarlos') + boton('pre', 'Cambiar') + '</div></div>';
   }
   function preciosFallo() {
@@ -1345,7 +1362,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return '<div>' + boton('volver', '‹ Clientes') + '</div><h1>Premios y mails</h1><div class="g">' +
       '<div class="card col"><h2>Cuándo gana el premio</h2><p class="s">Con lo que se cumpla primero.</p>' + paso('cortes', 'Cortes', 1, 1, 50) + paso('meses', 'Meses en los que vino', 1, 1, 24) + paso('desc', 'Descuento en el próximo corte', 5, 5, 100, '%') + '<p class="s">' + preciosCorte(g.desc) + ' Se redondea a $1.000.</p>' + paso('vuelve', 'Meses sin venir para volver a cero', 1, 1, 24) +
       '<label>Contar desde el día (vacío: todo lo que haya)<input type="date" data-g="desde" value="' + esc(g.desde) + '"></label></div>' +
-      '<div class="card col"><h2>A quién contás como fiel</h2><p class="s">Con cualquiera de las dos.</p>' + paso('fc', 'Cortes en ' + pl(g.fd, 'mes', 'meses'), 1, 1, 30) + paso('fd', 'En cuántos meses', 1, 1, 12) + paso('fm', 'Meses en los que vino', 1, 1, 24) + '</div>' +
+      '<div class="card col"><h2>A quién contás como fiel</h2><p class="s">Con cualquiera de las dos.</p>' + paso('fc', 'Cantidad de cortes', 1, 1, 30) + paso('fd', 'En cuántos meses', 1, 1, 12) + paso('fm', 'Meses en los que vino', 1, 1, 24) + '</div>' +
       '<div class="card col"><h2>Qué suma como corte</h2>' + E.servicios.map(function (s) { return '<div class="r"><span>' + esc(s.n) + '</span>' + llave('suma', esCorte(s.n), s.n + ' suma como corte', ' data-v="' + esc(s.n) + '"') + '</div>'; }).join('') + '</div>' +
       '<div class="card col"><div class="r"><h2>Regalo de cumpleaños</h2>' + llave('cumOn', g.cumOn, 'Regalo de cumpleaños') + '</div>' + (g.cumOn ? paso('cum', 'Descuento', 5, 5, 100, '%') + '<p class="s">' + preciosCorte(g.cum) + '</p>' + paso('cv', 'Vale estos días antes y después', 1, 0, 30) + vistaMailCumple(g) : '') +
       '<label>Saludo por WhatsApp, el día del cumple<textarea rows="8" maxlength="1000" data-g="msj">' + esc(g.msj) + '</textarea></label><p class="s">Lo que está entre llaves se completa solo. ' + (g.cumOn ? '' : 'Con el regalo apagado, no sale lo del descuento.') + '</p></div>' + (g.msjGr ? vistaGracias(g) : '') + (g.esMin ? vistaEsperaSola(g) : '') + '</div>' +
@@ -1534,8 +1551,10 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     subeSi: function () { return subirFotos(); },
     carOn: function () { u.car.libre.on = !u.car.libre.on; },
     fOn: function (i) { u.car.fiestas[i].on = !u.car.fiestas[i].on; if (u.car.fiestas[i].on && !u.car.fiestas[i].id && !u.car.fiestas[i].t) u.edF = Number(i); },
+    deco: function (v) { conDeco(v[0]).k = v.slice(1); },
+    decoMov: function (v) { var o = conDeco(v); o.q = !o.q; },
     fEd: function (i) { u.edF = u.edF === Number(i) ? -1 : Number(i); },
-    fMas: function () { u.car.fiestas.push({ id: '', n: '', deco: '', t: '', on: true, d: '', h: '' }); u.edF = u.car.fiestas.length - 1; },
+    fMas: function () { u.car.fiestas.push({ id: '', n: '', deco: '', t: '', on: true, d: '', h: '', k: u.car.libre.k === undefined ? undefined : '', q: false }); u.edF = u.car.fiestas.length - 1; },
     fBorra: function (i) { u.car.fiestas.splice(i, 1); u.edF = -1; },
     carNo: function () { u.car = null; u.edF = -1; },
     carSi: function () { pedir('guardarCarteles', [u.car], function () { u.car = null; u.edF = -1; avisar('Guardado. En tu web puede tardar un minuto.'); }); },
