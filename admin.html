@@ -167,7 +167,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var hechas = {}; // marcas de WhatsApp recién guardadas
   var C = null, leido = 0; // lo mismo, de los clientes
   var PG = {}; // pagos recién marcados
-  var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'anotarVisita', 'sacarVisita', 'fiar', 'cobrar', 'sacarFiado', 'darPremio', 'sacarPremio', 'guardarReglas', 'pedidoCliente', 'probarMailCumple', 'cumpleAvisado', 'volverACopia', 'eliminarCliente'];
+  var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'crearCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'anotarVisita', 'sacarVisita', 'fiar', 'cobrar', 'sacarFiado', 'darPremio', 'sacarPremio', 'guardarReglas', 'pedidoCliente', 'probarMailCumple', 'cumpleAvisado', 'volverACopia', 'eliminarCliente'];
   var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, caja: '', cv: '', pre: null, punt: null, borra: false, salir: false, bq: '', filtro: 0, reglas: null, dia: '', anota: null, mueve: null, sube: [], ord: null, foto: '', saca: false, permiso: false, amp: null, sem: null, semVer: false, falta: false, abierto: '', camb: false, pas: false, de: '', tocados: {}, vistos: {}, foco: '', irFoco: false, cancela: '', carteles: '', car: null, edF: -1, av: null };
   var reloj, deshacer = null, ocupado = false;
 
@@ -243,7 +243,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   // Mientras hay algo a medio hacer, lo que llega por detrás no se lo toca.
   function editando() {
     var a = document.activeElement;
-    return !!(u.pre || u.punt || u.borra || u.anota || u.mueve || u.vino || u.visita || u.fia || u.amp || u.sem || u.abiertas || u.conf || u.av || u.ed >= 0 || u.edF >= 0 || $('clave') || (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)));
+    return !!(u.alta || u.pre || u.punt || u.borra || u.anota || u.mueve || u.vino || u.visita || u.fia || u.amp || u.sem || u.abiertas || u.conf || u.av || u.ed >= 0 || u.edF >= 0 || $('clave') || (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)));
   }
   function textoEstado() {
     return trayendo ? '<i></i>Actualizando…' : (falloTraer ? 'Sin actualizar desde las ' : 'Al día, ') + new Date(visto - 108e5).toISOString().slice(11, 16);
@@ -1380,7 +1380,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var q = sinTildes(u.bq.trim()), num = q.replace(/\D/g, '');
     var l = C.clientes.filter(function (c) { return (!u.filtro || (u.filtro === 1 ? c.premio.listo : c.premio.fiel)) && (!q || sinTildes(c.n + ' ' + c.m).indexOf(q) >= 0 || (num.length > 2 && c.t.indexOf(num) >= 0)); })
       .sort(function (a, b) { var x = a.ult || (a.prox ? a.prox.f : ''), y = b.ult || (b.prox ? b.prox.f : ''); return x < y ? 1 : x > y ? -1 : a.n.localeCompare(b.n); });
-    if (!l.length) return '<p class="s">' + (q ? 'No encontré a nadie con eso.' : u.filtro ? 'Por ahora, nadie.' : 'Todavía no hay clientes. Aparecen solos cuando reservan.') + '</p>';
+    if (!l.length) return '<p class="s">' + (q ? 'No encontré a nadie con eso.' : u.filtro ? 'Por ahora, nadie.' : 'Todavía no hay clientes. Aparecen solos cuando reservan.') + '</p>' + (q ? boton('altaC', '＋ Cargarlo como cliente nuevo', ' data-v="1"') : '');
     return l.slice(0, 40).map(function (c) {
       return '<button type="button" class="cli" data-a="ficha" data-v="' + esc(c.id) + '"><span><b>' + esc(c.n) + '</b><span class="s">' + (c.v ? c.v + (c.v === 1 ? ' visita' : ' visitas') + '. Vino ' + hace(c.ult) + '.' : 'Cliente nuevo.') + (c.prox ? ' Tiene turno.' : '') + '</span></span>' + etiqueta(c.premio) + flecha('m3 6 6 6-6 6') + '</button>';
     }).join('') + (l.length > 40 ? '<p class="s">Hay ' + (l.length - 40) + ' más. Buscalos por nombre.</p>' : '');
@@ -1388,10 +1388,11 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 
   function vistaClientes() {
     if (!C) return '<h1>Clientes</h1>' + (ocupado ? '<p class="s">Juntando tus clientes. La primera vez puede tardar un poco.</p>' : boton('clientes', 'Probar de nuevo', ' class="pri"'));
+    if (u.alta) return vistaAlta();
     if (u.id && cliente()) return vistaFicha(cliente());
     if (u.id === 'reglas') return vistaReglas();
     var d = C.duda, listos = C.clientes.filter(function (c) { return c.premio.listo; }).length, cumples = C.clientes.filter(function (c) { return c.cum && faltan(c.cum) <= 30; }).sort(function (a, b) { return faltan(a.cum) - faltan(b.cum); });
-    return '<h1>Clientes</h1>' + boton('ficha', 'Premios y mails', ' data-v="reglas"') + [C.copiaFallo, C.graciasFallo].map(function (f) { return f ? '<div class="ojo"><p>' + esc(f) + '</p></div>' : ''; }).join('') + vistaPedidos() +
+    return '<h1>Clientes</h1><div class="dos">' + boton('altaC', '＋ Cliente nuevo') + boton('ficha', 'Premios y mails', ' data-v="reglas"') + '</div>' + [C.copiaFallo, C.graciasFallo].map(function (f) { return f ? '<div class="ojo"><p>' + esc(f) + '</p></div>' : ''; }).join('') + vistaPedidos() +
       (d ? '<div class="ojo col"><b>¿Es el mismo cliente?</b><p>' + esc(d.n) + ' y ' + esc(d.no) + ' reservaron con ' + d.por + '.</p><div class="dos">' + boton('distintos', 'No, son dos') + boton('unir', 'Sí, es el mismo') + '</div></div>' : '') +
       vistaPorAvisar() + (cumples.length ? '<div class="card col"><h2>Próximos cumpleaños</h2>' + cumples.map(function (c) {
         var n = faltan(c.cum);
@@ -1400,6 +1401,39 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       }).join('') + '</div>' : '') +
       '<label>Buscar por nombre, WhatsApp o mail<input type="search" id="bq" autocomplete="off" value="' + esc(u.bq) + '"></label><div class="fila" style="gap:8px">' + ['Todos', 'Les toca premio' + (listos ? ' (' + listos + ')' : ''), 'Fieles'].map(function (t, i) { return boton('filtro', t, ' data-v="' + i + '" class="' + (u.filtro === i ? 'on' : '') + '" aria-pressed="' + (u.filtro === i) + '"'); }).join('') + '</div><div class="col" style="gap:10px" id="lista">' + listaClientes() + '</div>' +
       '<p class="s">Las visitas se cuentan desde que usás esta agenda. Todo se guarda en <a href="' + esc(C.planilla) + '" target="_blank" rel="noopener">una planilla privada tuya</a>.</p>' + vistaCopias();
+  }
+
+  // ----- Cliente nuevo, sin que tenga un turno -----
+  function idNuevo() { return 'c' + [].map.call(crypto.getRandomValues(new Uint8Array(4)), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function altaSucia() { var a = u.alta; return !!a && ['n', 't', 'm', 'cd', 'cm', 'nota'].some(function (k) { return a[k].trim(); }); }
+  function vistaAlta() {
+    var a = u.alta;
+    if (!C.alta) return '<div>' + boton('altaNo', '‹ Clientes') + '</div><h1>Cliente nuevo</h1><p class="s falta">Para usar esto falta pegar el .gs nuevo.</p>';
+    return '<div>' + boton('altaNo', '‹ Clientes') + '</div>' +
+      (u.salir ? '<div class="ojo col"><b>Todavía no lo guardaste</b><div class="dos">' + boton('altaFuera', 'Descartar') + boton('altaSi', 'Guardar', ' class="on"') + '</div></div>' : '') +
+      '<h1>Cliente nuevo</h1><div class="card col"><label>Nombre y apellido<input type="text" id="aln" maxlength="80" autocomplete="off" autocapitalize="words" data-al="n" value="' + esc(a.n) + '"></label>' +
+      '<div class="col" id="alYa" style="gap:8px"' + (parecidos().length ? '' : ' hidden') + '>' + vistaParecidos() + '</div>' +
+      '<label>WhatsApp (opcional)<input type="tel" id="alt" autocomplete="off" placeholder="3562 123456" data-al="t" value="' + esc(a.t) + '"></label>' +
+      '<label>Mail (opcional)<input type="email" autocomplete="off" data-al="m" value="' + esc(a.m) + '"></label>' +
+      '<p class="s">Con el WhatsApp o el mail, cuando reserve en tu web el turno va solo a esta ficha.</p>' +
+      camposCumple('al', a) +
+      '<label>Mis notas (solo las ves vos)<textarea rows="3" maxlength="3000" data-al="nota" placeholder="Cómo le gusta el corte, de qué hablaron…">' + esc(a.nota) + '</textarea></label></div>' +
+      '<div class="pie">' + boton('altaSi', 'Guardar cliente', ' class="pri" id="alSi"' + (a.n.trim() ? '' : ' disabled')) + '</div>';
+  }
+  // Los que ya están y se llaman parecido o tienen ese celular, para no cargarlo dos veces.
+  function parecidos() {
+    var n = sinTildes(u.alta.n).replace(/\s+/g, ' ').trim(), t = u.alta.t.replace(/\D/g, '');
+    return C.clientes.filter(function (c) { return (n.length > 2 && sinTildes(c.n).indexOf(n) >= 0) || (t.length > 5 && c.t.indexOf(t.slice(-10)) >= 0); }).slice(0, 3);
+  }
+  function vistaParecidos() {
+    return '<p class="s">¿Ya lo tenés? Tocalo para ver su ficha.</p>' + parecidos().map(function (c) {
+      return '<button type="button" class="sug" data-a="ficha" data-v="' + esc(c.id) + '"><b>' + esc(c.n) + '</b><span class="s">' + (c.t ? 'Celular terminado en ' + c.t.slice(-4) : 'Sin celular') + (c.ult ? '. Vino ' + hace(c.ult) : '') + '</span></button>';
+    }).join('');
+  }
+  function camposCumple(k, f) {
+    var dias = [];
+    for (var i = 1; i <= 31; i++) dias.push([dos(i), i]);
+    return '<div style="display:grid;grid-template-columns:2fr 3fr;gap:10px"><label>Cumpleaños, día<select data-' + k + '="cd">' + opciones('Sin cargar', dias, f.cd) + '</select></label><label>Mes<select data-' + k + '="cm">' + opciones('Sin cargar', MES.map(function (m, j) { return [dos(j + 1), mayus(m)]; }), f.cm) + '</select></label></div>';
   }
 
   function vistaCopias() {
@@ -1430,8 +1464,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function dos(n) { return ('0' + n).slice(-2); }
 
   function vistaFicha(c) {
-    var f = u.ficha = u.ficha || datosDe(c), dias = [];
-    for (var i = 1; i <= 31; i++) dias.push([dos(i), i]);
+    var f = u.ficha = u.ficha || datosDe(c);
     return '<div>' + boton('volver', u.de === 'caja' ? '‹ Fiados' : u.de ? '‹ Agenda' : '‹ Clientes') + '</div>' +
       (u.salir ? '<div class="ojo col"><b>Tenés cambios sin guardar</b><div class="dos">' + boton('fichaNo', 'Descartar') + boton('fichaSi', 'Guardar', ' class="on"') + '</div></div>' : '') +
       '<div class="r"><h1>' + esc(c.n) + '</h1>' + (c.premio.fiel ? '<span class="et">Fiel</span>' : '') + '</div>' + (E && u.visita ? vistaVisita() : E && E.modo === 'real' && !fichaSucia() ? '<div class="dos">' + boton('anotarA', '＋ Anotarle un turno') + boton('visita', '＋ Anotar una visita') + '</div>' : '') + '<div class="g"><div class="card dos" style="gap:14px">' +
@@ -1442,7 +1475,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       '<div class="card col"><h2>Datos</h2><label>Nombre<input type="text" maxlength="80" autocomplete="off" data-f="n" value="' + esc(f.n) + '"></label>' +
       '<label>WhatsApp<input type="tel" autocomplete="off" placeholder="3562 123456" data-f="t" value="' + esc(f.t) + '"></label>' +
       '<label>Mail<input type="email" autocomplete="off" data-f="m" value="' + esc(f.m) + '"></label>' +
-      '<div style="display:grid;grid-template-columns:2fr 3fr;gap:10px"><label>Cumpleaños, día<select data-f="cd">' + opciones('Sin cargar', dias, f.cd) + '</select></label><label>Mes<select data-f="cm">' + opciones('Sin cargar', MES.map(function (m, j) { return [dos(j + 1), mayus(m)]; }), f.cm) + '</select></label></div>' + (c.cum && C.reglas.cumOn ? '<p class="s">Tiene ' + C.reglas.cum + '% de descuento desde ' + pl(C.reglas.cv, 'día', 'días') + ' antes hasta ' + pl(C.reglas.cv, 'día', 'días') + ' después. ' + preciosCorte(C.reglas.cum) + '</p>' : '') +
+      camposCumple('f', f) + (c.cum && C.reglas.cumOn ? '<p class="s">Tiene ' + C.reglas.cum + '% de descuento desde ' + pl(C.reglas.cv, 'día', 'días') + ' antes hasta ' + pl(C.reglas.cv, 'día', 'días') + ' después. ' + preciosCorte(C.reglas.cum) + '</p>' : '') +
       (c.t ? '<a class="bot" target="_blank" rel="noopener" href="https://wa.me/549' + esc(c.t) + '">Escribirle por WhatsApp</a>' : '') + '</div>' +
       (c.hist.length ? '<div class="card col"><h2>Últimas visitas</h2>' + c.hist.map(function (t) {
         return '<div class="r linea"><div' + (t.falto ? ' style="opacity:.6"' : '') + '><b' + (t.falto ? ' style="text-decoration:line-through"' : '') + '>' + rango(t.f, t.f) + '</b><p class="s">' + (t.falto ? 'No vino' : esc(t.s)) + '</p></div>' + (t.mano ? boton('visitaSaca', 'Quitar', ' data-v="' + esc(t.uid) + '" aria-label="Quitar la visita del ' + dia(t.f) + '"') : boton('falto', t.falto ? 'Sí vino' : 'No vino', ' data-v="' + esc(t.uid) + '" aria-label="' + (t.falto ? 'Sí vino' : 'No vino') + ' el ' + dia(t.f) + '"')) + '</div>';
@@ -1676,7 +1709,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     elige: function (id) { var a = u.anota; a.c = C.clientes.filter(function (c) { return c.id === id; })[0]; if (!a.mas.length) a.s = servicioDe(a.c); },
     nuevoC: function () {
       var a = u.anota, q = a.q.trim(), num = /^[\d\s+()-]+$/.test(q);
-      a.nuevo = 'c' + [].map.call(crypto.getRandomValues(new Uint8Array(4)), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      a.nuevo = idNuevo();
       if (num) a.t = q; else a.n = mayus(q);
       dibujar();
       $(num || !q ? 'an' : 'at').focus();
@@ -1730,7 +1763,25 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     claveSi: function () { pedir('guardarClave', [$('clave').value], function () { limpiar(); avisar('Clave guardada.'); }); },
     salir: function () { pedir('salir', [], function () {}); },
     clientes: function () { pedir('cargarClientes', [], function () { avisar(''); }); if (!C) dibujar(); },
-    ficha: function (id) { u.borra = false; u.id = id; u.ficha = null; u.salir = false; scrollTo(0, 0); },
+    altaC: function (v) {
+      var q = v ? u.bq.trim() : '', num = /^[\d\s+()-]+$/.test(q), mail = q.indexOf('@') > 0;
+      u.alta = { id: idNuevo(), n: num || mail ? '' : mayus(q), t: num ? q : '', m: mail ? q : '', cd: '', cm: '', nota: '' };
+      u.salir = false; avisar(''); scrollTo(0, 0); dibujar();
+      if ($('aln')) $(u.alta.n ? 'alt' : 'aln').focus();
+      return true;
+    },
+    altaNo: function () { if (altaSucia()) u.salir = true; else u.alta = null; scrollTo(0, 0); },
+    altaFuera: function () { u.alta = null; u.salir = false; },
+    altaSi: function () {
+      var a = u.alta;
+      if (!a.n.trim()) return avisar('Falta el nombre.');
+      if (!a.cd !== !a.cm) return avisar('Al cumpleaños le falta el día o el mes.');
+      pedir('crearCliente', [a.id, { n: a.n, t: a.t, m: a.m, cum: a.cd ? a.cd + '/' + a.cm : '', nota: a.nota }], function () {
+        u.alta = null; u.salir = false; u.bq = ''; u.filtro = 0; u.id = a.id; u.ficha = null;
+        scrollTo(0, 0); avisar('Listo, ' + a.n.trim().split(/\s+/)[0] + ' ya está en tus clientes.');
+      });
+    },
+    ficha: function (id) { u.alta = null; u.borra = false; u.id = id; u.ficha = null; u.salir = false; scrollTo(0, 0); },
     filtro: function (i) { u.filtro = Number(i); },
     dar: function () { var c = cliente(); pedir('darPremio', [u.id], function (r) { avisar('Premio entregado. La cuenta de ' + c.n.split(' ')[0] + ' arranca de nuevo.', r.antes); }); },
     paso: function (v) { var p = v.split(','); u.reglas[p[0]] = Math.min(Number(p[3]), Math.max(Number(p[2]), u.reglas[p[0]] + Number(p[1]))); },
@@ -1780,8 +1831,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     distintos: function () { pedir('sonDistintos', [C.duda.id, C.duda.otro], function () { avisar('Listo, quedan separados.'); }); },
     ir: function (v) {
       pedido = '';
-      if (u.ver === 'clientes' && fichaSucia()) { u.salir = true; scrollTo(0, 0); return; }
-      u.id = u.de = ''; u.ficha = null;
+      if (u.ver === 'clientes' && (fichaSucia() || altaSucia())) { u.salir = true; scrollTo(0, 0); return; }
+      u.id = u.de = ''; u.ficha = u.alta = null;
       if ((v === 'agenda' || v === 'libre' || v === 'caja') && Date.now() - visto > 120000) setTimeout(HACER.cargar);
       if ((v === 'clientes' || v === 'caja') && Date.now() - leido > 120000) {
         if (v === 'clientes' || !C) setTimeout(HACER.clientes);
@@ -1917,6 +1968,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (e.target.dataset.pf) { u.pre.f = v; return; }
     if (e.target.dataset.pp) { u.pre.l[e.target.dataset.pp].p = v.replace(/\D/g, ''); return; }
     if (e.target.dataset.fi === 'm') { u.fia.m = Number(v.replace(/\D/g, '')); return; }
+    if (u.alta && e.target.dataset.al) {
+      u.alta[e.target.dataset.al] = v;
+      $('alSi').disabled = !u.alta.n.trim();
+      $('alYa').hidden = !parecidos().length; $('alYa').innerHTML = vistaParecidos();
+      return;
+    }
     if (e.target.dataset.f) { u.ficha[e.target.dataset.f] = e.target.value; $('guardarF').hidden = !fichaSucia(); return; }
     var k = e.target.dataset.s;
     if (!k) return;
