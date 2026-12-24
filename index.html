@@ -372,7 +372,11 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 #irCuenta{display:none;align-items:center;gap:8px;width:max-content;min-height:44px;margin:0 0 20px;padding:0 18px;border:1.5px solid var(--line);border-radius:99px;background:#202020d9;color:var(--ink);font-size:15px;font-weight:500;text-decoration:none;white-space:nowrap}
 #irCuenta svg{flex:none;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
 #irCuenta:focus-visible,#cuenta a:focus-visible,#cuenta summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.con-cuenta #irCuenta{display:flex}
+.con-cuenta #irCuenta{display:flex;position:relative}
+/* Una luz dorada recorre el borde del botón */
+@property --giro{syntax:"<angle>";inherits:false;initial-value:0deg}
+#irCuenta::before{content:"";position:absolute;inset:-1.5px;padding:1.5px;border-radius:99px;pointer-events:none;background:conic-gradient(from var(--giro),#0000 0 62%,#c9a24e 80%,#fff3d6 90%,#0000 97%);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+@media(prefers-reduced-motion:no-preference){#irCuenta::before{animation:gira-luz 4s linear infinite}@keyframes gira-luz{to{--giro:360deg}}}
 @media(max-width:820px){#irCuenta{margin:10px auto 12px}.enero body.en-cuenta:not(:has(main.agenda))>nav{display:grid!important}}
 @media(min-width:821px){body.en-cuenta:not(:has(main.agenda))>nav{display:grid}}
 /* Celular: logo grande en el inicio. En Navidad baja un poco para que entre el gorro. Al bajar por la página
