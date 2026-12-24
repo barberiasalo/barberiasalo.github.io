@@ -712,9 +712,9 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function appLista() { return appNueva() && E.noti.apps.some(function (a) { return a.id === aca && (a.ok || llego === aca); }); }
   // De a uno: cada pedido a Google puede dar una dirección nueva y anular la anterior. Dos a la vez dejaban guardada la que ya no valía.
   var anotando = 0;
-  function guardada(v) { try { if (v !== undefined) localStorage.setItem('salo_direccion', v); return JSON.parse(localStorage.getItem('salo_direccion') || 'null'); } catch (e) { return null; } }
+  function guardada(v) { try { if (v !== undefined) { localStorage.setItem('salo_direccion', v); localStorage.setItem('salo_direccion_v', st.v); } return Number(localStorage.getItem('salo_direccion_v')) === st.v ? JSON.parse(localStorage.getItem('salo_direccion') || 'null') : null; } catch (e) { return null; } }
   // La prueba, paso por paso y a la vista: así se sabe en qué parte se corta.
-  var probando = false, pasos = [];
+  var probando = false, renovada = false, pasos = [];
   function paso(t) {
     if (t) pasos.push(t);
     if ($('appPasos')) $('appPasos').innerHTML = pasos.map(esc).join('<br>');
@@ -726,8 +726,15 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       setTimeout(function () { if (llego !== id) paso('Si no lo viste, el celular no lo está mostrando.'); }, 20000);
     }, function (e) {
       paso('4. No salió: ' + e.message);
-      if (/código 4(04|10)/.test(e.message)) paso('Google ya no reconoce a la app en este celular.');
-    }).then(function () { probando = false; });
+      if (!/código 4(04|10)/.test(e.message)) return;
+      E.noti.apps = E.noti.apps.filter(function (x) { return x.id !== id; });
+      if (!APP.renovar) return paso('Google ya no reconoce a la app en este celular. Se arregla instalando la versión 1.1.');
+      if (renovada) return paso('Google tampoco reconoce la dirección nueva.');
+      paso('Google ya no reconoce esa dirección. Pidiendo otra…');
+      renovada = true; anotando = 0; aca = '';
+      anotarApp('otra');
+      return true;
+    }).then(function (sigue) { if (!sigue) probando = false; });
   }
   function anotarApp(nueva) {
     verApp();
@@ -736,10 +743,15 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var s = nueva ? null : guardada();
     (s ? huella(s.endpoint) : Promise.resolve('')).then(function (id) {
       var a = E.noti.apps.filter(function (x) { return x.id === id; })[0];
-      if (!a) return APP.anotar(E.noti.k);
+      // Si ya estuvo anotado y tu admin lo sacó, Google dejó de reconocer esa dirección: hay que pedir otra.
+      if (!a) return nueva === 'otra' || (s && APP.renovar) ? APP.renovar(E.noti.k) : APP.anotar(E.noti.k);
       aca = id;
       if (a.ok) { anotando = 0; return redibujar(); }
-      return mandar('avisosSi', [s]).then(function () { anotando = 0; redibujar(); }); // sigue siendo esa: manda otro de prueba
+      return mandar('avisosSi', [s]).then(function () { // sigue siendo esa: manda otro de prueba
+        anotando = 0; redibujar();
+        // Nunca confirmó: se fija si Google todavía la reconoce, y si no pide otra.
+        if (APP.renovar && !probando) { probando = true; renovada = false; pasos = []; return probarApp(s, id); }
+      });
     }).catch(function (e) { anotando = 0; falloApp = e.message; redibujar(); });
   }
   window.saloApp = function (que, dato) { // lo que contesta la app
@@ -2042,7 +2054,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       pasos = [];
       if (!st.permiso) { paso('1. La app no tiene permiso para mostrar notificaciones. Activalo y probá de nuevo.'); APP.permiso(); return true; }
       paso('1. Permiso para notificar: sí. Batería sin freno: ' + (st.bateria ? 'sí' : 'no') + '.');
-      probando = true; llego = ''; anotando = 0;
+      probando = true; renovada = false; llego = ''; anotando = 0;
       anotarApp(true);
       if (!anotando) { probando = false; paso('Todavía no cargó la agenda. Esperá unos segundos y probá de nuevo.'); }
       return true;
