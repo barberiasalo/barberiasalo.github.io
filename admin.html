@@ -150,6 +150,9 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var ENTRAR = 'https://script.google.com/macros/s/AKfycbyu_rNN3lVrZlcyt6YSjTaTS-WxSlkPCTDK4lBxaFbUYJLVKqwFd37_9NFEnQihCSFfyg/exec';
   var PUERTA = 'https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec';
   if (window.top !== window.self) return;
+  var APP = window.SaloApp || null; // adentro de la app de Android: lo que hace el celular lo hace ella
+  var APP_VERSION = 1; // la que está en salo-admin.apk
+  var PAQUETE = 'io.github.barberiasalo.admin';
   var pase = null;
   try {
     var nuevo = location.hash.match(/^#pase=([0-9a-f]{64})$/);
@@ -157,6 +160,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     pase = localStorage.getItem('salo_admin');
   } catch (e) { pase = nuevo && nuevo[1]; }
   var pedido = (location.hash.match(/^#turno=([\w-]{1,64})$/) || [])[1] || ''; // viene de tocar una notificación
+  // Google no deja entrar con la cuenta adentro de una app: la app abre tu navegador, y desde acá volvés a ella.
+  var paraApp = false;
+  try {
+    if (!APP && location.hash === '#app') localStorage.setItem('salo_app', Date.now());
+    paraApp = !APP && Date.now() - localStorage.getItem('salo_app') < 9e5;
+  } catch (e) {}
   if (location.hash) history.replaceState(null, '', location.pathname);
 
   var MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -402,6 +411,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     try { localStorage.removeItem('salo_admin'); } catch (e) {}
     avisar('');
     $('nav').hidden = true;
+    if (APP) {
+      APP.pase('', PUERTA);
+      $('m').innerHTML = '<div class="col" style="max-width:420px;margin:12vh auto 0"><h1>Admin</h1><button type="button" class="pri" id="entraApp">Entrar</button><p class="s">Se abre tu navegador. Ahí tocá "Entrar en la app" y volvés solo. Te lo pide una sola vez.</p></div>';
+      $('entraApp').onclick = function () { APP.entrar(); };
+      return;
+    }
     $('m').innerHTML = '<div class="col" style="max-width:420px;margin:12vh auto 0"><h1>Admin</h1><a class="pri" href="' + ENTRAR + '">Entrar con mi cuenta de Google</a><p class="s">Te lo pide una sola vez en cada celular o compu.</p></div>';
   }
 
@@ -690,7 +705,54 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function redibujar() { if (E && !ocupado && (u.ver === 'agenda' || u.ver === 'caja') && !$('clave')) dibujar(); }
   var revisadas = false; // hasta saber cómo están, no dice nada
   // Al abrir, si ya los habías activado acá, confirma que siguen andando y los renueva si hace falta.
+  // En la app: el celular se anota solo y manda acá su dirección. st: qué permisos tiene.
+  var st = {}, falloApp = '', llego = ''; // llego: la que ya confirmó, aunque la respuesta del .gs sea de un instante antes
+  function verApp() { try { st = JSON.parse(APP.estado()); } catch (e) { st = {}; } }
+  function appNueva() { return !!(E && E.noti && E.noti.apps); } // el .gs ya sabe de la app
+  function appLista() { return appNueva() && E.noti.apps.some(function (a) { return a.id === aca && (a.ok || llego === aca); }); }
+  function anotarApp() {
+    verApp();
+    if (!E || !E.noti || !appNueva() || !st.permiso) return;
+    APP.anotar(E.noti.k);
+  }
+  window.saloApp = function (que, dato) { // lo que contesta la app
+    if (que === 'volvio') { verApp(); if (st.permiso && !aca) anotarApp(); return redibujar(); }
+    if (que === 'permiso') { verApp(); if (st.permiso) { falloApp = ''; anotarApp(); } return redibujar(); }
+    if (que === 'fallo') { falloApp = dato; return redibujar(); }
+    if (que === 'llego') { falloApp = ''; llego = dato; return redibujar(); }
+    if (que === 'marcas') { if (E && !ocupado) traer(); return; } // tocó un botón de una notificación
+    if (que !== 'anotado') return;
+    var s = JSON.parse(dato);
+    huella(s.endpoint).then(function (id) {
+      var ya = E.noti.apps.some(function (a) { return a.id === id && a.ok; });
+      return (ya ? Promise.resolve() : mandar('avisosSi', [s])).then(function () { aca = id; falloApp = ''; redibujar(); });
+    }).catch(function (e) { falloApp = e.message; redibujar(); });
+  };
+  function cartel(titulo, texto, botones) { return '<div class="card col" style="margin-bottom:14px"><div><b>' + titulo + '</b><p class="s">' + texto + '</p></div>' + botones + '</div>'; }
+  function vistaApp() {
+    if (vieja || !E.noti) return '';
+    if (st.v < APP_VERSION) return cartel('⬆️ Hay una versión nueva de la app', 'Se baja sola. Cuando termine, abrila y tocá "Actualizar". No perdés nada.', boton('appBajar', 'Bajar', ' class="on"'));
+    if (!appNueva()) return cartel('🔔 Avisos en la app', 'Falta pegar el código nuevo en Apps Script y actualizar la implementación "web". Mientras tanto te siguen llegando en el navegador.', '');
+    if (!st.permiso) return cartel('🔔 Activá los avisos', 'Turnos nuevos, cambios y cancelaciones, con los botones para escribirle por WhatsApp.', boton('appPermiso', 'Activar', ' class="on"'));
+    if (falloApp) return cartel('🔔 Los avisos no quedaron activados', esc(falloApp), boton('appAnotar', 'Probar de nuevo', ' class="on"'));
+    if (aca && !appLista()) return cartel('🔔 Esperando el aviso de prueba', 'Tiene que llegarte uno a este celular en unos segundos. Hasta que llegue, te siguen avisando en el navegador.', boton('appAnotar', 'Mandar otro'));
+    if (!st.bateria) return cartel('🔋 Un paso más para que lleguen siempre', 'El celular frena las apps para ahorrar batería. Tocá el botón y elegí "Permitir".', boton('appBateria', 'Permitir', ' class="on"'));
+    if (!elegidoAuto()) return cartel('🔋 Inicio automático', 'Tocá "Abrir ajustes", entrá a "Uso de batería" y activá "Permitir inicio automático" y "Permitir actividad en segundo plano". En algunos celulares el nombre cambia un poco.', '<div class="dos">' + boton('appAuto', 'Abrir ajustes', ' class="on"') + boton('appAutoYa', 'Ya está') + '</div>');
+    return '';
+  }
+  function elegidoAuto(v) { try { if (v) localStorage.setItem('salo_auto', v); return localStorage.getItem('salo_auto'); } catch (e) { return 'si'; } }
+  window.saloTurno = function (uid) { // tocó un aviso con la app abierta
+    if (!E) { pedido = uid; return; }
+    irDeAviso(uid);
+  };
+  window.saloAtras = function () { // el botón de volver del celular. false: no hay nada que cerrar
+    if (!E || $('nav').hidden || ocupado) return false;
+    var a = u.ver === 'clientes' && u.ficha ? 'clientes' : u.ver !== 'agenda' ? 'agenda' : '';
+    if (a) $('nav').querySelector('[data-v=' + a + ']').click();
+    return !!a;
+  };
   function revisarAvisos() {
+    if (APP) { if (!appLista()) anotarApp(); return redibujar(); }
     if (!E || !E.noti || !PUEDE || elegido() !== 'si') return;
     function listo() { revisadas = true; redibujar(); }
     if (Notification.permission !== 'granted' || avisosAca()) { if (!revisadas) listo(); return; }
@@ -703,18 +765,20 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (x === null) return '<div class="ojo col" style="margin-bottom:14px"><p><b>No apagues todavía el script viejo de recordatorios.</b> No pude leer tu Google Calendar para traer lo que ya hiciste.</p><p class="s">En Apps Script, "Admin Barbería Salo", elegí "autorizar", tocá Ejecutar y después actualizá esta página.</p></div>';
     var visto;
     try { visto = localStorage.getItem('salo_traspaso'); } catch (e) {}
-    if (!x || visto) return '';
+    if (!x || visto || APP) return '';
     return '<div class="ojo col" style="margin-bottom:14px"><p><b>✔ Ya podés apagar el script viejo de recordatorios.</b> La admin ahora guarda todo por su cuenta. De Google Calendar traje ' + pl(x.r, 'recordatorio', 'recordatorios') + ' y ' + pl(x.c, 'confirmación', 'confirmaciones') + ' que ya habías hecho.</p>' + boton('traspasoVisto', 'Entendido', ' style="align-self:flex-start"') + '</div>';
   }
   function vistaActivar() {
+    if (APP) return vistaApp();
     if (!E.noti || !PUEDE || elegido()) return '';
     return '<div class="card col" style="margin-bottom:14px"><div><b>🔔 ¿Te aviso acá?</b><p class="s">Te llega una notificación cuando entra, cambia o se cancela un turno, aunque la admin esté cerrada.</p></div><div class="dos">' +
       boton('avisosDespues', 'Ahora no') + boton('avisosSi', 'Activar', ' class="on"') + '</div></div>';
   }
   // Si andan bien no se muestra nada. Si las tenías y dejaron de andar, avisa arriba de todo.
   function notiAnda() { return avisosAca() && E.noti.lista && !(E.noti.al && Date.now() - E.noti.al > 36e5); }
-  function notiCortada() { return !!E.noti && PUEDE && elegido() === 'si' && revisadas && !vieja && !notiAnda(); }
+  function notiCortada() { return !APP && !!E.noti && PUEDE && elegido() === 'si' && revisadas && !vieja && !notiAnda(); }
   function vistaNoti() {
+    if (APP) return E.noti && !vieja && E.noti.al && Date.now() - E.noti.al > 36e5 ? cartel('🔔 Notificaciones', 'La revisión automática no está andando. En Apps Script, elegí "autorizar" y tocá Ejecutar.', '') : '';
     if (!E.noti || (PUEDE && (!elegido() || notiAnda() || (elegido() === 'si' && !notiCortada())))) return '';
     var x = '<div class="card col" style="margin-top:14px"><b>🔔 Notificaciones</b>';
     if (!PUEDE) return x + '<p class="s">Este navegador no deja recibir avisos. Para tenerlos, entrá a la admin con Chrome.</p></div>';
@@ -1397,7 +1461,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function escrito(k) { return k in u.msj.t ? u.msj.t[k] : original(k); }
   function msjSucio() {
     if (!u.msj || !E.msj) return false;
-    function v(m) { return JSON.stringify([m.antes, m.no.slice().sort(), m.d, m.h].concat(WA.concat(NOTIS, [['motivo']]).map(function (x) { return m.t[x[0]] || original(x[0]); }))); }
+    function v(m) { return JSON.stringify([m.antes, m.no.slice().sort(), m.d, m.h, (m.bo || []).slice().sort(), !!m.nav].concat(WA.concat(NOTIS, [['motivo']]).map(function (x) { return m.t[x[0]] || original(x[0]); }))); }
     return v(u.msj) !== v(E.msj);
   }
   function ejemplo(k) {
@@ -1420,6 +1484,9 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     }).join('') + '</div><div class="col"><div class="card col"><h2>Notificaciones</h2><p class="s">Las que te llegan al celular.</p>' + NOTIS.map(function (x) {
       return '<div class="linea col"><div class="r"><div style="flex:1">' + abreMsj(x) + '</div>' + llave('msjNoti', m.no.indexOf(x[0]) < 0, 'Recibir: ' + x[1], ' data-v="' + x[0] + '"') + '</div>' + (u.edM === x[0] ? cambiarTexto(x[0], 2) : '') + '</div>';
     }).join('') + '<div class="r"><b>A cualquier hora</b>' + llave('msjHora', todo, 'Recibir a cualquier hora') + '</div>' + (todo ? '' : '<div class="dos"><label>Desde' + horasNoti('d', m.d, 0, 23) + '</label><label>Hasta' + horasNoti('h', m.h, 1, 24) + '</label></div>' + (m.d < m.h ? '<p class="s">Fuera de ese horario no suenan. Lo que haya pasado te llega cuando empieza.</p>' : '<p class="s falta">"Hasta" tiene que ser después de "desde".</p>')) + '</div>' +
+      (!m.bo || !(APP || (E.noti.apps || []).length) ? '' : '<div class="card col"><h2>App de Android</h2><p class="s">Los botones que trae cada notificación. Abren WhatsApp con el mensaje ya escrito.</p>' +
+        '<div class="r"><b>Confirmación</b>' + llave('msjBo', m.bo.indexOf('c') >= 0, 'Botón Confirmación', ' data-v="c"') + '</div><div class="r"><b>Recordatorio</b>' + llave('msjBo', m.bo.indexOf('r') >= 0, 'Botón Recordatorio', ' data-v="r"') + '</div>' +
+        '<div class="r"><div><b>Avisar también en el navegador</b><p class="s">Te llegarían dos veces.</p></div>' + llave('msjNav', m.nav, 'Avisar también en el navegador') + '</div>' + (APP ? boton('appSonido', 'Sonido y vibración') : '') + '</div>') +
       '<div class="card col"><h2>Al cancelar un turno</h2><label>Motivo que ve el cliente en el mail<textarea rows="2" maxlength="200" data-m="motivo">' + esc(escrito('motivo')) + '</textarea></label></div></div></div>' + guardarPie('guardarM', 'msjNo', 'msjSi', msjSucio());
   }
 
@@ -1730,7 +1797,16 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     });
   }
   ANCHA.addEventListener('change', function () { if (E && !ocupado && !$('clave') && !editando()) dibujar(); });
+  function vistaParaApp() {
+    $('nav').hidden = true;
+    $('m').innerHTML = '<div class="col" style="max-width:420px;margin:12vh auto 0"><h1>Tu app</h1>' + (vieja ? '<p class="s">Un segundo…</p>' :
+      '<a class="pri" id="aLaApp" href="intent://pase/' + pase + '#Intent;scheme=barberiasalo;package=' + PAQUETE + ';end">Entrar en la app</a>') + '<button type="button" class="lk" id="sinApp">Seguir en el navegador</button></div>';
+    function listo() { paraApp = false; try { localStorage.removeItem('salo_app'); } catch (e) {} }
+    if ($('aLaApp')) $('aLaApp').onclick = function () { setTimeout(function () { listo(); dibujar(); }, 3000); };
+    $('sinApp').onclick = function () { listo(); dibujar(); };
+  }
   function dibujar() {
+    if (paraApp && E) return vistaParaApp();
     if (!u.serv) u.serv = JSON.parse(JSON.stringify(E.servicios));
     if (!u.car && E.car) u.car = JSON.parse(JSON.stringify(E.car));
     var corrida = $('tira') ? $('tira').scrollLeft : 0, corridaA = $('tiraA') ? $('tiraA').scrollLeft : 0;
@@ -1926,6 +2002,15 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       if (!t) { u.cancela = ''; return; }
       pedir('cancelarTurno', [t.uid, { n: t.n, f: t.f, h: t.h }], function () { u.cancela = u.foco = u.abierto = ''; u.camb = true; C = null; avisar('Turno cancelado.'); scrollTo(0, 0); });
     },
+    appPermiso: function () { APP.permiso(); return true; },
+    appAnotar: function () { falloApp = aca = ''; anotarApp(); avisar('Probando…'); },
+    appBateria: function () { APP.bateria(); return true; },
+    appAuto: function () { APP.ajustes(); return true; },
+    appAutoYa: function () { elegidoAuto('si'); },
+    appBajar: function () { APP.bajar(); return true; },
+    appSonido: function () { APP.sonido(); return true; },
+    msjBo: function (k) { var l = u.msj.bo, i = l.indexOf(k); if (i < 0) l.push(k); else l.splice(i, 1); },
+    msjNav: function () { u.msj.nav = !u.msj.nav; },
     avisosDespues: function () { elegido('no'); avisar('Las podés activar cuando quieras, al final de la Agenda.'); },
     avisosSi: function () {
       // El permiso se pide acá mismo, porque el navegador solo lo acepta apenas tocás el botón.
@@ -2264,10 +2349,11 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     $('cambios').hidden = !sucio();
   });
   // Tocó una notificación con la admin ya abierta. Si estaba escribiendo algo, no se lo saca.
-  if (PUEDE) navigator.serviceWorker.addEventListener('message', function (e) {
-    if (!e.data || typeof e.data.turno !== 'string' || !E || ocupado || $('clave') || u.anota || u.punt || u.mueve || (u.ver === 'clientes' && fichaSucia())) return;
-    limpiar(); u.ver = 'agenda'; u.foco = ''; scrollTo(0, 0); pedido = e.data.turno; HACER.cargar();
-  });
+  function irDeAviso(uid) {
+    if (typeof uid !== 'string' || !E || ocupado || $('clave') || u.anota || u.punt || u.mueve || (u.ver === 'clientes' && fichaSucia())) return;
+    limpiar(); u.ver = 'agenda'; u.foco = ''; scrollTo(0, 0); pedido = uid; HACER.cargar();
+  }
+  if (PUEDE) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data) irDeAviso(e.data.turno); });
   // Al volver a la admin después de un rato, trae los turnos nuevos, salvo que haya algo a medio hacer.
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && E && !$('clave') && !ocupado && (u.ver === 'agenda' || u.ver === 'libre' || (u.ver === 'caja' && !editando())) && !u.abiertas && !u.conf && Date.now() - visto > 120000) HACER.cargar();
@@ -2290,6 +2376,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       dibujar();
     }
     HACER.cargar();
+  }
+  if (APP) {
+    // Copiar pasa por el celular: adentro de una app el navegador no siempre deja.
+    try { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function (t) { APP.copiar(String(t)); return Promise.resolve(); } } }); } catch (e) {}
+    verApp();
+    if (pase) APP.pase(pase, PUERTA);
   }
   if (!pase) pedirIngreso(); else arrancar();
 })();
