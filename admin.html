@@ -637,15 +637,14 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
 
   // Tocó un botón de WhatsApp en una notificación. No espera a la agenda: los datos vinieron con el aviso.
-  // Si Chrome no deja abrir WhatsApp solo, queda un botón grande para tocar.
+  // En Android el navegador no deja pasar a otra app sin un toque en la página: si se intenta solo,
+  // termina en la web de WhatsApp. Por eso ahí espera a que toques el botón grande.
   var seguirWa = null;
   function abrirWa(uid, k) {
-    var hecha = false, intento = 0;
+    var hecha = false;
     function seguir() { document.removeEventListener('visibilitychange', cambio); seguirWa = null; $('m').innerHTML = ''; pedido = uid; arrancar(); }
     function cerrar() { if (document.hidden) window.close(); } // no deja una pestaña por cada mensaje
-    function cambio() {
-      if (document.hidden) { if (Date.now() - intento < 10000) listo(); } else if (hecha) seguir();
-    }
+    function cambio() { if (!document.hidden && hecha) seguir(); }
     var t, x = uid + ' ' + k;
     function listo() {
       if (hecha) return;
@@ -657,17 +656,15 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     caches.open(AVISOS).then(function (c) { return c.match('aviso/' + uid); }).then(function (r) { return r && r.json(); }).catch(function () {}).then(function (r) {
       if (!r) return seguir();
       t = Object.assign({}, r, { uid: uid });
-      var link = k === 'x' ? chat(t.t) : linkWa(t, k, t.cambio), solo = !link.indexOf('intent:'), aviso = aHora(t.f, t.h) - ANTES * 6e4;
+      var link = k === 'x' ? chat(t.t) : linkWa(t, k, t.cambio), app = !link.indexOf('intent:'), aviso = aHora(t.f, t.h) - ANTES * 6e4;
       $('m').innerHTML = '<div class="col" style="max-width:420px;margin:8vh auto 0"><h1>' + (k === 'r' ? 'Recordatorio' : k === 'x' ? 'Turno cancelado' : t.cambio ? 'Avisar cambio' : 'Confirmación') + '</h1>' +
         '<p><b>' + esc(t.n) + '</b><br>' + mayus(sem(t.f)) + ' ' + dia(t.f) + ', ' + esc(t.h) + '</p>' +
         (k !== 'r' ? '' : aviso > Date.now() ? '<p>Programalo para el ' + sem(t.f) + ' ' + dia(t.f) + ' a las <b>' + horaAviso(t) + '</b>.</p>' : '<p>Ya pasó la hora del recordatorio, las ' + horaAviso(t) + '.</p>') +
-        '<a class="pri" id="abreWa" rel="noopener noreferrer" href="' + esc(link) + '">Abrir WhatsApp</a>' + boton('waAgenda', 'Ver el turno en la Agenda') + '</div>';
-      $('abreWa').addEventListener('click', function () { intento = Date.now(); listo(); });
+        '<a class="pri" id="abreWa" style="font-size:22px;padding:42px 12px" rel="noopener noreferrer" href="' + esc(link) + '">Abrir WhatsApp' + (app ? ' Business' : '') + '</a>' + boton('waAgenda', 'Ver el turno en la Agenda') + '</div>';
+      $('abreWa').addEventListener('click', listo);
       seguirWa = seguir;
       document.addEventListener('visibilitychange', cambio);
-      intento = Date.now();
-      if (!solo) listo();
-      location.href = link;
+      if (!app) { listo(); location.href = link; }
     });
   }
 
