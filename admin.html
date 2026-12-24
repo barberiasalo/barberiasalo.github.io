@@ -119,6 +119,8 @@ label.bot{position:relative;cursor:pointer;text-align:center}label.bot input{pos
 .franja{background:#f3f1ee;color:#161616;border-radius:8px;text-align:center;font-weight:500;padding:10px 12px;overflow-wrap:anywhere}
 button.lk{border:0;padding:0;font-size:15px;text-decoration:underline;text-underline-offset:3px}
 #avi{scroll-margin-bottom:120px}
+.prev{white-space:pre-wrap;overflow-wrap:anywhere;background:#1c3a2e;border-radius:4px 12px 12px;padding:10px 12px;margin-top:6px;font-size:15px}
+.col1{display:flex;align-items:center;gap:8px}.col1 i{width:22px;height:22px;border-radius:50%;border:1.5px solid #8a8a8a}.col1.si{border-color:#f3f1ee;box-shadow:inset 0 0 0 1px #f3f1ee;font-weight:700}
 .prueba{background:#1b2a3d;border-radius:12px;padding:12px 14px;margin-bottom:18px;font-size:15px}
 .dib{display:flex;flex-wrap:wrap;gap:6px}.dib button{width:46px;padding:0;font-size:22px}
 nav{position:fixed;left:0;right:0;bottom:0;background:#202020;border-top:1px solid #363636;display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
@@ -556,6 +558,14 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     }).join('') + (mal ? '<p class="s falta">' + mal + '</p>' : '') + '<div class="dos">' + boton('semanaNo', 'Descartar') + boton('semanaVer', 'Ver cómo queda', ' class="on"' + (mal || !cambiosSemana().length ? ' disabled' : '')) + '</div></div>';
   }
 
+  function vistaDura() {
+    if (!E.msj) return '';
+    var d = u.dura || E.dura, l = [15, 20, 30, 40, 45, 60, 75, 90];
+    if (l.indexOf(E.dura) < 0) l.push(E.dura);
+    return '<div class="card col"><h2>Duración del turno</h2><label>Cada turno dura<select id="dura">' + l.map(function (n) { return '<option value="' + n + '"' + (n === d ? ' selected' : '') + '>' + n + ' minutos</option>'; }).join('') + '</select></label>' +
+      (d === E.dura ? '' : '<div class="ojo col"><p>Tu web va a ofrecer turnos cada ' + d + ' minutos, en todos los días. Los que ya están dados quedan como están.</p><div class="dos">' + boton('duraNo', 'No, dejarlo') + boton('duraSi', 'Sí, cambiar', ' class="on"') + '</div></div>') + '</div>';
+  }
+
   function vistaVarios() {
     return '<p class="s">Para anular uno o más días enteros. Si es uno solo, elegí solo la primera fecha.</p>' +
       '<label>No atiendo desde<span class="fecha' + (u.desde ? '' : ' v') + '"><input type="date" data-c="desde" min="' + E.hoy + '" max="' + E.hasta + '" value="' + u.desde + '"><i aria-hidden="true">Elegí un día</i></span></label>' +
@@ -565,23 +575,26 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 
   // El link va sin https:// adelante: a varios clientes no les abría.
   // Con la web nueva va el link de ese turno. Si no, el texto de antes.
-  function cambiarlo(t) {
-    var k = E.webLink && E.links && E.links[t.uid];
-    return k ? '\n\nSi necesitás reprogramar o cancelar, entrá acá:\nbarberiasalo.github.io/?t=' + k : CANCELAR;
-  }
   var CANCELAR = '\n\nSi necesitás *reprogramar* o *cancelar* tu turno:\n' +
     '• Desde el celular donde reservaste: entrá a barberiasalo.github.io y tocá *Reprogramar* o *Cancelar* en "Tu turno".\n' +
     '• Desde cualquier otro lado: usá los botones del mail de confirmación que te llegó.\n' +
     'Así el horario queda libre para otro cliente. ¡Gracias!';
+  var PIE = '\n\nSi necesitás reprogramar o cancelar, entrá acá:\n{link}';
+  // Los de siempre. Los que cambiaste en Mi web > Mensajes vienen en E.msj.
   var MENSAJE = {
-    c: '¡Hola {nombre}! 💈 Tu turno en *Barbería Salo* quedó confirmado para el *{fecha}* a las *{hora} hs.*\n\n¡Te espero!{link}',
-    cambio: '¡Hola {nombre}! Tu turno en *Barbería Salo* se cambió para el *{fecha}* a las *{hora} hs.*\n\n¡Te espero!{link}',
+    c: '¡Hola {nombre}! 💈 Tu turno en *Barbería Salo* quedó confirmado para el *{fecha}* a las *{hora} hs.*\n\n¡Te espero!' + PIE,
+    cambio: '¡Hola {nombre}! Tu turno en *Barbería Salo* se cambió para el *{fecha}* a las *{hora} hs.*\n\n¡Te espero!' + PIE,
     r: '¡Hola {nombre}! Te recuerdo que hoy a las *{hora} hs.* tenés turno en *Barbería Salo*.\n\n_Si llegás a tener algún inconveniente para asistir, avisame por acá._\n\n¡Nos vemos en un rato! 💈',
     // Este es solo de la admin: cuando cancelás vos.
-    cancele: '¡Hola {nombre}! Tuve que cancelar tu turno del *{fecha}* a las *{hora} hs.* en *Barbería Salo*. Disculpá las molestias.\n\nPodés reservar otro en barberiasalo.github.io'
+    cancele: '¡Hola {nombre}! Tuve que cancelar tu turno del *{fecha}* a las *{hora} hs.* en *Barbería Salo*. Disculpá las molestias.\n\nPodés reservar otro en barberiasalo.github.io',
+    puntual: '¡Hola {nombre}! Te guardé un turno en *Barbería Salo* para el *{fecha} a las {hora}*.\n\nPara confirmarlo, completá tus datos acá:\n{link}\n\nEl link vale hasta el {vence}.',
+    espera: '¡Hola {nombre}! Se liberó lugar en *Barbería Salo* para el *{fecha}*: {horarios}.\n\nSi te sirve, reservalo en barberiasalo.github.io antes de que lo tome otro cliente.'
   };
-  var ANTES = 30; // minutos antes del turno en que sale el recordatorio
-  function horaAviso(t) { var n = min(t.h) - ANTES; return dos(Math.floor(n / 60)) + ':' + dos(n % 60); }
+  function textoDe(k) { return (E.msj && (E.msj.t[k] || E.msj.de[k])) || MENSAJE[k]; }
+  // De una sola pasada. Sin nombre, saca también el espacio de adelante: "¡Hola!".
+  function llenar(texto, d) { return (d.nombre ? texto : texto.replace(/ ?\{nombre\}/g, '')).replace(/\{(\w+)\}/g, function (x, k) { return k in d ? d[k] : x; }); }
+  function antes() { return (E.msj && E.msj.antes) || 30; } // minutos antes del turno en que sale el recordatorio
+  function horaAviso(t) { var n = min(t.h) - antes(); return dos(Math.floor(n / 60)) + ':' + dos(n % 60); }
 
   // Abre el chat con el mensaje escrito. En Android va directo a WhatsApp Business; en el resto, por wa.me.
   function linkWa(t, k, cambio) {
@@ -589,7 +602,9 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
   function mensaje(t, cual) {
     var nombre = t.n.replace(/\b(turno|corte|barba|reserva|cita|de|con|para)\b/gi, ' ').replace(/[\d\-–|:,()\/+.]+/g, ' ').trim().split(/\s+/)[0];
-    return MENSAJE[cual].split('{nombre}').join(nombre).split('{fecha}').join(sem(t.f) + ' ' + dia(t.f)).split('{hora}').join(t.h).replace(/¡Hola\s+!/, '¡Hola!').split('{link}').join(cambiarlo(t));
+    var k = E.webLink && E.links && E.links[t.uid], texto = textoDe(cual);
+    if (!k) texto = texto.replace(PIE, CANCELAR);
+    return llenar(texto, { nombre: nombre, fecha: sem(t.f) + ' ' + dia(t.f), hora: t.h, link: 'barberiasalo.github.io' + (k ? '/?t=' + k : '') });
   }
   function chat(tel, texto) {
     var web = 'https://wa.me/549' + tel + (texto ? '?text=' + texto : '');
@@ -795,7 +810,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return abre + '<div class="card col">' + l.map(function (x) {
       var n = cuenta[x.f] = (cuenta[x.f] || 0) + 1, primero = n === 1 ? '<b>' + tituloDia(x.f) + ': ' + l.filter(function (y) { return y.f === x.f; }).length + ' en espera</b>' : '';
       var hs = quedan(x.f, x), v = ' data-v="' + esc(x.id) + '" aria-label="', va = aMano(x);
-      var m = '¡Hola ' + x.n.split(' ')[0] + '! Se liberó lugar en *Barbería Salo* para el *' + sem(x.f) + ' ' + dia(x.f) + '*: ' + franjas(hs) + '.\n\nSi te sirve, reservalo en barberiasalo.github.io antes de que lo tome otro cliente.';
+      var m = llenar(textoDe('espera'), { nombre: x.n.split(' ')[0], fecha: sem(x.f) + ' ' + dia(x.f), horarios: franjas(hs) });
       var como = x.o ? (x.o.x ? '<b>Le ofrecí las ' + x.o.h + '. Tiene hasta las ' + new Date(x.o.x - 108e5).toISOString().slice(11, 16) + '.</b>' : '<b>Le guardo las ' + x.o.h + '.</b>') : (hs.length ? 'Libre: ' + franjas(hs) + '.' : 'Sigue completo.') + ((x.ya || []).length ? ' Dejó pasar: ' + x.ya.join(', ') + '.' : '') + (x.mal ? ' No le llegó el mail.' : E.esperaSola && !x.m ? ' No tengo su mail: avisale vos.' : '') + (x.av ? ' Ya se lo ofreciste.' : '');
       return primero + '<div class="col linea" style="gap:8px"><div><b>' + n + '.º ' + esc(x.n) + '</b><p class="s">' + (x.s ? esc(x.s) + '. ' : '') + (x.d ? 'Puede ' + (x.d === x.u ? 'a las ' + x.d : 'de ' + x.d + ' a ' + x.u) + '. ' : '') + como + '</p></div><div class="' + (va ? 'dos' : '') + '">' +
         boton('esperaSaca', 'Sacar', v + 'Sacar de la espera a ' + esc(x.n) + '"') + (va ? '<a class="bot" rel="noopener noreferrer"' + (/Android/i.test(navigator.userAgent) ? '' : ' target="_blank"') + ' data-a="esperaVa"' + v + 'Ofrecerle el lugar a ' + esc(x.n) + '" href="' + esc(chat(x.t, encodeURIComponent(m))) + '">Ofrecerle</a>' : '') + '</div></div>';
@@ -808,7 +823,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function venceP(x) { var d = new Date(x.x - 108e5).toISOString(), f = d.slice(0, 10); return (f === E.hoy ? 'hoy' : 'el ' + sem(f) + ' ' + Number(f.slice(8))) + ' a las ' + d.slice(11, 16); }
   function mensajeP(x) {
     var i = new Date(x.x - 108e5).toISOString();
-    return '¡Hola' + (x.n ? ' ' + x.n.split(' ')[0] : '') + '! Te guardé un turno en *Barbería Salo* para el *' + sem(x.f) + ' ' + dia(x.f) + ' a las ' + x.h + '*.\n\nPara confirmarlo, completá tus datos acá:\n' + linkPuntual(x) + '\n\nEl link vale hasta el ' + sem(i.slice(0, 10)) + ' ' + Number(i.slice(8, 10)) + ' a las ' + i.slice(11, 16) + '.';
+    return llenar(textoDe('puntual'), { nombre: x.n && x.n.split(' ')[0], fecha: sem(x.f) + ' ' + dia(x.f), hora: x.h, link: linkPuntual(x), vence: sem(i.slice(0, 10)) + ' ' + Number(i.slice(8, 10)) + ' a las ' + i.slice(11, 16) });
   }
   function botonesP(x) {
     var t = encodeURIComponent(mensajeP(x)), android = /Android/i.test(navigator.userAgent); // sin número: elegís a quién en WhatsApp
@@ -899,6 +914,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function verSugeridos() { if ($('sug')) $('sug').innerHTML = sugeridos(); }
   // Si lo elegido ya no está libre, lo suelta. Devuelve los días con lugar.
   function acomodarHora(a) {
+    if (a.otro) return [];
     var l = diasLibres(!!a.uid);
     if (l.indexOf(a.f) < 0) { a.f = l[0] || ''; a.h = ''; }
     if (!a.f || libres(a.f, !!a.uid).indexOf(a.h) < 0) a.h = '';
@@ -909,7 +925,16 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return '<div class="card col"><h2>' + titulo + '</h2>' + (l.length ? '<div class="tira fila1" id="tiraA">' + l.map(function (f) {
       var n = libres(f, !!a.uid).length;
       return '<button type="button" data-a="anotaDia" data-v="' + f + '" class="' + (f === a.f ? 'on' : '') + '" aria-pressed="' + (f === a.f) + '" aria-label="' + tituloDia(f) + ', ' + pl(n, 'libre', 'libres') + '"><span class="d">' + (f === E.hoy ? 'Hoy' : mayus(sem(f).slice(0, 3))) + '</span><b>' + Number(f.slice(8)) + '</b><span class="n">' + pl(n, 'libre', 'libres') + '</span></button>';
-    }).join('') + '</div><b>' + tituloDia(a.f) + '</b><div class="horas">' + hs.map(function (h) { return '<button type="button" data-a="anotaHora" data-v="' + h + '" class="' + (h === a.h ? 'on' : '') + '" aria-pressed="' + (h === a.h) + '">' + h + (aHora(a.f, h) <= Date.now() ? ' (ahora)' : '') + '</button>'; }).join('') + '</div>' : '<p class="s">No te quedan horarios libres en los próximos 40 días.</p>') + '</div>';
+    }).join('') + '</div><b>' + tituloDia(a.f) + '</b><div class="horas">' + hs.map(function (h) { return '<button type="button" data-a="anotaHora" data-v="' + h + '" class="' + (h === a.h ? 'on' : '') + '" aria-pressed="' + (h === a.h) + '">' + h + (aHora(a.f, h) <= Date.now() ? ' (ahora)' : '') + '</button>'; }).join('') + '</div>' : '<p class="s">No te quedan horarios libres en los próximos 40 días.</p>') + (a.uid || !E.msj ? '' : boton('otroH', 'Otro horario')) + '</div>';
+  }
+  // Cualquier día y hora, aunque no atienda. Mientras elige no se vuelve a dibujar.
+  function encima(a) { return !a.otro || !a.f || !a.h ? [] : E.turnos.filter(function (t) { return t.f === a.f && min(a.h) < min(t.a) && min(t.h) < min(a.h) + E.dura; }); }
+  function diceOtro(a) {
+    var l = encima(a);
+    return l.length ? '<b class="deb">Se superpone con ' + l.map(function (t) { return esc(t.n) + ', de ' + t.h + ' a ' + t.a; }).join(' y con ') + '.</b>' : a.f && a.h ? mayus(sem(a.f)) + ' ' + dia(a.f) + ', ' + esc(a.h) + '. No se superpone con ningún turno.' : 'Elegí cualquiera, aunque ese día no atiendas. Tus horarios en la web no cambian.';
+  }
+  function otroHorario(a) {
+    return '<div class="card col"><h2>Otro horario</h2><div class="dos" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><label>Día<span class="fecha' + (a.f ? '' : ' v') + '"><input type="date" id="of" data-n="f" min="' + E.hoy + '" max="' + E.hasta + '" value="' + esc(a.f) + '"><i>Elegir</i></span></label><label>Hora<input type="time" id="oh" data-n="h" value="' + esc(a.h) + '"></label></div><p class="s" id="od" role="status">' + diceOtro(a) + '</p>' + boton('otroH', 'Ver los libres') + '</div>';
   }
   function vistaMover() {
     var a = u.mueve, t = E.turnos.filter(function (x) { return x.uid === a.uid; })[0];
@@ -933,16 +958,16 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var suma = cuales.reduce(function (t, o) { return t + Number(((o.match(/\$\s*([\d.]+)\s*$/) || [])[1] || '').replace(/\./g, '')); }, 0);
     x += '</div><div class="card col"><h2>Servicio</h2>' + elegirS(a.s, 's', 'Qué se hace') + a.mas.map(function (o, i) { return '<div class="r" style="align-items:flex-end"><div style="flex:1">' + elegirS(o, 'mas' + i, 'También') + '</div>' + boton('menosS', 'Sacar', ' data-v="' + i + '" style="min-height:48px" aria-label="Sacar ' + esc(soloNombre(o)) + '"') + '</div>'; }).join('') +
       (cuales.length < Math.min(E.opciones.length, 8) ? boton('masS', '＋ Sumar otro servicio') : '') + (a.mas.length ? '<p>Total: <b>' + precio(suma) + '</b></p>' : '') + '</div>';
-    x += elegirHora(a, l, 'Día y hora');
+    x += a.otro ? otroHorario(a) : elegirHora(a, l, 'Día y hora');
     return x + (a.mio ? '<div class="ojo col" id="conf" style="scroll-margin-bottom:170px"><p><b>El turno no se anotó:</b> cal.com no aceptó el mail genérico.</p><p class="s">' + esc(a.mio) + '</p><p>Podés anotarlo con tu mail: la confirmación te llega solo a vos y no queda en la ficha.</p></div>' : '') +
       '<div class="pie">' + boton('anotarSi', textoAnotar(), ' class="pri" id="ya"' + (faltaDato() ? ' disabled' : '')) + '</div>';
   }
-  function faltaDato() { var a = u.anota; return !a.c && !(a.nuevo && a.n.trim()) ? 'el cliente' : !a.h ? 'la hora' : ''; }
+  function faltaDato() { var a = u.anota; return !a.c && !(a.nuevo && a.n.trim()) ? 'el cliente' : !a.f ? 'el día' : !a.h ? 'la hora' : ''; }
   function textoAnotar() {
     var a = u.anota, f = faltaDato();
-    return f ? 'Falta elegir ' + f : a.mio ? 'Anotar con mi mail' : 'Anotar a ' + esc((a.c ? a.c.n : a.n).trim().split(/\s+/)[0]) + ', ' + sem(a.f) + ' ' + Number(a.f.slice(8)) + ', ' + a.h;
+    return f ? 'Falta elegir ' + f : a.mio ? 'Anotar con mi mail' : 'Anotar ' + (encima(a).length ? 'igual ' : '') + 'a ' + esc((a.c ? a.c.n : a.n).trim().split(/\s+/)[0]) + ', ' + sem(a.f) + ' ' + Number(a.f.slice(8)) + ', ' + a.h;
   }
-  function verAnotar() { $('ya').innerHTML = textoAnotar(); $('ya').disabled = !!faltaDato(); }
+  function verAnotar() { if ($('od')) $('od').innerHTML = diceOtro(u.anota); $('ya').innerHTML = textoAnotar(); $('ya').disabled = !!faltaDato(); }
 
   function vistaFalta(n) {
     if (!n) return '<p class="s listo">✔ No te falta ningún WhatsApp</p>';
@@ -1122,11 +1147,11 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         return '<div class="col linea"><div class="r"><div><b>' + rango(c.d, c.h) + '</b><p class="s">' + (c.abre ? 'Horario especial: atendés ' + franjas(c.abre) : c.hs ? mayus(franjas(c.hs)) : 'Todo el día') + '. ' + (c.av ? 'Avisado en tu web' + (c.av.s > E.hoy ? ' desde el ' + dia(c.av.s) : '') + '.' : 'Sin aviso en tu web.') + '</p></div>' +
           (c.abre ? boton('cambiar', 'Cambiar', ' data-v="' + c.d + '"') : boton('quitar', 'Quitar', ' data-v="' + i + '" aria-label="Quitar: ' + rango(c.d, c.h) + '"')) + '</div>' +
           (!c.txt ? '' : u.av && u.av.d === c.d ? vistaAviso(c) : boton('aviso', c.av ? 'Cambiar el aviso' : 'Avisar en la web', ' data-v="' + i + '" class="avisa" style="align-self:flex-start;margin-top:-4px" aria-label="' + (c.av ? 'Cambiar el aviso' : 'Avisar en la web') + ': ' + rango(c.d, c.h) + '"')) + '</div>';
-      }).join('') : '<p class="s">No tenés días anulados ni con horario especial.</p>') + '</div>' + vistaSemana() + '</div>';
+      }).join('') : '<p class="s">No tenés días anulados ni con horario especial.</p>') + '</div>' + vistaSemana() + vistaDura() + '</div>';
   }
 
   function solapas() {
-    return '<h1>Mi web</h1><div class="dos">' + [['', 'Servicios'], ['1', 'Carteles'], ['fotos', 'Fotos'], ['cuenta', 'Mi cuenta']].map(function (x) {
+    return '<h1>Mi web</h1><div class="dos">' + [['', 'Servicios'], ['1', 'Carteles'], ['fotos', 'Fotos'], ['cuenta', 'Mi cuenta'], ['msj', 'Mensajes'], ['datos', 'Datos y colores']].map(function (x) {
       return boton('solapa', x[1], ' data-v="' + x[0] + '" class="' + (u.carteles === x[0] ? 'on' : '') + '" aria-pressed="' + (u.carteles === x[0]) + '"');
     }).join('') + '</div>';
   }
@@ -1284,6 +1309,76 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         (mail ? '<p>Alguien reservó a su nombre con <b>' + esc(mail.a) + '</b>' + (mail.de ? ', pero en su ficha está ' + esc(mail.de) : '') + '. Si le decís que sí, con ese mail va a poder ver sus turnos y visitas.</p>' : '') +
         '<div class="dos">' + boton('pedidoNo', 'No', v) + boton('pedidoSi', otros.length ? 'Sí, cambiar' : 'Sí, es suyo', v) + '</div></div>';
     }).join('');
+  }
+
+  // Mensajes: cada uno se abre para cambiarlo. Se guarda solo lo distinto al texto de siempre.
+  var WA = [['c', 'Confirmación'], ['r', 'Recordatorio'], ['cambio', 'Aviso de cambio'], ['cancele', 'Cuando cancelás vos'], ['puntual', 'Link para un turno'], ['espera', 'Se liberó un lugar']];
+  var NOTIS = [['nuevo', 'Turno nuevo'], ['movido', 'Reprogramado'], ['cancelado', 'Cancelado']];
+  var LLAVES = { c: 'nombre fecha hora link', cambio: 'nombre fecha hora link', r: 'nombre fecha hora link', cancele: 'nombre fecha hora', puntual: 'nombre fecha hora link vence', espera: 'nombre fecha horarios', nuevo: 'nombre fecha hora servicio', movido: 'nombre fecha hora servicio', cancelado: 'nombre fecha hora servicio' };
+  function clon(x) { return JSON.parse(JSON.stringify(x)); }
+  function faltaGs() { return solapas() + '<div class="ojo"><p>Falta pegar el código nuevo en Apps Script y actualizar la implementación "web".</p></div>'; }
+  function guardarPie(id, no, si, hay) { return '<div class="dos" id="' + id + '"' + (hay ? '' : ' hidden') + ' style="position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));background:#161616;padding:8px 0">' + boton(no, 'Descartar') + boton(si, 'Guardar', ' class="pri"') + '</div>'; }
+  function original(k) { return (E.msj.de[k]) || MENSAJE[k]; }
+  function escrito(k) { return k in u.msj.t ? u.msj.t[k] : original(k); }
+  function msjSucio() {
+    if (!u.msj || !E.msj) return false;
+    function v(m) { return JSON.stringify([m.antes, m.no.slice().sort(), m.d, m.h].concat(WA.concat(NOTIS, [['motivo']]).map(function (x) { return m.t[x[0]] || original(x[0]); }))); }
+    return v(u.msj) !== v(E.msj);
+  }
+  function ejemplo(k) {
+    var f = new Date(Date.parse(E.hoy) + 864e5).toISOString().slice(0, 10), noti = k in E.msj.de;
+    var t = llenar(escrito(k), { nombre: noti ? 'Martín Pérez' : 'Martín', fecha: noti ? sem(f) + ' ' + f.slice(8) + '/' + f.slice(5, 7) : sem(f) + ' ' + dia(f), hora: '18:00', servicio: 'Corte para adulto', link: 'barberiasalo.github.io/?' + (k === 'puntual' ? 'r' : 't') + '=abc1234', vence: sem(f) + ' ' + Number(f.slice(8)) + ' a las 18:00', horarios: 'de 18 a 19' });
+    return esc(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(^|\s)_([^_\n]+)_(?=\s|$)/g, '$1<i>$2</i>');
+  }
+  function cambiarTexto(k, filas) {
+    return '<label>Qué dice<textarea rows="' + filas + '" maxlength="' + (filas > 3 ? 900 : 120) + '" data-m="' + k + '">' + esc(escrito(k)) + '</textarea></label><p class="s">Se completa solo: ' + LLAVES[k].split(' ').map(function (x) { return '{' + x + '}'; }).join(' ') + '</p>' +
+      '<div><p class="s">Así ' + (filas > 3 ? 'le llega' : 'te llega') + ':</p><div class="prev" id="prevM">' + ejemplo(k) + '</div></div>' + boton('msjDe', 'Volver al texto de siempre', ' class="lk" id="msjDe" style="align-self:flex-start"' + (escrito(k) === original(k) ? ' hidden' : ''));
+  }
+  function abreMsj(x) { return '<button type="button" class="ir" style="min-height:44px" data-a="msjAbre" data-v="' + x[0] + '" aria-expanded="' + (u.edM === x[0]) + '"><b>' + x[1] + '</b>' + flecha(u.edM === x[0] ? 'm1 14 5-5 5 5' : 'm1 10 5 5 5-5') + '</button>'; }
+  function horasNoti(k, v, desde, hasta) { var l = ''; for (var n = desde; n <= hasta; n++) l += '<option value="' + n + '"' + (n === v ? ' selected' : '') + '>' + (n === 24 ? 'las 24' : n === 1 ? 'la 1' : 'las ' + n) + '</option>'; return '<select data-mh="' + k + '">' + l + '</select>'; }
+  function vistaMensajes() {
+    if (!E.msj) return faltaGs();
+    if (!u.msj) u.msj = clon(E.msj);
+    var m = u.msj, todo = m.d === 0 && m.h === 24;
+    return solapas() + '<div class="g"><div class="card col"><h2>WhatsApp</h2><p class="s">Tocá uno para cambiar lo que dice.</p>' + WA.map(function (x) {
+      return '<div class="linea col">' + abreMsj(x) + (u.edM !== x[0] ? '' : cambiarTexto(x[0], 9) + (x[0] !== 'r' ? '' : '<label>Lo programás para<select data-mh="antes">' + [15, 30, 45, 60, 90, 120, 180].map(function (n) { return '<option value="' + n + '"' + (n === m.antes ? ' selected' : '') + '>' + (n < 60 ? n + ' minutos' : n === 60 ? '1 hora' : n === 90 ? '1 hora y media' : n / 60 + ' horas') + ' antes</option>'; }).join('') + '</select></label>')) + '</div>';
+    }).join('') + '</div><div class="col"><div class="card col"><h2>Notificaciones</h2><p class="s">Las que te llegan al celular.</p>' + NOTIS.map(function (x) {
+      return '<div class="linea col"><div class="r"><div style="flex:1">' + abreMsj(x) + '</div>' + llave('msjNoti', m.no.indexOf(x[0]) < 0, 'Recibir: ' + x[1], ' data-v="' + x[0] + '"') + '</div>' + (u.edM === x[0] ? cambiarTexto(x[0], 2) : '') + '</div>';
+    }).join('') + '<div class="r"><b>A cualquier hora</b>' + llave('msjHora', todo, 'Recibir a cualquier hora') + '</div>' + (todo ? '' : '<div class="dos"><label>Desde' + horasNoti('d', m.d, 0, 23) + '</label><label>Hasta' + horasNoti('h', m.h, 1, 24) + '</label></div>' + (m.d < m.h ? '<p class="s">Fuera de ese horario no suenan. Lo que haya pasado te llega cuando empieza.</p>' : '<p class="s falta">"Hasta" tiene que ser después de "desde".</p>')) + '</div>' +
+      '<div class="card col"><h2>Al cancelar un turno</h2><label>Motivo que ve el cliente en el mail<textarea rows="2" maxlength="200" data-m="motivo">' + esc(escrito('motivo')) + '</textarea></label></div></div></div>' + guardarPie('guardarM', 'msjNo', 'msjSi', msjSucio());
+  }
+
+  // Lo que dice la web. Vacío: lo de siempre, que está escrito en el index.html.
+  var DATOS = {
+    titulo: 'Reservá tu turno en un minuto', lead: 'Completá tus datos, elegí día y horario.', nota: 'Atiendo solo, con turno previo. Así no tenés que esperar.',
+    dir: 'Bv. Pedro Candiotti 273', ciudad: 'San Guillermo, Santa Fe', ig: 'barberiasalo', wa: '3562414613', waTxt: 'Hola! Quería consultar por un turno',
+    fondo: '', boton: '', dudas: [
+      { p: '¿Cómo cambio o cancelo mi turno?', r: 'Tocá el link que te mandé por WhatsApp cuando te confirmé el turno. Ahí tenés los botones Reprogramar y Cancelar.' },
+      { p: 'El día que quiero está completo, ¿qué hago?', r: 'Anotate en la lista de espera, arriba del calendario, y elegí entre qué horarios podrías venir. Si se libera un lugar en esa franja, queda a tu nombre.' },
+      { p: 'Me anoté en la lista de espera, ¿cómo me entero?', r: 'Te llega un mail con el día y la hora. Fijate también en spam. Además te mando un WhatsApp con la confirmación. Si no podés venir, cancelá desde el mail o desde el link del WhatsApp.', e: 1 },
+      { p: '¿Cómo se paga?', r: 'En efectivo o por transferencia.' }
+    ]
+  };
+  var FONDO = [['', 'Carbón', '#161616', '#202020', '#363636'], ['negro', 'Negro', '#060606', '#121212', '#2c2c2c'], ['azul', 'Azul noche', '#0e1624', '#162133', '#2c3b54'], ['verde', 'Verde inglés', '#0e1a15', '#16261f', '#2b4237'], ['bordo', 'Bordó', '#1d0f13', '#2a171c', '#4a2c34'], ['marron', 'Marrón', '#1a1410', '#271e18', '#443529']];
+  var BOTON = [['', 'Blanco', '#f3f1ee', '#161616'], ['dorado', 'Dorado', '#d4af5f', '#161616'], ['rojo', 'Rojo', '#c8202f', '#ffffff'], ['celeste', 'Celeste', '#8fc3ee', '#161616'], ['verde', 'Verde', '#7fd094', '#161616']];
+  function datosDeWeb() { var x = clon(DATOS); Object.keys(E.datos).forEach(function (k) { x[k] = clon(E.datos[k]); }); return x; }
+  function datosSucios() { return !!u.dat && JSON.stringify(u.dat) !== JSON.stringify(datosDeWeb()); }
+  function campoDato(k, titulo, max, filas) { return '<label>' + titulo + (filas ? '<textarea rows="' + filas + '" maxlength="' + max + '" data-d="' + k + '">' + esc(u.dat[k]) + '</textarea>' : '<input type="text" maxlength="' + max + '" autocomplete="off" data-d="' + k + '" value="' + esc(u.dat[k]) + '"' + (k === 'wa' ? ' inputmode="numeric"' : k === 'ig' ? ' autocapitalize="off" spellcheck="false"' : '') + '>') + '</label>'; }
+  function muestras(l, k) { return '<div class="fila" role="group">' + l.map(function (x) { return boton('datColor', '<i style="background:' + x[2] + '"></i>' + x[1], ' class="col1' + (u.dat[k] === x[0] ? ' si' : '') + '" data-v="' + k + ',' + x[0] + '" aria-pressed="' + (u.dat[k] === x[0]) + '"'); }).join('') + '</div>'; }
+  function vistaDatos() {
+    if (!E.datos) return faltaGs();
+    if (!u.dat) u.dat = datosDeWeb();
+    var d = u.dat, f = FONDO.filter(function (x) { return x[0] === d.fondo; })[0], b = BOTON.filter(function (x) { return x[0] === d.boton; })[0];
+    return solapas() + (E.webDatos ? '' : '<p class="s falta">Todavía no está subido el index.html nuevo, así que esto no se va a ver en tu web.</p>') +
+      '<div class="g"><div class="card col"><h2>Textos</h2>' + campoDato('titulo', 'Título', 60) + campoDato('lead', 'Debajo del título', 120, 2) + campoDato('nota', 'En "Dónde y cuándo"', 160, 2) + '</div>' +
+      '<div class="card col"><h2>Contacto</h2>' + campoDato('dir', 'Dirección', 80) + campoDato('ciudad', 'Ciudad', 60) + '<p class="s">El botón "Cómo llegar" cambia solo. La que sale en los mails de cal.com se cambia en cal.com.</p>' + campoDato('wa', 'WhatsApp, sin 0 ni 15', 16) + campoDato('waTxt', 'Mensaje que ya le aparece escrito al cliente', 120, 2) + campoDato('ig', 'Usuario de Instagram', 60) + '</div>' +
+      '<div class="card col"><h2>Colores</h2><p class="s">Fondo</p>' + muestras(FONDO, 'fondo') + '<p class="s">Botones</p>' + muestras(BOTON, 'boton') +
+      '<div style="background:' + f[2] + ';border:1px solid ' + f[4] + ';border-radius:12px;padding:16px"><div style="background:' + f[3] + ';border:1px solid ' + f[4] + ';border-radius:12px;padding:14px" class="col"><h2>' + esc(d.titulo) + '</h2><div style="background:' + b[2] + ';color:' + b[3] + ';border-radius:10px;padding:12px;text-align:center;font-weight:700">Elegir día y horario</div></div></div></div>' +
+      '<div class="card col"><h2>Preguntas frecuentes</h2>' + d.dudas.map(function (x, i) {
+        var ab = u.edD === i;
+        return '<div class="linea col"><button type="button" class="ir" style="min-height:44px" data-a="dudaAbre" data-v="' + i + '" aria-expanded="' + ab + '"><span>' + (x.p ? esc(x.p) : 'Pregunta nueva') + (x.e ? '<span class="s" style="display:block">Sale solo con la lista de espera prendida</span>' : '') + '</span>' + flecha(ab ? 'm1 14 5-5 5 5' : 'm1 10 5 5 5-5') + '</button>' +
+          (ab ? '<label>Pregunta<input type="text" maxlength="120" data-dd="p" value="' + esc(x.p) + '"></label><label>Respuesta<textarea rows="4" maxlength="600" data-dd="r">' + esc(x.r) + '</textarea></label><div class="mueve">' + boton('dudaVa', '↑', ' data-v="-1" aria-label="Subir"' + (i ? '' : ' disabled')) + boton('dudaVa', '↓', ' data-v="1" aria-label="Bajar"' + (i < d.dudas.length - 1 ? '' : ' disabled')) + boton('dudaSaca', 'Quitar') + '</div>' : '') + '</div>';
+      }).join('') + (d.dudas.length < 12 ? boton('dudaMas', '＋ Otra pregunta') : '') + '</div></div>' + guardarPie('guardarD', 'datNo', 'datSi', datosSucios());
   }
 
   function vistaCarteles() {
@@ -1565,7 +1660,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!u.car && E.car) u.car = JSON.parse(JSON.stringify(E.car));
     var corrida = $('tira') ? $('tira').scrollLeft : 0, corridaA = $('tiraA') ? $('tiraA').scrollLeft : 0;
     $('m').innerHTML = vistaClave() + preciosFallo() + (E.modo === 'prueba' ? '<p class="prueba"><b>Modo prueba.</b> Tocá tranquilo: tu agenda y tu web no cambian.' + (/^https:\/\//.test(E.link) ? ' <a href="' + esc(E.link) + '" target="_blank" rel="noopener">Ver la agenda de prueba</a> (no confirmes turnos ahí).' : '') + '</p>' : '') +
-      '<div class="col">' + (u.ver === 'agenda' ? vistaAgenda() : u.ver === 'libre' ? vistaLibre() + vistaPrueba() : u.ver === 'clientes' ? vistaClientes() : u.ver === 'caja' ? vistaCaja() : u.carteles === 'cuenta' ? vistaCuenta() : u.carteles === 'fotos' ? vistaFotos() : u.carteles ? vistaCarteles() : vistaServicios()) + '</div><p style="margin-top:28px;text-align:center">' + boton('salir', 'Cerrar sesión en todos lados', ' class="s" style="border:0"') + '</p>';
+      '<div class="col">' + (u.ver === 'agenda' ? vistaAgenda() : u.ver === 'libre' ? vistaLibre() + vistaPrueba() : u.ver === 'clientes' ? vistaClientes() : u.ver === 'caja' ? vistaCaja() : u.carteles === 'cuenta' ? vistaCuenta() : u.carteles === 'fotos' ? vistaFotos() : u.carteles === 'msj' ? vistaMensajes() : u.carteles === 'datos' ? vistaDatos() : u.carteles ? vistaCarteles() : vistaServicios()) + '</div><p style="margin-top:28px;text-align:center">' + boton('salir', 'Cerrar sesión en todos lados', ' class="s" style="border:0"') + '</p>';
     enColumnas();
     acomodar('tira', corrida, u.dia);
     if (u.anota || u.mueve) acomodar('tiraA', corridaA, (u.anota || u.mueve).f);
@@ -1597,7 +1692,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       var c = E.cerrados.filter(function (x) { return x.d === u.av.d; })[0];
       pedir('guardarAviso', [c.d, c.h, null], function () { u.av = u.verAv = null; avisar('Aviso sacado. El día sigue anulado.'); });
     },
-    solapa: function (v) { u.carteles = v; u.foto = ''; if (v === 'fotos' && !G) return traerFotos(); },
+    solapa: function (v) { u.carteles = v; u.foto = ''; if (!msjSucio()) u.msj = null; if (!datosSucios()) u.dat = null; u.edM = ''; u.edD = -1; if (v === 'fotos' && !G) return traerFotos(); },
     cuentaOn: function () {
       var on = !E.cuenta;
       pedir('cuentaWeb', [on], function () { avisar(on ? 'Listo. En tu web puede tardar un minuto en aparecer.' : 'Listo, quedó apagada.'); });
@@ -1623,6 +1718,29 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     subeSin: function (id) { u.sube = u.sube.filter(function (x) { return x.id !== id; }); },
     subeNo: function () { u.sube = []; },
     subeSi: function () { return subirFotos(); },
+    duraNo: function () { u.dura = 0; },
+    duraSi: function () { var d = u.dura; pedir('guardarDura', [d, E.dura], function () { u.dura = 0; avisar('Listo, cada turno nuevo dura ' + d + ' minutos.'); }); },
+    msjAbre: function (k) { u.edM = u.edM === k ? '' : k; },
+    msjDe: function () { delete u.msj.t[u.edM]; },
+    msjNoti: function (k) { var l = u.msj.no, i = l.indexOf(k); if (i < 0) l.push(k); else l.splice(i, 1); },
+    msjHora: function () { var m = u.msj, todo = m.d === 0 && m.h === 24; m.d = todo ? 9 : 0; m.h = todo ? 22 : 24; },
+    msjNo: function () { u.msj = null; u.edM = ''; },
+    msjSi: function () {
+      var m = clon(u.msj);
+      Object.keys(m.t).forEach(function (k) { if (m.t[k].trim() === original(k)) delete m.t[k]; });
+      pedir('guardarMensajes', [m], function () { u.msj = null; u.edM = ''; avisar('Mensajes guardados.'); });
+    },
+    datColor: function (v) { v = v.split(','); u.dat[v[0]] = v[1]; },
+    dudaAbre: function (i) { u.edD = u.edD === Number(i) ? -1 : Number(i); },
+    dudaVa: function (a) { var l = u.dat.dudas, x = l.splice(u.edD, 1)[0]; u.edD += Number(a); l.splice(u.edD, 0, x); },
+    dudaSaca: function () { u.dat.dudas.splice(u.edD, 1); u.edD = -1; },
+    dudaMas: function () { u.dat.dudas.push({ p: '', r: '' }); u.edD = u.dat.dudas.length - 1; },
+    datNo: function () { u.dat = null; u.edD = -1; },
+    datSi: function () {
+      var d = {};
+      Object.keys(DATOS).forEach(function (k) { if (JSON.stringify(u.dat[k]) !== JSON.stringify(DATOS[k])) d[k] = u.dat[k]; });
+      pedir('guardarDatos', [d], function () { u.dat = null; u.edD = -1; avisar('Guardado. En tu web puede tardar un minuto.'); });
+    },
     carOn: function () { u.car.libre.on = !u.car.libre.on; },
     fOn: function (i) { u.car.fiestas[i].on = !u.car.fiestas[i].on; if (u.car.fiestas[i].on && !u.car.fiestas[i].id && !u.car.fiestas[i].t) u.edF = Number(i); },
     deco: function (v) { conDeco(v[0]).k = v.slice(1); },
@@ -1758,12 +1876,14 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     },
     otroC: function () { u.anota.c = null; u.anota.nuevo = ''; dibujar(); $('aq').focus(); return true; },
     anotaDia: function (f) { var a = u.anota || u.mueve; a.f = u.tiraA = f; a.h = ''; },
+    otroH: function () { var a = u.anota; a.otro = !a.otro; a.h = ''; },
     anotaHora: function (h) { (u.anota || u.mueve).h = h; },
     anotarSi: function () {
       var a = u.anota, c = a.c || { id: a.nuevo, n: a.n, t: a.t, m: a.m };
       if (faltaDato()) return;
       if (!a.c && a.t.trim() && !/^[1-9]\d{9}$/.test(a.t.replace(/\D/g, ''))) return avisar('Revisá el WhatsApp: son 10 números, sin 0 ni 15.');
-      pedir('anotarTurno', [{ f: a.f, h: a.h, s: a.s, mas: a.mas, c: c.id, n: c.n, t: c.t, m: c.m, mio: !!a.mio }], function (r) {
+      pedir('anotarTurno', [{ f: a.f, h: a.h, s: a.s, mas: a.mas, c: c.id, n: c.n, t: c.t, m: c.m, mio: !!a.mio, otro: !!a.otro, encima: encima(a).map(function (t) { return t.uid; }) }], function (r) {
+        if (r.seSuperpone) return avisar('Mientras tanto se ocupó ese horario. Fijate y confirmá.');
         if (r.pideMail) { a.mio = r.pideMail; u.irMail = true; avisar(''); return; }
         if (r.noAnoto) { a.h = ''; return avisar(r.noAnoto); }
         C = null;
@@ -1966,6 +2086,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       if (n === 's') u.anota.s = e.target.value; else u.anota.mas[n.slice(3)] = e.target.value;
       return dibujar();
     }
+    if (e.target.id === 'dura') { u.dura = Number(e.target.value); return dibujar(); }
+    if (e.target.dataset.mh) { u.msj[e.target.dataset.mh] = Number(e.target.value); return dibujar(); }
     if (e.target.dataset.vi) { (u.vino || u.visita)[e.target.dataset.vi] = e.target.value; return; }
     if (e.target.dataset.fi === 'uid') { u.fia.uid = e.target.value; u.fia.m = vale(paraFiar(cliente()).filter(function (t) { return t.uid === e.target.value; })[0]); return dibujar(); }
     if (e.target.dataset.pf) return dibujar();
@@ -2000,9 +2122,19 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (u.anota && e.target.dataset.n) {
       if (e.target.tagName === 'SELECT') return;
       u.anota[e.target.dataset.n] = v;
+      if (e.target.type === 'date') e.target.parentNode.classList.toggle('v', !v);
       if (e.target.dataset.n === 'q') verSugeridos();
       return verAnotar();
     }
+    var mk = e.target.dataset.m;
+    if (mk) {
+      u.msj.t[mk] = v;
+      $('guardarM').hidden = !msjSucio();
+      if (mk !== 'motivo') { $('prevM').innerHTML = ejemplo(mk); $('msjDe').hidden = v === original(mk); }
+      return;
+    }
+    if (e.target.dataset.d) { u.dat[e.target.dataset.d] = v; $('guardarD').hidden = !datosSucios(); return; }
+    if (e.target.dataset.dd) { u.dat.dudas[u.edD][e.target.dataset.dd] = v; $('guardarD').hidden = !datosSucios(); return; }
     if (w) { if (w.length > 1) u.car.fiestas[u.edF][w[1]] = v; else u.car.libre[w] = v; $('guardarW').hidden = !carSucio(); return; }
     if (u.av && e.target.closest('#avi')) {
       u.av[e.target.dataset.v] = v;

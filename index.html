@@ -424,6 +424,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   <a class="logo" href="#" aria-label="Barbería Salo"><span class="marca"></span></a>
   <a id="irCuenta" href="#mi-cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Mi cuenta</a>
 </nav>
+<!-- datos-en-vivo: textos, contacto, preguntas y colores se cambian desde la admin (Mi web > Datos y colores) -->
 <!-- mi-cuenta-en-vivo: se prende y se apaga desde la admin -->
 <!-- link-turno-en-vivo: ?t=CLAVE abre el turno con Reprogramar y Cancelar -->
 <!-- link-puntual-en-vivo: ?r=CLAVE reserva justo ese día y esa hora -->
@@ -433,8 +434,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 <main>
   <section>
     <div class="logo-col" role="img" aria-label="Barbería Salo"><span class="marca"></span></div>
-    <h1>Reservá tu turno en un minuto</h1>
-    <p class="lead">Completá tus datos, elegí día y horario.</p>
+    <h1 data-dato="titulo">Reservá tu turno en un minuto</h1>
+    <p class="lead" data-dato="lead">Completá tus datos, elegí día y horario.</p>
     <p class="fiestas" id="fiestas" hidden>🎅 ¡Feliz Navidad! Gracias por elegirme 🎄</p>
   </section>
 
@@ -491,7 +492,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 </main>
 
 <section class="trabajos" id="trabajos" hidden>
-  <div class="trabajos-top"><h2>Mis trabajos</h2><a href="https://www.instagram.com/barberiasalo/" target="_blank" rel="noopener">Ver más en Instagram</a></div>
+  <div class="trabajos-top"><h2>Mis trabajos</h2><a data-link="ig" href="https://www.instagram.com/barberiasalo/" target="_blank" rel="noopener">Ver más en Instagram</a></div>
   <div class="galeria" id="galeria"></div>
 </section>
 
@@ -501,8 +502,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       <h2>Dónde y cuándo</h2>
       <div class="fila">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-        <div><b>Bv. Pedro Candiotti 273</b><p>San Guillermo, Santa Fe</p>
-        <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Bv.%20Pedro%20Candiotti%20273%2C%20San%20Guillermo%2C%20Santa%20Fe" target="_blank" rel="noopener">Cómo llegar</a></div>
+        <div><b data-dato="dir">Bv. Pedro Candiotti 273</b><p data-dato="ciudad">San Guillermo, Santa Fe</p>
+        <a data-link="mapa" href="https://www.google.com/maps/dir/?api=1&amp;destination=Bv.%20Pedro%20Candiotti%20273%2C%20San%20Guillermo%2C%20Santa%20Fe" target="_blank" rel="noopener">Cómo llegar</a></div>
       </div>
       <div class="fila fila-h">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
@@ -513,15 +514,15 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
         </dl>
       </div>
       <div class="extra">
-        <p class="nota">Atiendo solo, con turno previo. Así no tenés que esperar.</p>
+        <p class="nota" data-dato="nota">Atiendo solo, con turno previo. Así no tenés que esperar.</p>
         <a class="resena" id="resena" target="_blank" rel="noopener" hidden>★ Dejá tu reseña en Google</a>
       </div>
     </div>
   </div>
 </section>
 
-<a class="wa" href="https://wa.me/5493562414613?text=Hola%21%20Quer%C3%ADa%20consultar%20por%20un%20turno" target="_blank" rel="noopener" aria-label="Escribime por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7a10.7 10.7 0 0 1-5.5-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.8 8.8 0 0 1-2.6-1.6 9.7 9.7 0 0 1-1.8-2.2c-.2-.3 0-.5.1-.7l.5-.6.3-.5a.6.6 0 0 0 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .8 2.4.7 2.9.6a3.6 3.6 0 0 0 2.3-1.7 2.9 2.9 0 0 0 .2-1.6c0-.2-.3-.3-.6-.4z"/></svg></a>
-<footer><span>Barbería Salo · Bv. Pedro Candiotti 273, San Guillermo</span><a class="ig" href="https://www.instagram.com/barberiasalo/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@barberiasalo</a></footer>
+<a class="wa" data-link="wa" href="https://wa.me/5493562414613?text=Hola%21%20Quer%C3%ADa%20consultar%20por%20un%20turno" target="_blank" rel="noopener" aria-label="Escribime por WhatsApp"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.7a10.7 10.7 0 0 1-5.5-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.7 10.7 0 1 1 16 26.7zm5.9-8c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.8 8.8 0 0 1-2.6-1.6 9.7 9.7 0 0 1-1.8-2.2c-.2-.3 0-.5.1-.7l.5-.6.3-.5a.6.6 0 0 0 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .8 2.4.7 2.9.6a3.6 3.6 0 0 0 2.3-1.7 2.9 2.9 0 0 0 .2-1.6c0-.2-.3-.3-.6-.4z"/></svg></a>
+<footer><span data-dato="pie">Barbería Salo · Bv. Pedro Candiotti 273, San Guillermo</span><a class="ig" data-link="ig" href="https://www.instagram.com/barberiasalo/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg><span data-dato="ig">@barberiasalo</span></a></footer>
 
 
 <script>
@@ -530,6 +531,11 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   // Identificadores de las preguntas en cal.com (Evento > Avanzado > Preguntas de reserva)
   const CAMPO_TEL = 'attendeePhoneNumber';
   const CAMPO_SERVICIO = 'servicios';
+  const DE_SIEMPRE = {
+    titulo: 'Reservá tu turno en un minuto', lead: 'Completá tus datos, elegí día y horario.', nota: 'Atiendo solo, con turno previo. Así no tenés que esperar.',
+    dir: 'Bv. Pedro Candiotti 273', ciudad: 'San Guillermo, Santa Fe', ig: 'barberiasalo', wa: '3562414613', waTxt: 'Hola! Quería consultar por un turno'
+  };
+  const LOCAL = { dir: DE_SIEMPRE.dir, wa: DE_SIEMPRE.wa };
   const CAL_LINK = 'barberiasalo/turnosbarberiasalo';
   let ultimo = {}, ultimoServicio = '';
   var puntual; // si entró con el link de un turno puntual, cómo reservarlo sin pasar por el calendario
@@ -891,7 +897,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   function leerCarteles() {
     const raiz = document.documentElement, chip = $('fiestas'), logo = document.querySelector('.logo-col');
     const de = ['navidad', 'anio', 'enero'].filter(k => raiz.classList.contains(k));
-    const antes = { chip: chip.innerHTML, logo: logo.innerHTML, dibujo: window.FIESTAS };
+    const antes = { chip: chip.innerHTML, logo: logo.innerHTML, dibujo: window.FIESTAS, dudas: $('dudas').innerHTML };
     const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
     // semana-en-vivo: el horario de "Dónde y cuándo" sale de la agenda. Si no llega, queda el que está escrito.
     function ponerSemana(l) {
@@ -974,7 +980,53 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 
     let conLogo = true, dice = '';
 
+    // Lo que no se cambió en la admin queda como está escrito acá.
+    const FONDOS = {
+      negro: ['#060606', '#121212', '#0c0c0c', '#2c2c2c', '#1d1d1d', '#262626'],
+      azul: ['#0e1624', '#162133', '#101a2a', '#2c3b54', '#1f2c42', '#28374f'],
+      verde: ['#0e1a15', '#16261f', '#111f19', '#2b4237', '#1f332a', '#273f34'],
+      bordo: ['#1d0f13', '#2a171c', '#221216', '#4a2c34', '#382026', '#44272f'],
+      marron: ['#1a1410', '#271e18', '#1f1813', '#443529', '#342820', '#403127']
+    };
+    const BOTONES = { dorado: ['#d4af5f', '#e9d08f', '#161616'], rojo: ['#c8202f', '#dd3a48', '#ffffff'], celeste: ['#8fc3ee', '#b5d8f5', '#161616'], verde: ['#7fd094', '#a5e0b4', '#161616'] };
+    function ponerDatos(d) {
+      if (!d || typeof d !== 'object') return;
+      const da = k => typeof d[k] === 'string' && d[k] ? d[k] : DE_SIEMPRE[k];
+      const texto = (q, t) => document.querySelectorAll(q).forEach(e => { if (e.textContent !== t) e.textContent = t; });
+      ['titulo', 'lead', 'nota', 'dir', 'ciudad'].forEach(k => texto(`[data-dato=${k}]`, da(k)));
+      LOCAL.dir = da('dir');
+      LOCAL.wa = /^\d{10}$/.test(da('wa')) ? da('wa') : DE_SIEMPRE.wa;
+      texto('[data-dato=pie]', `Barbería Salo · ${da('dir')}, ${da('ciudad').split(',')[0]}`);
+      texto('[data-dato=ig]', '@' + da('ig'));
+      document.querySelectorAll('[data-link=mapa]').forEach(a => { a.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(da('dir') + ', ' + da('ciudad')); });
+      document.querySelectorAll('[data-link=ig]').forEach(a => { a.href = `https://www.instagram.com/${encodeURIComponent(da('ig'))}/`; });
+      document.querySelectorAll('[data-link=wa]').forEach(a => { a.href = `https://wa.me/549${LOCAL.wa}?text=${encodeURIComponent(da('waTxt'))}`; });
+
+      const f = Object.hasOwn(FONDOS, d.fondo) && FONDOS[d.fondo], b = Object.hasOwn(BOTONES, d.boton) && BOTONES[d.boton], va = (l, v) => l.forEach((n, i) => { if (v) raiz.style.setProperty(n, v[i]); else raiz.style.removeProperty(n); });
+      va(['--bg', '--paper', '--field', '--line', '--chip', '--sel'], f);
+      va(['--ov'], f);
+      va(['--gold', '--gold2', '--btnink'], b);
+      document.querySelector('meta[name=theme-color]').content = f ? f[0] : '#161616';
+
+      const caja = $('dudas');
+      if (Array.isArray(d.dudas)) {
+        if (caja.dataset.son === JSON.stringify(d.dudas)) return;
+        caja.dataset.son = JSON.stringify(d.dudas);
+        caja.querySelectorAll('details').forEach(x => x.remove());
+        d.dudas.filter(x => x && typeof x.p === 'string' && typeof x.r === 'string').forEach(x => {
+          const e = document.createElement('details'), s = document.createElement('summary'), p = document.createElement('p');
+          s.textContent = x.p; p.textContent = x.r; p.style.whiteSpace = 'pre-line';
+          if (x.e) { e.dataset.espera = ''; e.hidden = true; }
+          e.append(s, p); caja.append(e);
+        });
+        caja.hidden = !caja.querySelector('details');
+      } else if (caja.dataset.son) {
+        delete caja.dataset.son; caja.innerHTML = antes.dudas; caja.hidden = false;
+      }
+    }
+
     function poner(c) {
+      ponerDatos(c.datos);
       ponerSemana(c.semana);
       if (Array.isArray(c.fotos)) { ordenFotos = c.fotos; pintarFotos(); }
       prenderCuenta(c.cuenta === true);
@@ -1391,7 +1443,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     const ini = new Date(d.startTime), finT = d.endTime ? new Date(d.endTime) : new Date(ini.getTime() + 30 * 60000);
     if (isNaN(ini)) return '';
     const z = t => t.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-    const titulo = 'Turno en Barbería Salo', lugar = 'Bv. Pedro Candiotti 273';
+    const titulo = 'Turno en Barbería Salo', lugar = LOCAL.dir;
     const g = 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: titulo, dates: z(ini) + '/' + z(finT), location: lugar, details: 'Reservá o cambiá tu turno en ' + location.origin + location.pathname });
     const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Barberia Salo//Turnos//ES', 'BEGIN:VEVENT', 'UID:' + (d.uid || z(ini)) + '@barberiasalo', 'DTSTAMP:' + z(new Date()), 'DTSTART:' + z(ini), 'DTEND:' + z(finT), 'SUMMARY:' + titulo, 'LOCATION:' + lugar, 'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', 'DESCRIPTION:' + titulo, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     const icsUrl = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
@@ -1604,7 +1656,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       const dias = Array.from({ length: 31 }, (_, i) => [dosCifras(i + 1), i + 1]);
       c.innerHTML = cab + `<form novalidate class="card" data-f="datos"><h2>Tus datos</h2><label for="ctaN">Nombre y apellido<input id="ctaN" maxlength="80" autocomplete="name" value="${esc(x.n)}" required></label>
         <label for="ctaT">WhatsApp<input id="ctaT" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="3562 123456" value="${esc(x.t)}"><small>Sin 0 ni 15.</small></label>
-        ${x.cum ? `<p>🎂 Cumplís el <b>${esc(cumpleTexto(x.cum))}</b>.<br><span class="s">¿Está mal? <a href="https://wa.me/5493562414613?text=${encodeURIComponent('Hola! En mi cuenta de la web quedó mal mi cumpleaños. Es el ')}" target="_blank" rel="noopener">Avisame</a> y lo corrijo.</span></p>` : `<div class="par"><label for="ctaD">Cumpleaños, día<select id="ctaD">${opciones('Día', dias)}</select></label><label for="ctaM">Mes<select id="ctaM">${opciones('Mes', MESES.map((n, i) => [dosCifras(i + 1), n]))}</select></label></div>
+        ${x.cum ? `<p>🎂 Cumplís el <b>${esc(cumpleTexto(x.cum))}</b>.<br><span class="s">¿Está mal? <a href="https://wa.me/549${LOCAL.wa}?text=${encodeURIComponent('Hola! En mi cuenta de la web quedó mal mi cumpleaños. Es el ')}" target="_blank" rel="noopener">Avisame</a> y lo corrijo.</span></p>` : `<div class="par"><label for="ctaD">Cumpleaños, día<select id="ctaD">${opciones('Día', dias)}</select></label><label for="ctaM">Mes<select id="ctaM">${opciones('Mes', MESES.map((n, i) => [dosCifras(i + 1), n]))}</select></label></div>
         <p class="s">Fijate bien: el cumpleaños se pone una sola vez.</p>`}
         <p class="s">Si cambiás el nombre o el WhatsApp, lo reviso yo antes de que quede.</p>${dice(ctaDice)}
         <button type="submit">Guardar</button><button type="button" class="ghost" data-a="datosNo">Volver sin guardar</button></form>
