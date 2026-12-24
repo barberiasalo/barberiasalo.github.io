@@ -710,23 +710,34 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function verApp() { try { st = JSON.parse(APP.estado()); } catch (e) { st = {}; } }
   function appNueva() { return !!(E && E.noti && E.noti.apps); } // el .gs ya sabe de la app
   function appLista() { return appNueva() && E.noti.apps.some(function (a) { return a.id === aca && (a.ok || llego === aca); }); }
-  function anotarApp() {
+  // De a uno: cada pedido a Google puede dar una dirección nueva y anular la anterior. Dos a la vez dejaban guardada la que ya no valía.
+  var anotando = 0;
+  function guardada(v) { try { if (v !== undefined) localStorage.setItem('salo_direccion', v); return JSON.parse(localStorage.getItem('salo_direccion') || 'null'); } catch (e) { return null; } }
+  function anotarApp(nueva) {
     verApp();
-    if (!E || !E.noti || !appNueva() || !st.permiso) return;
-    APP.anotar(E.noti.k);
+    if (!E || !E.noti || !appNueva() || !st.permiso || Date.now() - anotando < 45000) return;
+    anotando = Date.now();
+    var s = nueva ? null : guardada();
+    (s ? huella(s.endpoint) : Promise.resolve('')).then(function (id) {
+      var a = E.noti.apps.filter(function (x) { return x.id === id; })[0];
+      if (!a) return APP.anotar(E.noti.k);
+      aca = id;
+      if (a.ok) { anotando = 0; return redibujar(); }
+      return mandar('avisosSi', [s]).then(function () { anotando = 0; redibujar(); }); // sigue siendo esa: manda otro de prueba
+    }).catch(function (e) { anotando = 0; falloApp = e.message; redibujar(); });
   }
   window.saloApp = function (que, dato) { // lo que contesta la app
     if (que === 'volvio') { verApp(); if (st.permiso && !aca) anotarApp(); return redibujar(); }
     if (que === 'permiso') { verApp(); if (st.permiso) { falloApp = ''; anotarApp(); } return redibujar(); }
-    if (que === 'fallo') { falloApp = dato; return redibujar(); }
+    if (que === 'fallo') { anotando = 0; falloApp = dato; return redibujar(); }
     if (que === 'llego') { falloApp = ''; llego = dato; return redibujar(); }
     if (que === 'marcas') { if (E && !ocupado) traer(); return; } // tocó un botón de una notificación
     if (que !== 'anotado') return;
     var s = JSON.parse(dato);
     huella(s.endpoint).then(function (id) {
       var ya = E.noti.apps.some(function (a) { return a.id === id && a.ok; });
-      return (ya ? Promise.resolve() : mandar('avisosSi', [s])).then(function () { aca = id; falloApp = ''; redibujar(); });
-    }).catch(function (e) { falloApp = e.message; redibujar(); });
+      return (ya ? Promise.resolve() : mandar('avisosSi', [s])).then(function () { guardada(dato); aca = id; falloApp = ''; anotando = 0; redibujar(); });
+    }).catch(function (e) { anotando = 0; falloApp = e.message; redibujar(); });
   };
   function cartel(titulo, texto, botones) { return '<div class="card col" style="margin-bottom:14px"><div><b>' + titulo + '</b><p class="s">' + texto + '</p></div>' + botones + '</div>'; }
   function vistaApp() {
@@ -1486,6 +1497,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     }).join('') + '<div class="r"><b>A cualquier hora</b>' + llave('msjHora', todo, 'Recibir a cualquier hora') + '</div>' + (todo ? '' : '<div class="dos"><label>Desde' + horasNoti('d', m.d, 0, 23) + '</label><label>Hasta' + horasNoti('h', m.h, 1, 24) + '</label></div>' + (m.d < m.h ? '<p class="s">Fuera de ese horario no suenan. Lo que haya pasado te llega cuando empieza.</p>' : '<p class="s falta">"Hasta" tiene que ser después de "desde".</p>')) + '</div>' +
       (!m.bo || !(APP || ((E.noti || {}).apps || []).length) ? '' : '<div class="card col"><h2>App de Android</h2><p class="s">Los botones que trae cada notificación. Abren WhatsApp con el mensaje ya escrito.</p>' +
         '<div class="r"><b>Confirmación</b>' + llave('msjBo', m.bo.indexOf('c') >= 0, 'Botón Confirmación', ' data-v="c"') + '</div><div class="r"><b>Recordatorio</b>' + llave('msjBo', m.bo.indexOf('r') >= 0, 'Botón Recordatorio', ' data-v="r"') + '</div>' +
+        (E.noti && E.noti.baja && APP ? '<p class="s">Último corte: ' + esc(E.noti.baja) + '</p>' : '') +
         '<div class="r"><div><b>Avisar también en el navegador</b><p class="s">Te llegarían dos veces.</p></div>' + llave('msjNav', m.nav, 'Avisar también en el navegador') + '</div>' + (APP ? '<div class="dos">' + boton('appSonido', 'Sonido y vibración') + boton('appProbar', 'Mandar uno de prueba') + '</div><p class="s">El de prueba tarda unos 10 segundos, así llegás a bloquear el celular.</p>' : '') + '</div>') +
       '<div class="card col"><h2>Al cancelar un turno</h2><label>Motivo que ve el cliente en el mail<textarea rows="2" maxlength="200" data-m="motivo">' + esc(escrito('motivo')) + '</textarea></label></div></div></div>' + guardarPie('guardarM', 'msjNo', 'msjSi', msjSucio());
   }
@@ -2003,13 +2015,18 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       pedir('cancelarTurno', [t.uid, { n: t.n, f: t.f, h: t.h }], function () { u.cancela = u.foco = u.abierto = ''; u.camb = true; C = null; avisar('Turno cancelado.'); scrollTo(0, 0); });
     },
     appPermiso: function () { APP.permiso(); return true; },
-    appAnotar: function () { falloApp = aca = ''; anotarApp(); avisar('Probando…'); },
+    appAnotar: function () { falloApp = aca = llego = ''; anotarApp(); avisar('Probando…'); },
     appBateria: function () { APP.bateria(); return true; },
     appAuto: function () { APP.ajustes(); return true; },
     appAutoYa: function () { elegidoAuto('si'); },
     appProbar: function () {
       if (!aca) avisar('Esperá unos segundos y probá de nuevo.');
-      else { avisar('Va en unos segundos. Ya podés bloquear el celular.'); mandar('avisosProbar', [aca], true).catch(function (e) { avisar(e.message); }); }
+      else { avisar('Va en unos segundos. Ya podés bloquear el celular.'); mandar('avisosProbar', [aca], true).catch(function (e) {
+        if (!/anotado|no salió/.test(e.message)) return avisar(e.message);
+        E.noti.apps = E.noti.apps.filter(function (x) { return x.id !== aca; }); // lo que sabía la página quedó viejo
+        aca = llego = ''; anotando = 0; anotarApp(true); // Google ya no reconoce esa dirección: pide otra, y con ella llega uno de prueba
+        avisar('Este celular se había desanotado. Lo anoto de nuevo y te llega uno de prueba.');
+      }); }
       return true;
     },
     appBajar: function () { APP.bajar(); return true; },
