@@ -155,7 +155,6 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     pase = localStorage.getItem('salo_admin');
   } catch (e) { pase = nuevo && nuevo[1]; }
   var pedido = (location.hash.match(/^#turno=([\w-]{1,64})$/) || [])[1] || ''; // viene de tocar una notificación
-  var pideWa = location.hash.match(/^#wa=([\w-]{1,64}),([crx])$/); // o uno de sus botones de WhatsApp
   if (location.hash) history.replaceState(null, '', location.pathname);
 
   var MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -276,7 +275,6 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         var primera = !E.noti;
         poner(r, Date.now());
         guardarCopia();
-        ponerAlDiaAvisos();
         if (igual) u.serv = null;
         if (carIgual) { u.car = null; }
         if (!u.serv) u.serv = JSON.parse(JSON.stringify(E.servicios));
@@ -386,7 +384,6 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
           poner(r, Date.now());
           falloTraer = false;
           guardarCopia();
-          ponerAlDiaAvisos();
         }
         if (r.pendientes) { avisar(''); u.conf = { funcion: funcion, datos: datos, listo: listo, turnos: r.pendientes }; return dibujar(); }
         u.conf = null;
@@ -399,7 +396,6 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     pase = E = C = null;
     trayendo = 0; vieja = false; hechas = {};
     borrarCopia();
-    if (window.caches) caches.delete(AVISOS).catch(function () {});
     try { localStorage.removeItem('salo_admin'); } catch (e) {}
     avisar('');
     $('nav').hidden = true;
@@ -570,10 +566,9 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   // El link va sin https:// adelante: a varios clientes no les abría.
   // Con la web nueva va el link de ese turno. Si no, el texto de antes.
   function cambiarlo(t) {
-    var k = t.k || (E && E.webLink && E.links && E.links[t.uid]);
+    var k = E.webLink && E.links && E.links[t.uid];
     return k ? '\n\nSi necesitás reprogramar o cancelar, entrá acá:\nbarberiasalo.github.io/?t=' + k : CANCELAR;
   }
-  var AVISOS = 'salo-avisos'; // donde admin-sw.js deja los datos de cada notificación
   var CANCELAR = '\n\nSi necesitás *reprogramar* o *cancelar* tu turno:\n' +
     '• Desde el celular donde reservaste: entrá a barberiasalo.github.io y tocá *Reprogramar* o *Cancelar* en "Tu turno".\n' +
     '• Desde cualquier otro lado: usá los botones del mail de confirmación que te llegó.\n' +
@@ -603,68 +598,20 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       : web;
   }
   // Guarda la marca por detrás. Sigue aunque te vayas a WhatsApp, y si se corta vuelve a probar.
-  // "de": el turno, si todavía no está en la agenda. "listo": cuando quedó guardada.
-  function registrar(x, de, listo) {
-    var p = x.split(' '), t = (E && E.turnos.filter(function (y) { return y.uid === p[0]; })[0]) || de;
+  function registrar(x) {
+    var p = x.split(' '), t = E && E.turnos.filter(function (y) { return y.uid === p[0]; })[0];
     if (!t || !u.tocados[x]) { delete u.tocados[x]; return; }
     u.tocados[x]++;
     mandar('marcar', [p[0], p[1], t.f], true).then(function () {
       hechas[x] = 1;
       if (E && E.wa[p[0]]) { E.wa[p[0]][p[1]].ok = true; guardarCopia(); }
       delete u.tocados[x];
-      try { localStorage.setItem('salo_hecha', x + ' ' + Date.now()); } catch (e) {} // para la admin abierta en otra pestaña
-      if (listo) listo();
     }, function () {
-      if (!u.tocados[x] || !pase) return;
-      if (u.tocados[x] < 4) return setTimeout(function () { registrar(x, de, listo); }, 8000);
+      if (!u.tocados[x] || !E) return;
+      if (u.tocados[x] < 4) return setTimeout(function () { registrar(x); }, 8000);
       delete u.tocados[x];
       avisar('No se pudo guardar que ya hiciste ese WhatsApp de ' + t.n + '. Tocalo de nuevo.');
       redibujar();
-    });
-  }
-  window.addEventListener('storage', function (e) {
-    var p = e.key === 'salo_hecha' && e.newValue ? e.newValue.split(' ') : [];
-    if (p.length !== 3 || (p[1] !== 'r' && p[1] !== 'c')) return;
-    hechas[p[0] + ' ' + p[1]] = 1;
-    if (E && E.wa[p[0]]) { E.wa[p[0]][p[1]].ok = true; guardarCopia(); if (!editando()) redibujar(); }
-  });
-  // Le cuenta a las notificaciones qué está hecho, así pierden ese botón o se van.
-  function ponerAlDiaAvisos() {
-    if (!PUEDE || !E || vieja) return;
-    var wa = {}, al = visto;
-    E.turnos.forEach(function (t) { wa[t.uid] = (hecho(t.uid, 'r') ? 'r' : '') + (hecho(t.uid, 'c') ? 'c' : ''); });
-    navigator.serviceWorker.getRegistration('admin.html').then(function (r) { if (r && r.active) r.active.postMessage({ wa: wa, al: al }); }).catch(function () {});
-  }
-
-  // Tocó un botón de WhatsApp en una notificación. No espera a la agenda: los datos vinieron con el aviso.
-  // En Android el navegador no deja pasar a otra app sin un toque en la página: si se intenta solo,
-  // termina en la web de WhatsApp. Por eso ahí espera a que toques el botón grande.
-  var seguirWa = null;
-  function abrirWa(uid, k) {
-    var hecha = false;
-    function seguir() { document.removeEventListener('visibilitychange', cambio); seguirWa = null; $('m').innerHTML = ''; pedido = uid; arrancar(); }
-    function cerrar() { if (document.hidden) window.close(); } // no deja una pestaña por cada mensaje
-    function cambio() { if (!document.hidden && hecha) seguir(); }
-    var t, x = uid + ' ' + k;
-    function listo() {
-      if (hecha) return;
-      hecha = true;
-      if (k === 'x') return setTimeout(cerrar, 1500);
-      u.tocados[x] = 1;
-      registrar(x, t, cerrar);
-    }
-    caches.open(AVISOS).then(function (c) { return c.match('aviso/' + uid); }).then(function (r) { return r && r.json(); }).catch(function () {}).then(function (r) {
-      if (!r) return seguir();
-      t = Object.assign({}, r, { uid: uid });
-      var link = k === 'x' ? chat(t.t) : linkWa(t, k, t.cambio), app = !link.indexOf('intent:'), aviso = aHora(t.f, t.h) - ANTES * 6e4;
-      $('m').innerHTML = '<div class="col" style="max-width:420px;margin:8vh auto 0"><h1>' + (k === 'r' ? 'Recordatorio' : k === 'x' ? 'Turno cancelado' : t.cambio ? 'Avisar cambio' : 'Confirmación') + '</h1>' +
-        '<p><b>' + esc(t.n) + '</b><br>' + mayus(sem(t.f)) + ' ' + dia(t.f) + ', ' + esc(t.h) + '</p>' +
-        (k !== 'r' ? '' : aviso > Date.now() ? '<p>Programalo para el ' + sem(t.f) + ' ' + dia(t.f) + ' a las <b>' + horaAviso(t) + '</b>.</p>' : '<p>Ya pasó la hora del recordatorio, las ' + horaAviso(t) + '.</p>') +
-        '<a class="pri" id="abreWa" style="font-size:22px;padding:42px 12px" rel="noopener noreferrer" href="' + esc(link) + '">Abrir WhatsApp' + (app ? ' Business' : '') + '</a>' + boton('waAgenda', 'Ver el turno en la Agenda') + '</div>';
-      $('abreWa').addEventListener('click', listo);
-      seguirWa = seguir;
-      document.addEventListener('visibilitychange', cambio);
-      if (!app) { listo(); location.href = link; }
     });
   }
 
@@ -1641,7 +1588,6 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       pedir('cargar', [], function () { avisar(''); if (pedido) { irAlTurno(pedido); pedido = ''; } setTimeout(revisarAvisos); setTimeout(traerFichas, 300); });
     },
     aviso: function (i) { abrirAviso(i); },
-    waAgenda: function () { if (seguirWa) seguirWa(); return true; },
     avisoNo: function () { u.av = u.verAv = null; },
     avisoSi: function () {
       var c = E.cerrados.filter(function (x) { return x.d === u.av.d; })[0];
@@ -1998,7 +1944,6 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         var x = w.dataset.wa + ' ' + w.dataset.k;
         u.tocados[x] = 1;
         registrar(x);
-        ponerAlDiaAvisos();
         setTimeout(function () { if (E && !ocupado && u.ver === 'agenda') dibujar(); }); // recién después de que se abra el link
       }
       return;
@@ -2111,7 +2056,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     }
     HACER.cargar();
   }
-  if (!pase) pedirIngreso(); else if (pideWa && window.caches) abrirWa(pideWa[1], pideWa[2]); else arrancar();
+  if (!pase) pedirIngreso(); else arrancar();
 })();
 </script>
 </body>
