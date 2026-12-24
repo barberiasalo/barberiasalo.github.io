@@ -355,6 +355,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 #espera .dias [aria-pressed=true]{border-color:var(--ink)}#espHora{margin:0 0 12px;color:var(--ink)}#espera .desde{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}#espera .desde label{margin:0;font-size:14px}#espera .desde select{width:100%;min-width:0;margin-top:6px;font:16px "DM Sans",sans-serif;padding:9px 12px;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}#espera #espHora p{margin:0 0 10px}
 #espera .dias{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}#espera .dias button{width:auto;min-height:44px;margin:0;padding:0 14px;font-size:15px}
 @media(max-width:820px){#agenda iframe{margin-bottom:0!important}}
+/* Al tocar un día, la agenda baja sola hasta los horarios: que queden debajo de la barra fija, con el final del calendario a la vista */
+@media(max-width:820px){html:has(#paso2:not([hidden]) #agenda iframe){scroll-padding-top:230px}}
 /* Mi cuenta */
 #irCuenta{display:none;align-items:center;gap:7px;width:auto;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:99px;background:#202020d9;color:var(--ink);font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap}
 #irCuenta svg{flex:none;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
@@ -1358,6 +1360,13 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     calListo = true;
     (function (C, A, L) { let p = function (a, ar) { a.q.push(ar); }; let d = C.document; C.Cal = C.Cal || function () { let cal = C.Cal; let ar = arguments; if (!cal.loaded) { cal.ns = {}; cal.q = cal.q || []; const sc = d.createElement('script'); sc.src = A; sc.onerror = sinAgenda; d.head.appendChild(sc); cal.loaded = true; } if (ar[0] === L) { const api = function () { p(api, arguments); }; const namespace = ar[1]; api.q = api.q || []; if (typeof namespace === 'string') { cal.ns[namespace] = cal.ns[namespace] || api; p(cal.ns[namespace], ar); p(cal, ['initNamespace', namespace]); } else p(cal, ar); return; } p(cal, ar); }; })(window, 'https://app.cal.com/embed/embed.js', 'init');
     Cal('init', 'turnos', { origin: 'https://cal.com' });
+    // En iPhone la agenda le pide a la página que baje, sin tener en cuenta la barra fija: se corrige acá
+    Cal.ns.turnos('on', { action: '__scrollByDistance', callback: e => {
+      const marco = $('agenda').querySelector('iframe'), d = e.detail.data?.distance;
+      if (!marco || !(d > 0)) return;
+      const top = marco.getBoundingClientRect().top + scrollY + d - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
+      setTimeout(() => scrollTo({ top, behavior: 'smooth' }), 0);
+    } });
     Cal.ns.turnos('on', { action: 'bookingSuccessfulV2', callback: e => {
       const d = e.detail.data || {};
       if (d.uid) guardarTurno({ uid: d.uid, start: d.startTime, servicio: ultimoServicio });
