@@ -1190,7 +1190,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 
   // Lista de espera: los días completos los dice la admin. Si no contesta, no aparece.
   var llenos, llenosAl, cola = {}, puestos = {}, esperaMail = false, esperaMin = 15, horasDe = {}, esperaSolo = false;
-  const correrEspera = () => { fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', keepalive: true, body: JSON.stringify({ espera: 'corre' }) }).catch(() => {}); };
+  const correrEspera = uid => { fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', keepalive: true, body: JSON.stringify({ espera: 'corre', uid }) }).catch(() => {}); };
   async function traerLlenos() {
     if (llenosAl && Date.now() - llenosAl < 120000) return;
     llenosAl = Date.now();
@@ -1278,7 +1278,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     const caja = $('lugar'), clave = () => (location.hash.match(/^#lugar-(\w+)$/) || [])[1];
     let reloj, vence = 0;
     const pedirLugar = async que => {
-      try { return await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: que, lugar: clave() }) })).json(); } catch { return { error: 'No me pude conectar. Probá de nuevo.', red: true }; }
+      try { const r = await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: que, lugar: clave() }) })).json(); if (que !== 'ver' && !r.error) correrEspera(); return r; } catch { return { error: 'No me pude conectar. Probá de nuevo.', red: true }; }
     };
     const cartel = (titulo, html) => { clearInterval(reloj); caja.innerHTML = `<div class="card"><h1>${titulo}</h1>${html}</div>`; };
     const inicio = '<a class="go" href="./">Ir a la web</a>';
@@ -1347,7 +1347,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     // El link del WhatsApp de confirmación: ?t=CLAVE abre su turno en cualquier celular, con los dos botones.
     const claveT = new URLSearchParams(location.search).get('t');
     const pedirT = async que => {
-      try { return await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: que, t: claveT }) })).json(); } catch { return { error: 'No me pude conectar. Probá de nuevo.', red: true }; }
+      try { const r = await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: que, t: claveT }) })).json(); if (que !== 'ver' && !r.error) correrEspera(); return r; } catch { return { error: 'No me pude conectar. Probá de nuevo.', red: true }; }
     };
     const mostrarTurno = async () => {
       document.body.classList.add('en-lugar');
@@ -1385,7 +1385,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     // El link para un turno puntual: ?r=CLAVE. El día y la hora ya están elegidos, así que solo completa sus datos.
     const claveR = new URLSearchParams(location.search).get('r');
     const pedirR = async (que, datos) => {
-      try { return await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: que, puntual: claveR, datos }) })).json(); } catch { return { error: 'No me pude conectar. Probá de nuevo.', red: true }; }
+      try { const r = await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: que, puntual: claveR, datos }) })).json(); if (que !== 'ver' && !r.error) correrEspera(); return r; } catch { return { error: 'No me pude conectar. Probá de nuevo.', red: true }; }
     };
     const abrirCaja = si => { document.body.classList.toggle('en-lugar', si); caja.hidden = !si; scrollTo(0, 0); };
     const mostrarPuntual = async () => {
@@ -1434,13 +1434,14 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     } });
     Cal.ns.turnos('on', { action: 'bookingSuccessfulV2', callback: e => {
       const d = e.detail.data || {};
+      correrEspera(d.uid); // el aviso le llega a Salo en segundos
       if (d.uid) guardarTurno({ uid: d.uid, start: d.startTime, servicio: ultimoServicio });
       fin('¡Turno reservado!', 'Te llega la confirmación por mail y te escribo por WhatsApp antes del turno.<br><small>Si no podés venir, cancelá o reprogramá desde esta misma web, así otro cliente aprovecha el horario.</small>', d);
       ofrecerPago(d.uid);
     } });
     Cal.ns.turnos('on', { action: 'rescheduleBookingSuccessfulV2', callback: e => {
       const d = e.detail.data || {}, viejo = turnos().find(t => t.uid === actual);
-      correrEspera();
+      correrEspera(d.uid);
       borrarTurno(actual);
       if (d.uid) guardarTurno({ uid: d.uid, start: d.startTime, servicio: viejo?.servicio || '' });
       fin('¡Turno reprogramado!', 'Te llega un mail con el nuevo horario.', d);
