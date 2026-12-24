@@ -357,6 +357,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 @media(max-width:820px){#agenda iframe{margin-bottom:0!important}}
 /* Al tocar un día, la agenda baja sola hasta los horarios: que queden debajo de la barra fija, con el final del calendario a la vista */
 @media(max-width:820px){html:has(#paso2:not([hidden]) #agenda iframe){scroll-padding-top:230px}}
+.lead:empty,.nota:empty{display:none}
 /* Pago anticipado */
 .pagar{margin:16px 0 0;padding:16px;border:1.5px solid var(--line);border-radius:14px;text-align:left}
 .pagar h3{margin:0 0 8px;font-size:20px}.pagar p{margin:0 0 10px}.pagar .s{color:var(--soft);font-size:14px}
@@ -1004,7 +1005,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     const BOTONES = { dorado: ['#d4af5f', '#e9d08f', '#161616'], rojo: ['#c8202f', '#dd3a48', '#ffffff'], celeste: ['#8fc3ee', '#b5d8f5', '#161616'], verde: ['#7fd094', '#a5e0b4', '#161616'] };
     function ponerDatos(d) {
       if (!d || typeof d !== 'object') return;
-      const da = k => typeof d[k] === 'string' && d[k] ? d[k] : DE_SIEMPRE[k];
+      const da = k => typeof d[k] === 'string' && (d[k] || ['lead', 'nota', 'waTxt'].includes(k)) ? d[k] : DE_SIEMPRE[k];
       const texto = (q, t) => document.querySelectorAll(q).forEach(e => { if (e.textContent !== t) e.textContent = t; });
       ['titulo', 'lead', 'nota', 'dir', 'ciudad'].forEach(k => texto(`[data-dato=${k}]`, da(k)));
       LOCAL.dir = da('dir');

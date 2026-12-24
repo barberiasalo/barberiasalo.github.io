@@ -1445,7 +1445,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!u.dat) u.dat = datosDeWeb();
     var d = u.dat, f = FONDO.filter(function (x) { return x[0] === d.fondo; })[0], b = BOTON.filter(function (x) { return x[0] === d.boton; })[0];
     return solapas() + (E.webDatos ? '' : '<p class="s falta">Todavía no está subido el index.html nuevo, así que esto no se va a ver en tu web.</p>') +
-      '<div class="g"><div class="card col"><h2>Textos</h2>' + campoDato('titulo', 'Título', 60) + campoDato('lead', 'Debajo del título', 120, 2) + campoDato('nota', 'En "Dónde y cuándo"', 160, 2) + '</div>' +
+      '<div class="g"><div class="card col"><h2>Textos</h2>' + campoDato('titulo', 'Título', 60) + campoDato('lead', 'Debajo del título', 120, 2) + campoDato('nota', 'En "Dónde y cuándo"', 160, 2) + '<p class="s">Si borrás el de debajo del título o el de "Dónde y cuándo", no aparecen en tu web. Si borrás el título, vuelve el de siempre.</p></div>' +
       '<div class="card col"><h2>Contacto</h2>' + campoDato('dir', 'Dirección', 80) + campoDato('ciudad', 'Ciudad', 60) + '<p class="s">El botón "Cómo llegar" cambia solo. La que sale en los mails de cal.com se cambia en cal.com.</p>' + campoDato('wa', 'WhatsApp, sin 0 ni 15', 16) + campoDato('waTxt', 'Mensaje que ya le aparece escrito al cliente', 120, 2) + campoDato('ig', 'Usuario de Instagram', 60) + '</div>' +
       '<div class="card col"><h2>Colores</h2><p class="s">Fondo</p>' + muestras(FONDO, 'fondo') + '<p class="s">Botones</p>' + muestras(BOTON, 'boton') +
       '<div style="background:' + f[2] + ';border:1px solid ' + f[4] + ';border-radius:12px;padding:16px"><div style="background:' + f[3] + ';border:1px solid ' + f[4] + ';border-radius:12px;padding:14px" class="col"><h2>' + esc(d.titulo) + '</h2><div style="background:' + b[2] + ';color:' + b[3] + ';border-radius:10px;padding:12px;text-align:center;font-weight:700">Elegir día y horario</div></div></div></div>' +
@@ -1831,8 +1831,9 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     datNo: function () { u.dat = null; u.edD = -1; },
     datSi: function () {
       var d = {};
+      var borro = ['lead', 'nota', 'waTxt'].filter(function (k) { u.dat[k] = u.dat[k].trim(); return !u.dat[k]; });
       Object.keys(DATOS).forEach(function (k) { if (JSON.stringify(u.dat[k]) !== JSON.stringify(DATOS[k])) d[k] = u.dat[k]; });
-      pedir('guardarDatos', [d], function () { u.dat = null; u.edD = -1; avisar('Guardado. En tu web puede tardar un minuto.'); });
+      pedir('guardarDatos', [d], function () { u.dat = null; u.edD = -1; avisar(borro.some(function (k) { return E.datos[k] !== ''; }) ? 'Para que ese texto quede vacío, falta pegar el código nuevo en Apps Script.' : 'Guardado. En tu web puede tardar un minuto.'); });
     },
     carOn: function () { u.car.libre.on = !u.car.libre.on; },
     fOn: function (i) { u.car.fiestas[i].on = !u.car.fiestas[i].on; if (u.car.fiestas[i].on && !u.car.fiestas[i].id && !u.car.fiestas[i].t) u.edF = Number(i); },
