@@ -357,6 +357,16 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 @media(max-width:820px){#agenda iframe{margin-bottom:0!important}}
 /* Al tocar un día, la agenda baja sola hasta los horarios: que queden debajo de la barra fija, con el final del calendario a la vista */
 @media(max-width:820px){html:has(#paso2:not([hidden]) #agenda iframe){scroll-padding-top:230px}}
+/* Pago anticipado */
+.pagar{margin:16px 0 0;padding:16px;border:1.5px solid var(--line);border-radius:14px;text-align:left}
+.pagar h3{margin:0 0 8px;font-size:20px}.pagar p{margin:0 0 10px}.pagar .s{color:var(--soft);font-size:14px}
+.pagar .monto{font-size:26px;font-weight:700}.pagar .monto s{font-size:17px;font-weight:400;color:var(--soft)}
+.pagar .alias{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--field);margin:0 0 10px}
+.pagar .alias b{overflow-wrap:anywhere}.pagar .alias button{width:auto;margin:0;min-height:44px;padding:0 14px;font-size:14px;flex:none}
+.pagar a.ya{display:flex;align-items:center;justify-content:center;min-height:50px;padding:0 16px;border-radius:12px;background:var(--acc);color:var(--btnink);font-weight:700;text-decoration:none}
+.pagar a.ya:focus-visible,.aviso-cta a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#cuenta .turno-c .alias b{font-size:16px;text-transform:none}#cuenta .turno-c .alias b::first-letter{text-transform:none}
+.aviso-cta{margin:-8px 0 18px;font-size:14px;color:var(--soft)}.aviso-cta a{color:var(--ink);display:inline-block;padding:6px 0}.aviso-cta[hidden]{display:none}
 /* Mi cuenta */
 #irCuenta{display:none;align-items:center;gap:7px;width:auto;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:99px;background:#202020d9;color:var(--ink);font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap}
 #irCuenta svg{flex:none;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
@@ -425,6 +435,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   <a id="irCuenta" href="#mi-cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Mi cuenta</a>
 </nav>
 <!-- datos-en-vivo: textos, contacto, preguntas y colores se cambian desde la admin (Mi web > Datos y colores) -->
+<!-- pago-en-vivo: pago anticipado por transferencia, se prende desde la admin (Mi web > Pagos) -->
 <!-- mi-cuenta-en-vivo: se prende y se apaga desde la admin -->
 <!-- link-turno-en-vivo: ?t=CLAVE abre el turno con Reprogramar y Cancelar -->
 <!-- link-puntual-en-vivo: ?r=CLAVE reserva justo ese día y esa hora -->
@@ -456,6 +467,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
         <small>Sin 0 ni 15. Ej: 3562 123456</small><span class="err" id="e-whatsapp"></span>
       </label>
       <label for="email">Mail<input id="email" name="email" type="email" autocomplete="email" placeholder="tunombre@mail.com" required><span class="err" id="e-email"></span></label>
+      <p class="aviso-cta" id="avisoCta" hidden></p>
       <fieldset>
         <legend style="margin-bottom:4px">Servicio que querés</legend>
         <p class="svc-dice" style="margin:0 0 16px">Podés elegir más de uno.</p>
@@ -602,8 +614,9 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     const redondo = (p, desc) => Math.round(Math.round(p * (100 - desc) / 100) / 1000) * 1000;
     const corte = !d ? 0 : l.reduce((a, x) => a + ((llano(x[0]) in d.suma ? d.suma[llano(x[0])] : esUnCorte(x[0])) ? x[1] : 0), 0);
     const conPremio = d && d.premio && corte ? redondo(corte, d.premio) + total - corte : total, conCumple = d && d.cumple ? redondo(total, d.cumple.pct) : total;
-    const queda = Math.min(conPremio, conCumple), dia = f => Number(f.slice(8)) + '/' + Number(f.slice(5, 7));
-    return { total, queda, dice: queda === total ? '' : conPremio <= conCumple ? `🎁 Con tu premio: ${d.premio}% de descuento en el corte.` : `🎂 Con tu regalo de cumple: ${d.cumple.pct}% de descuento si venís del ${dia(d.cumple.desde)} al ${dia(d.cumple.hasta)}.` };
+    const precio = Math.min(conPremio, conCumple), usa = d && d.saldo ? Math.min(precio, d.saldo.m) : 0, queda = precio - usa, dia = f => Number(f.slice(8)) + '/' + Number(f.slice(5, 7));
+    const deSaldo = usa ? `💚 Usás ${plata(usa)} de tu saldo a favor, si venís hasta el ${dia(d.saldo.v)}. ${queda ? 'Te queda por pagar ' + plata(queda) + '.' : 'No tenés que pagar nada.'}` : '';
+    return { total, queda, dice: (precio === total ? '' : conPremio <= conCumple ? `🎁 Con tu premio: ${d.premio}% de descuento en el corte.` : `🎂 Con tu regalo de cumple: ${d.cumple.pct}% de descuento si venís del ${dia(d.cumple.desde)} al ${dia(d.cumple.hasta)}.`) + (deSaldo ? (precio === total ? '' : ' ') + deSaldo : '') };
   }
   function verPrecio() {
     const l = elegidos(), e = l.includes(ultimoSvc) ? ultimoSvc : l[l.length - 1], c = cuentaDe(), hay = document.querySelector('.globo');
@@ -1030,6 +1043,9 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       ponerSemana(c.semana);
       if (Array.isArray(c.fotos)) { ordenFotos = c.fotos; pintarFotos(); }
       prenderCuenta(c.cuenta === true);
+      pagoPct = c.pago && Number.isInteger(c.pago.pct) ? c.pago.pct : null;
+      avisoCuenta = typeof c.cuentaAviso === 'string' ? c.cuentaAviso : '';
+      verAvisoCuenta();
       document.querySelectorAll('.dudas [data-espera]').forEach(x => { x.hidden = c.espera !== true; });
       ponerAvisos(lista(c.carteles).map(x => ({ t: x.t + (x.i > hoy ? ' ¡Reservá con tiempo!' : ''), k: x.k || '', q: x.q === true })));
 
@@ -1279,7 +1295,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     const confirmado = t => {
       grabarMias(mias().filter(x => x.f !== t.f || (x.n && t.n && x.n.split(' ')[0] !== t.n)));
       guardarTurno({ uid: t.uid, start: new Date(`${t.f}T${t.h}:00-03:00`).toISOString(), servicio: t.s });
-      cartel('¡Turno reservado!', `<p class="cuando">${cuando(t)}</p><p>${esc(t.s)}</p><p>Te llega la confirmación por mail. Si no podés venir, cancelá o reprogramá desde esta misma web.</p>${inicio}`);
+      cartel('¡Turno reservado!', `<p class="cuando">${cuando(t)}</p><p>${esc(t.s)}</p><p>Te llega la confirmación por mail. Si no podés venir, cancelá o reprogramá desde esta misma web.</p><div data-pago></div>${inicio}`);
+      if (pagoPct !== null && t.uid) mostrarPago(caja.querySelector('[data-pago]'), t.uid);
     };
     const mostrarLugar = async () => {
       const si = !!clave();
@@ -1423,6 +1440,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       const d = e.detail.data || {};
       if (d.uid) guardarTurno({ uid: d.uid, start: d.startTime, servicio: ultimoServicio });
       fin('¡Turno reservado!', 'Te llega la confirmación por mail y te escribo por WhatsApp antes del turno.<br><small>Si no podés venir, cancelá o reprogramá desde esta misma web, así otro cliente aprovecha el horario.</small>', d);
+      ofrecerPago(d.uid);
     } });
     Cal.ns.turnos('on', { action: 'rescheduleBookingSuccessfulV2', callback: e => {
       const d = e.detail.data || {}, viejo = turnos().find(t => t.uid === actual);
@@ -1449,6 +1467,60 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     const icsUrl = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
     return `<div class="cal-add"><a href="${esc(g)}" target="_blank" rel="noopener">Agregar a Google Calendar</a><a href="${icsUrl}" download="turno-barberia-salo.ics">Agregar a iPhone / otro calendario</a></div>`;
   }
+  // Pago anticipado: los datos y el monto los da el servidor. "Ya transferí" avisa y abre WhatsApp para mandar el comprobante.
+  async function pedirPago(que, uid) {
+    try {
+      return await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', keepalive: true, body: JSON.stringify({ espera: que, pago: uid, mia: ctaPrendida && ctaPase || '' }) })).json();
+    } catch { return { error: 'No me pude conectar. Probá de nuevo.' }; }
+  }
+  async function mostrarPago(caja, uid, alAvisar) {
+    caja.innerHTML = '<div class="pagar"><p class="s" role="status">Buscando los datos para pagar…</p></div>';
+    let r = await pedirPago('ver', uid);
+    if (r.error && caja.isConnected) { await new Promise(x => setTimeout(x, 4000)); r = await pedirPago('ver', uid); } // recién reservado, puede tardar en aparecer
+    if (!caja.isConnected) return;
+    const cierra = t => { caja.innerHTML = t ? `<div class="pagar"><p role="status">${t}</p></div>` : ''; };
+    if (r.ya === 'si') return cierra('✔ Este turno ya está pago.');
+    if (r.ya === 'dice') return cierra('Ya me avisaste que transferiste. Cuando vea la plata en mi cuenta, queda confirmado.');
+    if (r.ya === 'saldo') return cierra('✔ Tu saldo a favor alcanza para este turno. No tenés que pagar nada.');
+    if (r.tarde) return cierra('Falta poco para tu turno, así que ya no se puede pagar por adelantado. Pagás en la barbería, como siempre.');
+    if (r.error) return cierra(esc(r.error));
+    if (!r.alias) return cierra('');
+    const wa = `https://wa.me/549${encodeURIComponent(r.wa)}?text=${encodeURIComponent(r.msj)}`, antes = r.de - r.saldo;
+    caja.innerHTML = `<div class="pagar"><h3>${r.pct ? `Pagá ahora y tenés ${Number(r.pct)}% de descuento` : 'Podés pagar ahora'}</h3>
+      <p class="monto">${r.m < antes ? `<s>${plata(antes)}</s> ` : ''}${plata(r.m)}</p>${r.saldo ? `<p class="s">Ya descontados ${plata(r.saldo)} de tu saldo a favor.</p>` : ''}
+      <p>Transferí a este alias:</p><div class="alias"><b>${esc(r.alias)}</b><button type="button" class="ghost">Copiar</button></div>${r.titular ? `<p class="s">A nombre de ${esc(r.titular)}</p>` : ''}
+      <p class="s">${esc(r.politica)}</p><p>Cuando termines, tocá acá y mandame el comprobante:</p>
+      <a class="ya" href="${wa}" target="_blank" rel="noopener">Ya transferí</a><p class="s" style="margin:10px 0 0">Es opcional. También podés pagar en la barbería, como siempre.</p></div>`;
+    const copiar = caja.querySelector('.alias button');
+    copiar.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(r.alias); copiar.textContent = 'Copiado ✔'; }
+      catch { getSelection().selectAllChildren(caja.querySelector('.alias b')); copiar.textContent = 'Mantené apretado el alias'; }
+    });
+    caja.querySelector('.ya').addEventListener('click', async () => {
+      const otra = `<a class="ya" href="${wa}" target="_blank" rel="noopener">Abrir WhatsApp de nuevo</a>`;
+      const x = await pedirPago('si', uid);
+      if (!caja.isConnected) return;
+      const bien = x.ya || x.tarde;
+      caja.innerHTML = `<div class="pagar"><h3>${bien ? '¡Gracias!' : 'Mandame el comprobante'}</h3><p role="status">${bien ? 'Cuando vea la plata en mi cuenta, tu turno queda pago. No te olvides de mandarme el comprobante.' : 'No pude guardar tu aviso, pero con el comprobante por WhatsApp alcanza.'}</p>${otra}</div>`;
+      if (x.ya && alAvisar) alAvisar();
+    });
+  }
+  // Con el turno recién reservado, abajo de la confirmación.
+  function ofrecerPago(uid) {
+    if (pagoPct === null || !uid) return;
+    const caja = document.createElement('div'), antes = $('agenda').querySelector('.fin');
+    if (!antes) return;
+    antes.before(caja);
+    mostrarPago(caja, uid);
+  }
+  function verAvisoCuenta() {
+    const m = $('email').value.trim(), entro = ctaPase && ctaDatos;
+    $('avisoCta').hidden = !(ctaPrendida && avisoCuenta && !entro && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m));
+    if ($('avisoCta').dataset.t === avisoCuenta) return;
+    $('avisoCta').dataset.t = avisoCuenta;
+    $('avisoCta').innerHTML = `<a href="#mi-cuenta">${esc(avisoCuenta)}</a>`;
+  }
+  $('email').addEventListener('input', verAvisoCuenta);
   function fin(titulo, texto, d) {
     $('agenda').innerHTML = `<div class="gracias">${window.FIESTAS && d && d.startTime ? `<div class="santa" aria-hidden="true">${window.FIESTAS}</div>` : ''}<h3>${titulo}</h3><p>${texto}</p>${d && d.startTime ? agregarCal(d) : ''}<div class="fin"><button type="button" id="otro">Reservar otro turno</button><button type="button" class="ghost" id="inicio">Volver al inicio</button></div></div>`;
     $('volver').hidden = true; $('espera').hidden = true; llenos = null; llenosAl = 0;
@@ -1576,7 +1648,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   // Mi cuenta: cada cliente entra con su mail y un código que le llega ahí. Todo se comprueba en el servidor.
   // Se ve solo si está prendida en la admin. Con var, porque los carteles guardados se leen antes.
   var ctaPase, ctaDatos, ctaPaso, ctaQuien, ctaDice, ctaOcupada, ctaMail, ctaNuevo, ctaPrendida;
-  var buscarDesc;
+  var buscarDesc, pagoPct = pagoPct ?? null, avisoCuenta = avisoCuenta || '';
   function prenderCuenta(si) {
     ctaPrendida = si;
     if (buscarDesc) buscarDesc();
@@ -1594,11 +1666,11 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     const opciones = (vacio, l, v) => `<option value="">${vacio}</option>` + l.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('');
 
     async function pedir(accion, datos = []) {
-      const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 45000);
+      const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 45000), usado = ctaPase;
       try {
         const r = await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', signal: corte.signal, body: JSON.stringify({ cuenta: ctaPase || '', accion, datos }) })).json();
-        if (r.pase) guardarPase(r.pase);
-        if (r.gente) ctaDatos = r;
+        if (r.pase && ctaPase === usado) guardarPase(r.pase); // si salió mientras tanto, no la vuelve a abrir
+        if (r.gente && (ctaPase === usado || ctaPase === r.pase)) ctaDatos = r;
         return r;
       } catch { return { error: 'No me pude conectar. Fijate si tenés internet y probá de nuevo.' }; } finally { clearTimeout(reloj); }
     }
@@ -1634,8 +1706,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
         return;
       }
       if (!ctaPase || ctaPaso === 'mail') {
-        c.innerHTML = cab + `<form novalidate class="card" data-f="mail"><h2>Entrá con tu mail</h2><p>Vas a ver tus turnos y cuánto te falta para el premio. No hace falta contraseña: te mando un código.</p>
-          <label for="ctaMail">El mail con el que reservás<input id="ctaMail" type="email" autocomplete="email" value="${esc(ctaMail || guardado().email || '')}" required></label>${dice(ctaDice)}
+        c.innerHTML = cab + `<form novalidate class="card" data-f="mail"><h2>Entrá con tu mail</h2><p>Vas a ver tus turnos y tus visitas. No hace falta contraseña: te mando un código.</p>
+          <label for="ctaMail">El mail con el que reservás<input id="ctaMail" type="email" autocomplete="email" value="${esc(ctaMail || $('email').value.trim() || guardado().email || '')}" required></label>${dice(ctaDice)}
           <button type="submit">Mandarme el código</button></form>${ctaMail ? '<p class="s">¿No te llega? Fijate en correo no deseado, y que sea el mismo mail de tus turnos. Puede tardar un minuto.</p>' : ''}`;
         return;
       }
@@ -1644,9 +1716,10 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       if (ctaPaso === 'datos') { pintarDatos(cab, x); return; }
       const dias = n => n + (n === 1 ? ' día' : ' días');
       c.innerHTML = cab + (g.length > 1 ? `<div class="gente" role="group" aria-label="De quién">${g.map((y, i) => `<button type="button" class="ghost chico${y === x ? ' on' : ''}" data-a="quien" data-v="${i}" aria-pressed="${y === x}">${esc(y.n)}</button>`).join('')}</div>` : `<p>Hola, <b>${esc(x.n)}</b> 👋</p>`) + dice(ctaDice) +
-        `<div class="card"><h2>${x.prox.length > 1 ? 'Próximos turnos' : 'Próximo turno'}</h2>${x.prox.map((t, i) => `<div class="turno-c"><b>${esc(dia(t.f))}, ${esc(t.h)} hs</b><span class="s">${esc(t.s)}</span><div class="par"><button type="button" class="ghost" data-a="reprogramar" data-v="${i}">Reprogramar</button><button type="button" class="ghost" data-a="cancelar" data-v="${i}">Cancelar</button></div></div>`).join('') || '<p class="s">No tenés turnos reservados.</p><button type="button" data-a="cerrar">Reservar un turno</button>'}</div>` +
+        `<div class="card"><h2>${x.prox.length > 1 ? 'Próximos turnos' : 'Próximo turno'}</h2>${x.prox.map((t, i) => `<div class="turno-c"><b>${esc(dia(t.f))}, ${esc(t.h)} hs</b><span class="s">${esc(t.s)}</span>${t.pago === 'si' ? '<p>✔ Ya está pago.</p>' : t.pago === 'dice' ? '<p class="s">Me avisaste que transferiste. Cuando vea la plata, queda confirmado.</p>' : ''}<div data-pago="${i}">${t.pago === 'puede' ? `<button type="button" data-a="pagar" data-v="${i}">${ctaDatos.pct ? `Pagar ahora con ${Number(ctaDatos.pct)}% de descuento` : 'Pagar ahora por transferencia'}</button>` : ''}</div><div class="par"><button type="button" class="ghost" data-a="reprogramar" data-v="${i}">Reprogramar</button><button type="button" class="ghost" data-a="cancelar" data-v="${i}">Cancelar</button></div></div>`).join('') || '<p class="s">No tenés turnos reservados.</p><button type="button" data-a="cerrar">Reservar un turno</button>'}</div>` +
         (x.suelto ? '<p class="s">Con este mail veo solo este turno. Si antes reservaste con otro mail, entrá con ese. También puedo unirlos yo.</p>' :
-          `<div class="card"><h2>Premio</h2><p><b>${esc(x.premio.t)}</b></p><div class="barra" aria-hidden="true"><i style="width:${Number(x.premio.k)}%"></i></div><p>${esc(x.premio.d)}</p>${x.premio.chico ? `<p class="s">${esc(x.premio.chico)}</p>` : ''}</div>` +
+          (x.saldo ? `<div class="card"><h2>Saldo a favor</h2><p><b>Tenés ${plata(x.saldo.m)} para usar hasta el ${esc(corto(x.saldo.v))}.</b></p><p class="s">Se descuenta solo en tu próximo turno.</p></div>` : '') +
+          (x.premio ? `<div class="card"><h2>Premio</h2><p><b>${esc(x.premio.t)}</b></p><div class="barra" aria-hidden="true"><i style="width:${Number(x.premio.k)}%"></i></div><p>${esc(x.premio.d)}</p>${x.premio.chico ? `<p class="s">${esc(x.premio.chico)}</p>` : ''}</div>` : '') +
           (regalo || x.cum ? `<div class="card"><h2>🎂 Tu cumpleaños</h2><p>${x.cum ? esc(cumpleTexto(x.cum)) + '.' : ''} ${regalo ? `${x.cum ? 'Tenés' : 'Decime qué día cumplís y tenés'} ${regalo.desc}% de descuento${regalo.dias ? `, desde ${dias(regalo.dias)} antes hasta ${dias(regalo.dias)} después` : ' ese día'}.` : ''}</p>${x.cum ? '' : '<button type="button" class="ghost" data-a="datos">Poner mi cumpleaños</button>'}</div>` : '') +
           `<div class="card"><h2>${x.v ? `Viniste ${x.v} ${x.v === 1 ? 'vez' : 'veces'}` : 'Tus visitas'}</h2>${x.hist.length ? `<ul>${x.hist.map(t => `<li><span>${esc(corto(t.f))}</span><span>${esc(t.s)}</span></li>`).join('')}</ul>` : '<p class="s">Acá vas a ver cada vez que vengas.</p>'}</div>` +
           `<div class="card"><h2>Tus datos</h2><ul><li><span>Nombre</span><span>${esc(x.n)}</span></li><li><span>WhatsApp</span><span>${esc(x.t || 'Sin cargar')}</span></li><li><span>Mail</span><span style="overflow-wrap:anywhere">${esc(ctaDatos.mail)}</span></li></ul>${x.espera ? '<p class="s">Pediste un cambio. Lo reviso y queda.</p>' : ''}<button type="button" class="ghost" data-a="datos">Cambiar mis datos</button></div>`) +
@@ -1656,7 +1729,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       const dias = Array.from({ length: 31 }, (_, i) => [dosCifras(i + 1), i + 1]);
       c.innerHTML = cab + `<form novalidate class="card" data-f="datos"><h2>Tus datos</h2><label for="ctaN">Nombre y apellido<input id="ctaN" maxlength="80" autocomplete="name" value="${esc(x.n)}" required></label>
         <label for="ctaT">WhatsApp<input id="ctaT" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="3562 123456" value="${esc(x.t)}"><small>Sin 0 ni 15.</small></label>
-        ${x.cum ? `<p>🎂 Cumplís el <b>${esc(cumpleTexto(x.cum))}</b>.<br><span class="s">¿Está mal? <a href="https://wa.me/549${LOCAL.wa}?text=${encodeURIComponent('Hola! En mi cuenta de la web quedó mal mi cumpleaños. Es el ')}" target="_blank" rel="noopener">Avisame</a> y lo corrijo.</span></p>` : `<div class="par"><label for="ctaD">Cumpleaños, día<select id="ctaD">${opciones('Día', dias)}</select></label><label for="ctaM">Mes<select id="ctaM">${opciones('Mes', MESES.map((n, i) => [dosCifras(i + 1), n]))}</select></label></div>
+        ${x.cum ? `<p>🎂 Cumplís el <b>${esc(cumpleTexto(x.cum))}</b>.<br><span class="s">¿Está mal? <a href="https://wa.me/549${LOCAL.wa}?text=${encodeURIComponent('Hola! En mi cuenta de la web quedó mal mi cumpleaños. Es el ')}" target="_blank" rel="noopener">Avisame</a> y lo corrijo.</span></p>` : ctaDatos.ve && !ctaDatos.ve.cumple ? '' : `<div class="par"><label for="ctaD">Cumpleaños, día<select id="ctaD">${opciones('Día', dias)}</select></label><label for="ctaM">Mes<select id="ctaM">${opciones('Mes', MESES.map((n, i) => [dosCifras(i + 1), n]))}</select></label></div>
         <p class="s">Fijate bien: el cumpleaños se pone una sola vez.</p>`}
         <p class="s">Si cambiás el nombre o el WhatsApp, lo reviso yo antes de que quede.</p>${dice(ctaDice)}
         <button type="submit">Guardar</button><button type="button" class="ghost" data-a="datosNo">Volver sin guardar</button></form>
@@ -1696,6 +1769,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       if (a === 'datosNo') ctaPaso = '';
       if (a === 'salir') { guardarPase(''); ctaDatos = null; ctaPaso = ctaMail = ''; }
       if (a === 'traer') { traer(); return; }
+      if (a === 'pagar') { const t = ctaDatos.gente[ctaQuien || 0].prox[b.dataset.v]; mostrarPago(b.parentNode, t.uid, () => { t.pago = 'dice'; }); return; }
       if (a === 'reprogramar' || a === 'cancelar') {
         const t = ctaDatos.gente[ctaQuien || 0].prox[b.dataset.v];
         ctaDatos = null; // al volver, se pide de nuevo
@@ -1713,13 +1787,13 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       document.body.classList.toggle('en-cuenta', si);
       c.hidden = !si;
       scrollTo(0, 0);
-      if (!si) { verPrecio(); return; }
+      if (!si) { verPrecio(); verAvisoCuenta(); return; }
       if (ctaPase && !ctaOcupada && ctaPaso !== 'datos') { ctaPaso = ctaDice = ''; traer(); } else pintar();
     }
     // El descuento se muestra solo con la cuenta abierta y a nombre de esa persona: así nadie ve el de otro.
     miDesc = () => {
       const x = ctaPrendida && ctaPase && ctaDatos && ctaDatos.gente.find(g => g.desc && llano(g.n) === llano($('nombre').value + ' ' + $('apellido').value));
-      return x ? { ...x.desc, suma: ctaDatos.suma || {} } : null;
+      return x ? { ...x.desc, suma: ctaDatos.suma || {}, saldo: x.saldo } : null;
     };
     ['nombre', 'apellido'].forEach(id => $(id).addEventListener('input', verPrecio));
     let buscado = false;
@@ -1727,7 +1801,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       if (buscado || !ctaPrendida || !ctaPase || ctaDatos || abierta()) return;
       buscado = true;
       await pedir('ver');
-      verPrecio();
+      verPrecio(); verAvisoCuenta();
     };
     buscarDesc();
     addEventListener('hashchange', mostrar);
