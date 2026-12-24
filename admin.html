@@ -755,7 +755,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     }).catch(function (e) { anotando = 0; falloApp = e.message; redibujar(); });
   }
   window.saloApp = function (que, dato) { // lo que contesta la app
-    if (que === 'volvio') { verApp(); if (st.permiso && !aca) anotarApp(); return redibujar(); }
+    if (que === 'volvio') { verApp(); verSonidos(); if (st.permiso && !aca) anotarApp(); return redibujar(); }
     if (que === 'permiso') { verApp(); if (st.permiso) { falloApp = ''; anotarApp(); } return redibujar(); }
     if (que === 'fallo') { if (probando) paso('2. ' + dato); probando = false; anotando = 0; falloApp = dato; return redibujar(); }
     if (que === 'llego') { if (pasos.length) paso('✅ El celular confirmó que le llegó.'); falloApp = ''; llego = dato; return redibujar(); }
@@ -1515,6 +1515,20 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
   function abreMsj(x) { return '<button type="button" class="ir" style="min-height:44px" data-a="msjAbre" data-v="' + x[0] + '" aria-expanded="' + (u.edM === x[0]) + '"><b>' + x[1] + '</b>' + flecha(u.edM === x[0] ? 'm1 14 5-5 5 5' : 'm1 10 5 5 5-5') + '</button>'; }
   function horasNoti(k, v, desde, hasta) { var l = ''; for (var n = desde; n <= hasta; n++) l += '<option value="' + n + '"' + (n === v ? ' selected' : '') + '>' + (n === 24 ? 'las 24' : n === 1 ? 'la 1' : 'las ' + n) + '</option>'; return '<select data-mh="' + k + '">' + l + '</select>'; }
+  // Cada tipo de aviso tiene su sonido. Se elige en una pantalla de Android, que se abre desde acá.
+  var SONIDOS = [['nuevo', 'Turno nuevo'], ['movido', 'Reprogramado'], ['cancelado', 'Cancelado'], ['pago', 'Ya transferí']];
+  function sonidos() { try { return JSON.parse(APP.sonidos()); } catch (e) { return {}; } }
+  function vistaSonidos() {
+    if (!APP.sonidoDe) return '';
+    var s = sonidos();
+    return '<div class="linea col"><b>Sonido de cada aviso</b><p class="s">Tocá uno para elegir su sonido o dejarlo en silencio.</p>' + SONIDOS.map(function (x) {
+      return '<button type="button" class="ir" style="min-height:44px" data-a="appSonido" data-v="' + x[0] + '"><span style="flex:1;min-width:0;text-align:left">' + x[1] + '<br><span class="s" data-son="' + x[0] + '">' + esc(s[x[0]] || '') + '</span></span>' + flecha('m3 6 6 6-6 6') + '</button>';
+    }).join('') + '</div>';
+  }
+  function verSonidos() {
+    var l = document.querySelectorAll('[data-son]'), s = l.length ? sonidos() : {};
+    [].forEach.call(l, function (x) { x.textContent = s[x.getAttribute('data-son')] || ''; });
+  }
   function vistaMensajes() {
     if (!E.msj) return faltaGs();
     if (!u.msj) u.msj = clon(E.msj);
@@ -1527,7 +1541,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       (!m.bo || !(APP || ((E.noti || {}).apps || []).length) ? '' : '<div class="card col"><h2>App de Android</h2><p class="s">Los botones que trae cada notificación. Abren WhatsApp con el mensaje ya escrito.</p>' +
         '<div class="r"><b>Confirmación</b>' + llave('msjBo', m.bo.indexOf('c') >= 0, 'Botón Confirmación', ' data-v="c"') + '</div><div class="r"><b>Recordatorio</b>' + llave('msjBo', m.bo.indexOf('r') >= 0, 'Botón Recordatorio', ' data-v="r"') + '</div>' +
         (E.noti && E.noti.baja && APP ? '<p class="s">Último corte: ' + esc(E.noti.baja) + '</p>' : '') +
-        '<div class="r"><div><b>Avisar también en el navegador</b><p class="s">Te llegarían dos veces.</p></div>' + llave('msjNav', m.nav, 'Avisar también en el navegador') + '</div>' + (APP ? '<div class="dos">' + boton('appSonido', 'Sonido y vibración') + boton('appProbar', 'Mandar uno de prueba') + '</div><p class="s">El de prueba tarda unos 10 segundos, así llegás a bloquear el celular.</p><p class="s" id="appPasos" aria-live="polite">' + pasos.map(esc).join('<br>') + '</p>' : '') + '</div>') +
+        '<div class="r"><div><b>Avisar también en el navegador</b><p class="s">Te llegarían dos veces.</p></div>' + llave('msjNav', m.nav, 'Avisar también en el navegador') + '</div>' + (APP ? vistaSonidos() + '<div class="dos">' + (APP.sonidoDe ? '' : boton('appSonido', 'Sonido y vibración')) + boton('appProbar', 'Mandar uno de prueba', APP.sonidoDe ? ' style="grid-column:1/-1"' : '') + '</div><p class="s">El de prueba tarda unos 10 segundos, así llegás a bloquear el celular.</p><p class="s" id="appPasos" aria-live="polite">' + pasos.map(esc).join('<br>') + '</p>' : '') + '</div>') +
       '<div class="card col"><h2>Al cancelar un turno</h2><label>Motivo que ve el cliente en el mail<textarea rows="2" maxlength="200" data-m="motivo">' + esc(escrito('motivo')) + '</textarea></label></div></div></div>' + guardarPie('guardarM', 'msjNo', 'msjSi', msjSucio());
   }
 
@@ -2060,7 +2074,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       return true;
     },
     appBajar: function () { APP.bajar(); return true; },
-    appSonido: function () { APP.sonido(); return true; },
+    appSonido: function (k) { if (APP.sonidoDe) APP.sonidoDe(k); else APP.sonido(); return true; },
     msjBo: function (k) { var l = u.msj.bo, i = l.indexOf(k); if (i < 0) l.push(k); else l.splice(i, 1); },
     msjNav: function () { u.msj.nav = !u.msj.nav; },
     avisosDespues: function () { elegido('no'); avisar('Las podés activar cuando quieras, al final de la Agenda.'); },
