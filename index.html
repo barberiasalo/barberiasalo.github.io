@@ -1040,7 +1040,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       if (Array.isArray(c.fotos)) { ordenFotos = c.fotos; pintarFotos(); }
       prenderCuenta(c.cuenta === true);
       pagoPct = c.pago && Number.isInteger(c.pago.pct) ? c.pago.pct : null;
-      avisoCuenta = typeof c.cuentaAviso === 'string' ? c.cuentaAviso : '';
+      avisoCuenta = typeof c.avisoForm === 'string' ? c.avisoForm : '';
       verAvisoCuenta();
       document.querySelectorAll('.dudas [data-espera]').forEach(x => { x.hidden = c.espera !== true; });
       ponerAvisos(lista(c.carteles).map(x => ({ t: x.t + (x.i > hoy ? ' ¡Reservá con tiempo!' : ''), k: x.k || '', q: x.q === true })));
