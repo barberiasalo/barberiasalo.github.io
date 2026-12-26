@@ -498,7 +498,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     <details><summary>¿Qué pasa si llego tarde?</summary><p>Avisame por WhatsApp apenas sepas que se te complica.</p></details>
     <details><summary>El día que quiero está completo, ¿qué hago?</summary><p>Anotate en la lista de espera, arriba del calendario<span data-espera hidden>, y elegí entre qué horas podés venir. Si se libera un lugar, el turno queda a tu nombre y te llega un mail. Fijate también en spam. Si no podés venir, lo cancelás desde ese mail o desde esta web</span>.</p></details>
     <details><summary>¿Cómo se paga?</summary><p>En efectivo o por transferencia.</p></details>
-    <details><summary>¿Hay descuentos?</summary><p>Sí, por venir seguido y por tu cumpleaños.<span data-cuenta hidden> En Mi cuenta ves los tuyos y cuánto te falta.</span></p></details>
+    <details><summary>¿Hay descuentos?</summary><p>Sí, por venir seguido<span data-cumple> y por tu cumpleaños</span>.<span data-cuenta hidden> En Mi cuenta ves los tuyos y cuánto te falta.</span></p></details>
     <details data-cuenta hidden><summary>¿Qué es Mi cuenta?</summary><p>Es donde ves tus turnos, tus visitas y tus descuentos. Entrás con el mail que usás para reservar y un código que te llega ahí. No hace falta contraseña.</p></details>
   </section>
 </main>
@@ -823,6 +823,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     }
   };
 
+  let cumpleWeb = 2, cumpleListo = false; // lo guardado de la última vez se aplica antes de que esté armado el formulario
   leerCarteles();
 
   if (new Date().getMonth() === 11 && !liviana()) {
@@ -1058,6 +1059,9 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
       avisoCuenta = typeof c.avisoForm === 'string' ? c.avisoForm : '';
       verAvisoCuenta();
       document.querySelectorAll('.dudas [data-espera]').forEach(x => { x.hidden = c.espera !== true; });
+      cumpleWeb = c.cumple === 0 || c.cumple === 1 ? c.cumple : 2;
+      if (cumpleListo) verCumple();
+      document.querySelectorAll('.dudas [data-cumple]').forEach(x => { x.textContent = ['', ' y, en algunas categorías, también por tu cumpleaños', ' y por tu cumpleaños'][cumpleWeb]; });
       document.querySelectorAll('.dudas [data-cuenta]').forEach(x => { x.hidden = c.cuenta !== true; });
       ponerAvisos(lista(c.carteles).map(x => ({ t: x.t + (x.i > hoy ? ' ¡Reservá con tiempo!' : ''), k: x.k || '', q: x.q === true })));
 
@@ -1126,10 +1130,12 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     const d = $('cumDia').value, m = $('cumMes').value;
     $('cumple').hidden = !d && !m && !!cumpleGuardado();
     const listo = cumpleElegido();
-    $('cumTexto').textContent = listo ? '🎂 Tu cumple: ' + Number(d) + ' de ' + $('cumMes').selectedOptions[0].text.toLowerCase() : '🎂 ¿Querés un regalo en tu cumple?';
+    $('cumTexto').textContent = listo ? '🎂 Tu cumple: ' + Number(d) + ' de ' + $('cumMes').selectedOptions[0].text.toLowerCase() : cumpleWeb === 2 ? '🎂 ¿Querés un regalo en tu cumple?' : '🎂 ¿Cuándo es tu cumple?';
     $('cumAviso').textContent = !d === !m ? (d && !cumpleElegido() ? 'Esa fecha no existe, revisá el día.' : '') : d ? 'Te falta elegir el mes.' : 'Te falta elegir el día.';
   }
   ['nombre', 'apellido', 'cumDia', 'cumMes'].forEach(id => $(id).addEventListener('input', verCumple));
+  cumpleListo = true;
+  verCumple();
 
   function cargarCliente() {
     ponerCliente();
@@ -1751,7 +1757,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
           (x.sube ? subir(x.sube) : '') +
           (x.saldo ? `<div class="card"><h2>Saldo a favor</h2><p><b>Tenés ${plata(x.saldo.m)} para usar hasta el ${esc(corto(x.saldo.v))}.</b></p><p class="s">Se descuenta solo en tu próximo turno.</p></div>` : '') +
           (x.premio ? `<div class="card"><h2>Premio</h2><p><b>${esc(x.premio.t)}</b></p><div class="barra" aria-hidden="true"><i style="width:${Number(x.premio.k)}%"></i></div><p>${esc(x.premio.d)}</p>${x.premio.chico ? `<p class="s">${esc(x.premio.chico)}</p>` : ''}</div>` : '') +
-          (regalo || x.cum ? `<div class="card"><h2>🎂 Tu cumpleaños</h2><p>${x.cum ? esc(cumpleTexto(x.cum)) + '.' : ''} ${regalo ? `${x.cum ? 'Tenés' : 'Decime qué día cumplís y tenés'} ${Number(x.cumPct) || regalo.desc}% de descuento${regalo.dias ? `, desde ${dias(regalo.dias)} antes hasta ${dias(regalo.dias)} después` : ' ese día'}.` : ''}</p>${x.cum ? '' : '<button type="button" class="ghost" data-a="datos">Poner mi cumpleaños</button>'}</div>` : '') +
+          (regalo || x.cum ? `<div class="card"><h2>🎂 Tu cumpleaños</h2><p>${x.cum ? esc(cumpleTexto(x.cum)) + '.' : ''} ${regalo && !Number(x.cumPct ?? regalo.desc) ? (x.cum ? '' : 'Decime qué día cumplís, así te saludo.') : regalo ? `${x.cum ? 'Tenés' : 'Decime qué día cumplís y tenés'} ${Number(x.cumPct ?? regalo.desc)}% de descuento${regalo.dias ? `, desde ${dias(regalo.dias)} antes hasta ${dias(regalo.dias)} después` : ' ese día'}.` : ''}</p>${x.cum ? '' : '<button type="button" class="ghost" data-a="datos">Poner mi cumpleaños</button>'}</div>` : '') +
           `<div class="card"><h2>Tus últimas visitas</h2>${x.hist.length ? `<ul>${x.hist.map(t => `<li><b>${esc(corto(t.f))}</b><span>${esc(t.s)}</span></li>`).join('')}</ul>` : '<p class="s">Acá vas a ver cada vez que vengas.</p>'}</div>` +
           (x.espera ? '<p class="s">Pediste un cambio en tus datos. Lo reviso y queda.</p>' : '')) +
         `<div class="card menu">${x.suelto ? '' : fila('datos', 'datos', 'Cambiar mis datos', [x.t || 'Sin WhatsApp', ctaDatos.mail].map(esc).join('<br>'))}${fila('salir', 'salir', 'Salir de mi cuenta', 'En este celular o compu')}</div>`;
