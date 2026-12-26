@@ -1036,6 +1036,9 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       '<p class="s">Si dejó su mail, cal.com le manda uno con el horario nuevo.</p>' +
       '<div class="pie">' + boton('mueveSi', a.h ? 'Pasarlo al ' + sem(a.f) + ' ' + Number(a.f.slice(8)) + ', ' + a.h : 'Falta elegir la hora', ' class="pri" id="ya"' + (a.h ? '' : ' disabled')) + '</div>';
   }
+  var UNO_U_OTRO = [/\bcorte/, /\b(barba|afeitad)/];
+  function choca(a, b) { return a !== b && UNO_U_OTRO.some(function (x) { return x.test(sinTildes(a)) && x.test(sinTildes(b)); }); }
+  function sePuedenSumar(cuales) { return E.opciones.filter(function (o) { return cuales.indexOf(o) < 0 && !cuales.some(function (c) { return choca(c, o); }); }); }
   function vistaAnotar() {
     var a = u.anota, l = acomodarHora(a);
     var x = modosAnotar() + '<div class="card col"><h2>Cliente</h2>';
@@ -1045,10 +1048,10 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       '<label>Mail (opcional)<input type="email" id="am" autocomplete="off" data-n="m" value="' + esc(a.m) + '"></label>' + boton('otroC', 'Buscar en mis clientes', ' class="lk" style="align-self:flex-start"');
     else x += '<label>Buscar por nombre o celular<input type="text" id="aq" autocomplete="off" data-n="q" value="' + esc(a.q) + '"></label><div class="col" id="sug" style="gap:8px">' + sugeridos() + '</div>';
     var cuales = [a.s].concat(a.mas);
-    function elegirS(o, k, titulo) { return '<label>' + titulo + '<select data-n="' + k + '"' + (k === 's' ? ' id="as"' : '') + '>' + E.opciones.map(function (y) { return y !== o && cuales.indexOf(y) >= 0 ? '' : '<option value="' + esc(y) + '"' + (y === o ? ' selected' : '') + '>' + esc(y) + '</option>'; }).join('') + '</select></label>'; }
+    function elegirS(o, k, titulo) { return '<label>' + titulo + '<select data-n="' + k + '"' + (k === 's' ? ' id="as"' : '') + '>' + E.opciones.map(function (y) { return y !== o && cuales.some(function (c) { return c !== o && (c === y || choca(c, y)); }) ? '' : '<option value="' + esc(y) + '"' + (y === o ? ' selected' : '') + '>' + esc(y) + '</option>'; }).join('') + '</select></label>'; }
     var suma = cuales.reduce(function (t, o) { return t + Number(((o.match(/\$\s*([\d.]+)\s*$/) || [])[1] || '').replace(/\./g, '')); }, 0);
     x += '</div><div class="card col"><h2>Servicio</h2>' + elegirS(a.s, 's', 'Qué se hace') + a.mas.map(function (o, i) { return '<div class="r" style="align-items:flex-end"><div style="flex:1">' + elegirS(o, 'mas' + i, 'También') + '</div>' + boton('menosS', 'Sacar', ' data-v="' + i + '" style="min-height:48px" aria-label="Sacar ' + esc(soloNombre(o)) + '"') + '</div>'; }).join('') +
-      (cuales.length < Math.min(E.opciones.length, 8) ? boton('masS', '＋ Sumar otro servicio') : '') + (a.mas.length ? '<p>Total: <b>' + precio(suma) + '</b></p>' : '') + '</div>';
+      (cuales.length < 8 && sePuedenSumar(cuales).length ? boton('masS', '＋ Sumar otro servicio') : '') + (a.mas.length ? '<p>Total: <b>' + precio(suma) + '</b></p>' : '') + '</div>';
     x += a.otro ? otroHorario(a) : elegirHora(a, l, 'Día y hora');
     return x + (a.mio ? '<div class="ojo col" id="conf" style="scroll-margin-bottom:170px"><p><b>El turno no se anotó:</b> cal.com no aceptó el mail genérico.</p><p class="s">' + esc(a.mio) + '</p><p>Podés anotarlo con tu mail: la confirmación te llega solo a vos y no queda en la ficha.</p></div>' : '') +
       '<div class="pie">' + boton('anotarSi', textoAnotar(), ' class="pri" id="ya"' + (faltaDato() ? ' disabled' : '')) + '</div>';
@@ -2229,7 +2232,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     cobraF: function () { var c = cliente(); limpiar(); u.fia = { k: 'p', en: c.id, id: c.id, m: c.debe, debe: c.debe, nuevo: idFiado() }; },
     serv: function (uid) { var t = turnoCaja(uid); limpiar(); avisar(''); u.ser = { uid: uid, l: t.s.split(' + ') }; },
     servNo: function () { u.ser = null; },
-    servM: function (n) { var l = u.ser.l, i = l.indexOf(n); if (i < 0) l.push(n); else l.splice(i, 1); },
+    servM: function (n) { var l = u.ser.l, i = l.indexOf(n); if (i >= 0) l.splice(i, 1); else u.ser.l = l.filter(function (x) { return !choca(x, n); }).concat(n); },
     servSi: function () {
       var uid = u.ser.uid;
       pedir('cambiarServicios', [uid, u.ser.l, turnoCaja(uid).s], function (r) {
@@ -2409,7 +2412,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       return true;
     },
     esperaSaca: function (id) { pedir('sacarEspera', [id], function () { avisar('Listo, ya no está en la espera.'); }); },
-    masS: function () { var a = u.anota; var l = E.opciones.filter(function (o) { return o !== a.s && a.mas.indexOf(o) < 0; }); a.mas.push(l.filter(function (o) { return !/\bcorte/.test(sinTildes(o)); })[0] || l[0]); },
+    masS: function () { var a = u.anota; a.mas.push(sePuedenSumar([a.s].concat(a.mas))[0]); },
     menosS: function (i) { u.anota.mas.splice(i, 1); },
     resumen: function (m) { u.mes = m; },
     copiaVa: function (id) { u.copia = id; },

@@ -607,6 +607,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
 
   const llano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   const esUnCorte = n => /\bcorte/.test(llano(n));
+  const esDeBarba = n => /\b(barba|afeitad)/.test(llano(n));
   const numeroDe = v => Number(((v || '').match(/\$\s*([\d.]+)$/) || ['', ''])[1].replace(/\./g, ''));
   const plata = n => '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   let ultimoSvc = null, miDesc = null, descAjeno = null;
@@ -644,7 +645,11 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     $('e-servicio').textContent = '';
     cambioCorte = '';
     ultimoSvc = x.checked ? x : null;
-    if (x.checked && esUnCorte(x.dataset.n)) elegidos().filter(y => y !== x && esUnCorte(y.dataset.n)).forEach(y => { y.checked = false; cambioCorte = 'Cada turno es para una persona. Para otra, reservá otro turno.'; });
+    if (x.checked) elegidos().forEach(y => {
+      if (y === x) return;
+      if (esUnCorte(x.dataset.n) && esUnCorte(y.dataset.n)) { y.checked = false; cambioCorte = 'Cada turno es para una persona. Para otra, reservá otro turno.'; }
+      else if (esDeBarba(x.dataset.n) && esDeBarba(y.dataset.n)) { y.checked = false; cambioCorte = `Es uno u otro: cambié ${y.dataset.n.toLowerCase()} por ${x.dataset.n.toLowerCase()}.`; }
+    });
     verPrecio(); leerServicios(); traerLlenos();
   });
 
