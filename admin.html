@@ -1490,8 +1490,16 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return solapas() + (E.webCuenta ? '' : '<div class="ojo"><p>Primero subí la web nueva. Hasta entonces, tus clientes no la ven.</p></div>') +
       '<div class="card col"><div class="r"><h2>Mi cuenta, para tus clientes</h2>' + llave('cuentaOn', E.cuenta, 'Mostrar Mi cuenta en la web') + '</div><p>' + (E.cuenta ? 'Está prendida: en tu web aparece "Mi cuenta".' : 'Está apagada: en tu web no aparece.') + '</p>' +
       '<p class="s">El cliente entra con su mail y un código que le llega ahí. Ve sus turnos y sus visitas. No ve tus notas ni los "No vino".</p>' +
-      '<p class="s">Con tu propio mail no se puede entrar. Al apagarla, se cierran todas las cuentas abiertas.</p>' +
-      (E.cuenta && E.webCuenta ? '<a class="bot" target="_blank" rel="noopener" href="./#mi-cuenta">Ver cómo queda</a>' : '') + '</div>' + vistaPartes() + vistaCorreo();
+      '<p class="s">Al apagarla, se cierran todas las cuentas abiertas.</p>' +
+      (E.cuenta && E.webCuenta ? '<a class="bot" target="_blank" rel="noopener" href="./#mi-cuenta">Ver cómo queda</a>' : '') + '</div>' + vistaPartes() + vistaFijo() + vistaCorreo();
+  }
+
+  function vistaFijo() {
+    var f = E.cuentaFijo;
+    if (f === undefined) return '';
+    return '<div class="card col"><div class="r"><h2>Código fijo para probar</h2>' + llave('cuentaFijo', !!f, 'Usar un código fijo con mi mail') + '</div>' +
+      (f ? '<p>Tu código: <b id="ctaFijo" style="letter-spacing:.12em">' + esc(f) + '</b></p><p class="s">Sirve solo con tu propio mail, no vence y no tiene tope de pedidos. No se lo pases a nadie.</p>' + boton('fijoOtro', 'Cambiar el código')
+        : '<p class="s">Para entrar a Mi cuenta con tu propio mail sin esperar el código. Tu mail tiene que estar en una ficha.</p>') + '</div>';
   }
 
   function vistaPartes() {
@@ -2103,6 +2111,11 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       var on = !E.cuenta;
       pedir('cuentaWeb', [on], function () { avisar(on ? 'Listo. En tu web puede tardar un minuto en aparecer.' : 'Listo, quedó apagada.'); });
     },
+    cuentaFijo: function () {
+      var on = !E.cuentaFijo;
+      pedir('cuentaFijo', [on], function () { avisar(on ? 'Listo, ya tenés tu código.' : 'Listo, ese código ya no sirve.'); });
+    },
+    fijoOtro: function () { pedir('cuentaFijo', [true], function () { avisar('Listo, el código de antes ya no sirve.'); }); },
     cuentaParte: function (v) {
       var on = !E.cuentaVe[v];
       pedir('cuentaParte', [v, on], function () { avisar(on ? 'Listo, tus clientes ya lo ven en Mi cuenta.' : 'Listo, tus clientes ya no lo ven.'); });
