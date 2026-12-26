@@ -35,7 +35,9 @@ a.bot,label.bot{display:flex;align-items:center;justify-content:center;font-weig
 .cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;padding:14px 0;border:1px solid #363636;border-width:1px 0}.cifras b{display:block;font-size:24px;line-height:1.2}
 .acf{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.acf>*{font-size:15px!important;min-height:52px!important;padding:6px 4px!important;text-align:center}
 .caj{font-size:34px;line-height:1.2;display:block}.barra{display:flex;gap:3px;height:10px;margin:10px 0 4px}.barra i{border-radius:5px;background:#7fd094}.barra i+i{background:#f5a54a}.ley{display:flex;align-items:center;margin-top:8px}.ley::before{content:'';width:9px;height:9px;margin-right:9px;border-radius:50%;background:#7fd094}.ley.f::before{background:#f5a54a}.ley b{margin-left:auto}
-.menu{padding:4px 16px}.menu button{display:grid;grid-template-columns:26px minmax(0,1fr) 12px;gap:14px;align-items:center;width:100%;min-height:66px;padding:10px 0;border:0;border-top:1px solid #363636;border-radius:0;text-align:left}.menu button:first-child{border-color:transparent}.menu b{display:block;font-size:17px}.menu .s{display:block;font-weight:400}
+.menu{padding:4px 16px}.menu button{display:grid;grid-template-columns:26px minmax(0,1fr) 12px;gap:14px;align-items:center;width:100%;min-height:66px;padding:10px 0;border:0;border-top:1px solid #363636;border-radius:0;text-align:left}.menu button:first-child{border-color:transparent}.menu b{display:block;font-size:17px}.menu .s{display:block;font-weight:400}.card .menu{padding:0}.menu.lisa button{grid-template-columns:minmax(0,1fr) 12px}.menu.lisa .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.punto{width:16px;height:16px;border-radius:50%;margin:auto}
+.cat{font-weight:600;overflow-wrap:anywhere}.colores{display:flex;gap:4px}.colores button{width:44px;min-height:44px;padding:0;border:7px solid #202020;border-radius:50%}.colores [aria-pressed=true]{box-shadow:inset 0 0 0 2.5px #202020,0 0 0 1px #f3f1ee;border-width:5px}
+.marcas{padding:4px 16px}.marcas button{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;min-height:64px;padding:10px 0;border:0;border-radius:0;background:none;text-align:left}.marcas button+button{border-top:1px solid #363636}.marcas b,.marcas .s{display:block}.marcas .s{font-weight:400}.marcas i{display:grid;place-items:center;width:26px;height:26px;border:1.5px solid #77736d;border-radius:7px;font-style:normal;font-weight:800}.marcas [aria-checked=true] i{background:#f3f1ee;border-color:#f3f1ee;color:#161616}.marcas [aria-checked=true] i::before{content:'✓'}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 0;justify-items:center;text-align:center}.cal button{width:44px;max-width:100%;height:44px;padding:0;border:1.5px solid transparent;border-radius:50%;font-variant-numeric:tabular-nums}.cal .no{color:#8f8c87}.cal .es{border-color:#f5a54a;color:#f5a54a}.cal .an{border-color:#f0907c;color:#f0907c;text-decoration:line-through}.cal .hoy{font-weight:700;text-decoration:underline;text-underline-offset:4px}.cal .on{background:#f3f1ee;border-color:#f3f1ee;color:#161616}
 .leyc{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}.leyc span::before{content:'';display:inline-block;width:10px;height:10px;margin-right:7px;border:1.5px solid;border-radius:50%}.leyc .no::before{display:none}#diaP{scroll-margin-bottom:120px}
 .cli{display:grid;grid-template-columns:42px 1fr auto 12px;gap:12px;align-items:center;text-align:left;width:100%;padding:14px 16px;background:#202020;border-color:#363636;border-radius:14px}.cli b{display:block;font-size:18px}
@@ -189,8 +191,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var hechas = {}; // marcas de WhatsApp recién guardadas
   var C = null, leido = 0; // lo mismo, de los clientes
   var PG = {}; // pagos recién marcados
-  var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'crearCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'anotarVisita', 'sacarVisita', 'fiar', 'cobrar', 'sacarFiado', 'darPremio', 'sacarPremio', 'guardarReglas', 'pedidoCliente', 'probarMailCumple', 'cumpleAvisado', 'volverACopia', 'eliminarCliente', 'pagoSi', 'pagoNo', 'pagoDevuelto', 'pagoFavor', 'pagoQuitar', 'pagoBorrar'];
-  var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, caja: '', cv: '', pre: null, punt: null, borra: false, salir: false, bq: '', filtro: 0, reglas: null, dia: '', anota: null, mueve: null, sube: [], ord: null, foto: '', saca: false, permiso: false, amp: null, sem: null, semVer: false, falta: false, abierto: '', camb: false, pas: false, de: '', tocados: {}, vistos: {}, foco: '', irFoco: false, cancela: '', carteles: '', car: null, edF: -1, av: null };
+  var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'crearCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'anotarVisita', 'sacarVisita', 'fiar', 'cobrar', 'sacarFiado', 'darPremio', 'sacarPremio', 'guardarReglas', 'ponerCategoria', 'pedidoCliente', 'probarMailCumple', 'cumpleAvisado', 'volverACopia', 'eliminarCliente', 'pagoSi', 'pagoNo', 'pagoDevuelto', 'pagoFavor', 'pagoQuitar', 'pagoBorrar'];
+  var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, caja: '', cv: '', pre: null, punt: null, borra: false, salir: false, bq: '', filtro: 0, reglas: null, rg: '', cq: '', marcas: {}, catBorra: false, dia: '', anota: null, mueve: null, sube: [], ord: null, foto: '', saca: false, permiso: false, amp: null, sem: null, semVer: false, falta: false, abierto: '', camb: false, pas: false, de: '', tocados: {}, vistos: {}, foco: '', irFoco: false, cancela: '', carteles: '', car: null, edF: -1, av: null };
   var reloj, deshacer = null, ocupado = false;
 
   function $(id) { return document.getElementById(id); }
@@ -317,7 +319,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 
   // Las fichas llegan sin lo que está vacío. Acá se completan.
   function completar(c) {
-    var x = Object.assign({ t: '', m: '', cum: '', nota: '', v: 0, ult: '', desde: '', prox: null, cada: 0, hab: '', regalo: null, desc: {}, uids: [], hist: [], debe: 0, debeDe: '', fi: [], favor: 0, favorV: '', cub: {}, an: [] }, c);
+    var x = Object.assign({ t: '', m: '', cum: '', nota: '', ca: '', cat: '', v: 0, ult: '', desde: '', prox: null, cada: 0, hab: '', regalo: null, desc: {}, uids: [], hist: [], debe: 0, debeDe: '', fi: [], favor: 0, favorV: '', cub: {}, an: [] }, c);
     x.premio = Object.assign({ c: 0, m: 0, frio: false, ult: '', listo: false, fiel: false }, c.premio);
     x.hist = x.hist.map(function (t) { return Object.assign({ s: '', p: '', falto: false, mano: false }, t); });
     return x;
@@ -814,6 +816,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   };
   window.saloAtras = function () { // el botón de volver del celular. false: no hay nada que cerrar
     if (!E || $('nav').hidden || ocupado) return false;
+    if (u.ver === 'web' && u.carteles === 'premio' && u.rg) { HACER.rg(u.rg.slice(0, 4) === 'mas:' ? 'cat:' + u.rg.slice(4) : ''); dibujar(); return true; }
     var a = u.ver === 'clientes' && u.ficha ? 'clientes' : u.ver === 'web' && u.carteles ? 'web' : u.ver !== 'agenda' ? 'agenda' : '';
     if (a) $('nav').querySelector('[data-v=' + a + ']').click();
     return !!a;
@@ -1143,7 +1146,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
   function vistaDesc(t) {
     var d = descDe(t.uid);
-    return d ? '<p class="desc">' + (d.por === 'premio' ? '🎁 Premio' : '🎂 Cumpleaños') + ', ' + d.pct + '%: <s>' + precio(d.de) + '</s> <b>' + precio(d.a) + '</b></p>' : '';
+    return d ? '<p class="desc">' + (d.por === 'premio' ? '🎁 Premio' : d.por === 'fijo' ? '⭐ ' + esc(d.cat) : '🎂 Cumpleaños') + ', ' + d.pct + '%: <s>' + precio(d.de) + '</s> <b>' + precio(d.a) + '</b></p>' : '';
   }
   // ----- Pago anticipado -----
   function pagoAnt(uid) { var c = fichaDe(uid); return c && c.an.filter(function (p) { return p.e === 'pago' && p.uid === uid; })[0]; }
@@ -1730,7 +1733,15 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 
   function pl(n, uno, varios) { return n + ' ' + (n === 1 ? uno : varios); }
   // Primero lo que debe; si no, el premio que le toca o que es fiel.
-  function etiqueta(c) { return c.debe ? '<span class="deb">Debe ' + pesos(c.debe) + '</span>' : c.premio.listo ? '<span class="et lleno">Premio</span>' : c.premio.fiel ? '<span class="fiel">Fiel</span>' : '<span></span>'; }
+  function etiqueta(c) { return c.debe ? '<span class="deb">Debe ' + pesos(c.debe) + '</span>' : c.premio.listo ? '<span class="et lleno">Premio</span>' : cats() ? nombreCat(catDe(c)) || '<span></span>' : c.premio.fiel ? '<span class="fiel">Fiel</span>' : '<span></span>'; }
+  // Categorías de clientes. cats() es null si todavía no está pegado el código que las trae.
+  var COLOR = [['#e8c46a', 'Dorado'], ['#7fd094', 'Verde'], ['#8fc1ff', 'Celeste'], ['#e59a8f', 'Rosa'], ['#c9a4e8', 'Violeta']];
+  function cats() { return C && C.reglas.cats || null; }
+  function catDe(c) { return (cats() || []).filter(function (k) { return k.id === c.cat; })[0]; }
+  function nombreCat(k) { return k ? '<span class="cat" style="color:' + COLOR[k.co][0] + '">' + esc(k.n) + '</span>' : ''; }
+  function deCat(id) { return C.clientes.filter(function (c) { return c.cat === id; }); }
+  // Las reglas que le tocan: las de su categoría o las de todos.
+  function reglasDe(c) { var k = catDe(c); return k ? Object.assign({}, C.reglas, { cortes: k.cortes, meses: k.meses, desc: k.desc, cum: k.cum }) : C.reglas; }
   function iniciales(n, gr) {
     var l = n.split(/\s+/).map(function (x) { return (x.match(/\p{L}/u) || [''])[0]; }).filter(Boolean);
     return '<span class="ini' + (gr ? ' gr' : '') + '" aria-hidden="true">' + ((l[0] || '') + (l.length > 1 ? l[l.length - 1] : '')).toUpperCase() + '</span>';
@@ -1747,7 +1758,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function saludo(c) {
     var g = C.reglas, h = new Date(Date.parse(C.hoy) + (faltan(c.cum) + g.cv) * 864e5).toISOString().slice(0, 10);
     if (!g.cumOn) return conNombre(g.msj.split('\n').filter(function (l) { return !/\{(descuento|fecha)\}/.test(l); }).join('\n').replace(' y un regalito! 🎁', '!').trim(), c.n, h);
-    return conNombre(g.msj, c.n, h);
+    return conNombre(g.msj, c.n, h, reglasDe(c));
   }
   function conNombre(texto, n, hasta, g) {
     return texto.split('{nombre}').join(n.split(' ')[0]).split('{descuento}').join((g || C.reglas).cum).split('{fecha}').join(dia(hasta));
@@ -1774,28 +1785,84 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return '<div class="card col"><h2>Avisales de su regalo 🎁</h2>' + (C.cumpleFallo ? '<p>' + esc(C.cumpleFallo) + '</p>' : '') + (l.length ? '<p class="s">Ya les empezó el descuento de cumpleaños y no les sale el mail automático.</p>' : '') + l.map(function (c) {
       var v = ' data-v="' + esc(c.id) + '" aria-label="';
       return '<div class="r linea"><div><b>' + esc(c.n) + '</b><p class="s">Vale hasta el ' + dia(c.regalo.hasta) + '.' + (c.t ? '' : ' No tengo su WhatsApp.') + '</p></div>' +
-        (c.t ? '<a class="bot" target="_blank" rel="noopener" data-a="avisado"' + v + 'Avisarle a ' + esc(c.n) + '" href="https://wa.me/549' + esc(c.t) + '?text=' + encodeURIComponent(conNombre(C.reglas.msjMail, c.n, c.regalo.hasta)) + '">Avisarle</a>' : boton('avisado', 'Listo', v + 'Ya le avisé a ' + esc(c.n) + '"')) + '</div>';
+        (c.t ? '<a class="bot" target="_blank" rel="noopener" data-a="avisado"' + v + 'Avisarle a ' + esc(c.n) + '" href="https://wa.me/549' + esc(c.t) + '?text=' + encodeURIComponent(conNombre(C.reglas.msjMail, c.n, c.regalo.hasta, reglasDe(c))) + '">Avisarle</a>' : boton('avisado', 'Listo', v + 'Ya le avisé a ' + esc(c.n) + '"')) + '</div>';
     }).join('') + '</div>';
   }
 
   function vistaReglas() {
     if (!C) return solapas() + (ocupado || pidiendoC ? '<p class="s">Un momento…</p>' : boton('clientes', 'Probar de nuevo', ' class="pri"'));
-    var g = u.reglas = u.reglas || JSON.parse(JSON.stringify(C.reglas));
-    function paso(k, t, d, min, max, suf) {
-      return '<div class="r"><span>' + t + '</span><span class="paso">' + boton('paso', '−', ' data-v="' + [k, -d, min, max] + '" aria-label="Bajar: ' + t + '"') + '<b>' + g[k] + (suf || '') + '</b>' + boton('paso', '+', ' data-v="' + [k, d, min, max] + '" aria-label="Subir: ' + t + '"') + '</span></div>';
+    var g = u.reglas = u.reglas || JSON.parse(JSON.stringify(C.reglas)), p = u.rg.split(':'), k = g.cats && g.cats.filter(function (x) { return x.id === p[1]; })[0];
+    if ((p[0] === 'cat' || p[0] === 'mas') && !k) p = [u.rg = ''];
+    if (p[0] === 'mas') return vistaSumar(k);
+    var de = k ? g.cats.indexOf(k) : '';
+    // Un número con sus botones. Adentro de una categoría cambia el de esa categoría.
+    function paso(c, t, d, min, max, suf) {
+      var v = (k || g)[c];
+      return '<div class="r"><span>' + t + '</span><span class="paso">' + boton('paso', '−', ' data-v="' + [c, -d, min, max, de] + '" aria-label="Bajar: ' + t + '"') + '<b>' + (c === 'fijo' && !v ? 'No' : v + (suf || '')) + '</b>' + boton('paso', '+', ' data-v="' + [c, d, min, max, de] + '" aria-label="Subir: ' + t + '"') + '</span></div>';
     }
-    return solapas() + '<div class="g">' +
-      '<div class="card col"><h2>Cuándo gana el premio</h2><p class="s">Con lo que se cumpla primero.</p>' + paso('cortes', 'Cortes', 1, 1, 50) + paso('meses', 'Meses en los que vino', 1, 1, 24) + paso('desc', 'Descuento en el próximo corte', 5, 5, 100, '%') + '<p class="s">' + preciosCorte(g.desc) + ' Se redondea a $1.000.</p>' + paso('vuelve', 'Meses sin venir para volver a cero', 1, 1, 24) +
-      '<label>Contar desde el día (vacío: todo lo que haya)<input type="date" data-g="desde" value="' + esc(g.desde) + '"></label></div>' +
-      '<div class="card col"><h2>A quién contás como fiel</h2><p class="s">Con cualquiera de las dos.</p>' + paso('fc', 'Cantidad de cortes', 1, 1, 30) + paso('fd', 'En cuántos meses', 1, 1, 12) + paso('fm', 'Meses en los que vino', 1, 1, 24) + '</div>' +
-      '<div class="card col"><h2>Qué suma como corte</h2>' + E.servicios.map(function (s) { return '<div class="r"><span>' + esc(s.n) + '</span>' + llave('suma', esCorte(s.n), s.n + ' suma como corte', ' data-v="' + esc(s.n) + '"') + '</div>'; }).join('') + '</div>' +
-      '<div class="card col"><div class="r"><h2>Regalo de cumpleaños</h2>' + llave('cumOn', g.cumOn, 'Regalo de cumpleaños') + '</div>' + (g.cumOn ? paso('cum', 'Descuento', 5, 5, 100, '%') + '<p class="s">' + preciosCorte(g.cum) + '</p>' + paso('cv', 'Vale estos días antes y después', 1, 0, 30) + vistaMailCumple(g) : '') +
-      '<label>Saludo por WhatsApp, el día del cumple<textarea rows="8" maxlength="1000" data-g="msj">' + esc(g.msj) + '</textarea></label><p class="s">Lo que está entre llaves se completa solo. ' + (g.cumOn ? '' : 'Con el regalo apagado, no sale lo del descuento.') + '</p></div>' + (g.msjGr ? vistaGracias(g) : '') + (g.esMin ? vistaEsperaSola(g) : '') + '</div>' +
+    function premio() { return paso('cortes', 'Cortes', 1, 1, 50) + paso('meses', 'O meses en los que vino', 1, 1, 24) + paso('desc', 'Descuento en el próximo corte', 5, 5, 100, '%') + '<p class="s">' + preciosCorte((k || g).desc) + ' Se redondea a $1.000.</p>'; }
+    function cumple() { return g.cumOn ? paso('cum', 'Descuento de cumpleaños', 5, 5, 100, '%') + '<p class="s">' + preciosCorte((k || g).cum) + '</p>' : '<p class="s">El regalo de cumpleaños está apagado.</p>'; }
+    function fiel() { return '<p class="s">Con cualquiera de las dos.</p>' + paso('fc', 'Cantidad de cortes', 1, 1, 30) + paso('fd', 'En cuántos meses', 1, 1, 12) + paso('fm', 'O meses en los que vino', 1, 1, 24); }
+    var titulo = { todos: g.cats ? 'Todos los demás' : 'Premio', suma: 'Qué suma como corte', cumple: 'Cumpleaños', gracias: 'Agradecimiento', espera: 'Lista de espera', cat: k && (k.n || 'Categoría nueva') }[p[0]];
+    return (titulo ? '<div>' + boton('rg', '‹ Premios y mails', ' data-v=""') + '</div><h1 style="overflow-wrap:anywhere">' + esc(titulo) + '</h1>' : solapas()) + (
+      p[0] === 'todos' ? '<div class="card col"><h2>Cuándo gana el premio</h2><p class="s">Con lo que se cumpla primero.</p>' + premio() + '</div><div class="card col"><h2>Cumpleaños</h2>' + cumple() + '</div>' +
+        (g.cats ? '' : '<div class="card col"><h2>A quién contás como fiel</h2>' + fiel() + '</div>') +
+        '<div class="card col"><h2>' + (g.cats ? 'Para todas las categorías' : 'La cuenta') + '</h2>' + paso('vuelve', 'Meses sin venir para volver a cero', 1, 1, 24) + '<label>Contar desde el día (vacío: todo lo que haya)<input type="date" data-g="desde" value="' + esc(g.desde) + '"></label></div>' :
+      p[0] === 'suma' ? '<div class="card col">' + E.servicios.map(function (s) { return '<div class="r"><span>' + esc(s.n) + '</span>' + llave('suma', esCorte(s.n), s.n + ' suma como corte', ' data-v="' + esc(s.n) + '"') + '</div>'; }).join('') + '</div>' :
+      p[0] === 'cumple' ? '<div class="card col"><div class="r"><h2>Regalo de cumpleaños</h2>' + llave('cumOn', g.cumOn, 'Regalo de cumpleaños') + '</div>' + (g.cumOn ? '<p class="s">De cuánto es, lo elegís ' + (g.cats ? 'en cada categoría.' : 'en Premio.') + '</p>' + paso('cv', 'Vale estos días antes y después', 1, 0, 30) + vistaMailCumple(g) : '') + '</div>' +
+        '<div class="card col"><label>Saludo por WhatsApp, el día del cumple<textarea rows="8" maxlength="1000" data-g="msj">' + esc(g.msj) + '</textarea></label><p class="s">Lo que está entre llaves se completa solo. ' + (g.cumOn ? '' : 'Con el regalo apagado, no sale lo del descuento.') + '</p></div>' :
+      p[0] === 'gracias' ? vistaGracias(g) : p[0] === 'espera' ? vistaEsperaSola(g) :
+      p[0] === 'cat' ? '<div class="card col"><label>Nombre<input type="text" maxlength="20" autocomplete="off" data-g="cat" data-i="' + de + '" value="' + esc(k.n) + '" placeholder="VIP, Familia, Amigos…"></label>' +
+          '<div class="r"><span>Color</span><span class="colores">' + COLOR.map(function (c, i) { return boton('catCo', '', ' data-v="' + i + '" style="background:' + c[0] + '" aria-label="' + c[1] + '" aria-pressed="' + (k.co === i) + '"'); }).join('') + '</span></div>' +
+          '<div class="r"><div><b>El cliente la ve</b><p class="s">En la web, si entró a Mi cuenta</p></div>' + llave('catVe', k.ve, 'El cliente ve el nombre de la categoría') + '</div></div>' +
+          '<div class="card col"><h2>Cuándo gana el premio</h2><p class="s">Con lo que se cumpla primero.</p>' + premio() + '</div>' +
+          '<div class="card col"><h2>Otros descuentos</h2>' + cumple() + paso('fijo', 'Fijo, en todos sus cortes', 5, 0, 100, '%') + '<p class="s">' + (k.fijo ? preciosCorte(k.fijo) + ' ' : '') + 'No se suman: en cada turno va el que más le conviene.</p></div>' +
+          vistaQuienes(k, fiel) :
+      vistaCats(g) + '<div class="card menu lisa">' + (g.cats ? '' : filaRg('todos', 'Premio', g.desc + '% cada ' + pl(g.cortes, 'corte', 'cortes'))) +
+        filaRg('suma', 'Qué suma como corte', E.servicios.filter(function (s) { return esCorte(s.n); }).map(function (s) { return esc(s.n); }).join(', ') || 'Ninguno') +
+        filaRg('cumple', 'Cumpleaños', (g.cumOn ? 'Regalo prendido' + (g.mailOn ? ', con mail' : ', sin mail') : 'Regalo apagado')) +
+        (g.msjGr ? filaRg('gracias', 'Mail de agradecimiento', g.grOn ? 'Prendido' : 'Apagado') : '') + (g.esMin ? filaRg('espera', 'Lista de espera automática', g.esOn ? 'Prendida' : 'Apagada') : '') + '</div>') +
       '<div class="dos" id="guardarG"' + (sucias() ? '' : ' hidden') + ' style="position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));background:#161616;padding:8px 0">' + boton('reglasNo', 'Descartar') + boton('reglasSi', 'Guardar', ' class="pri"') + '</div>';
+  }
+  function filaRg(v, t, s, punto) { return '<button type="button" data-a="rg" data-v="' + v + '">' + (punto ? '<i class="punto" style="background:' + punto + '"></i>' : '') + '<span><b>' + t + '</b><span class="s">' + s + '</span></span>' + flecha('m3 6 6 6-6 6') + '</button>'; }
+  function catAbierta() { return u.reglas.cats.filter(function (k) { return 'cat:' + k.id === u.rg; })[0]; }
+  function vistaCats(g) {
+    if (!g.cats) return '<div class="ojo"><p>Para armar categorías de clientes, falta pegar el código nuevo en Apps Script.</p></div>';
+    function dice(id, k) { return pl(deCat(id).length, 'cliente', 'clientes') + ' · ' + k.desc + '% cada ' + pl(k.cortes, 'corte', 'cortes') + (k.fijo ? ' · ' + k.fijo + '% fijo' : ''); }
+    return '<div class="card col"><h2>Categorías de clientes</h2><p class="s">Tocá una para ver sus reglas y quiénes están.</p><div class="menu">' +
+      g.cats.map(function (k) { return filaRg('cat:' + k.id, esc(k.n || 'Sin nombre'), dice(k.id, k), COLOR[k.co][0]); }).join('') + filaRg('todos', 'Todos los demás', dice('', g), '#77736d') + '</div>' +
+      (g.cats.length < 10 ? boton('catMas', '＋ Nueva categoría') : '') + '</div>';
+  }
+  function vistaQuienes(k, fiel) {
+    var esta = C.reglas.cats.some(function (x) { return x.id === k.id; }), l = deCat(k.id).sort(function (a, b) { return letras(a.n, b.n); });
+    return '<div class="card col"><h2>Quiénes están</h2><div class="r"><div><b>Entran solos</b><p class="s">' + (k.solo ? 'Cuando cumplen esto:' : 'Apagado: los elegís vos') + '</p></div>' + llave('catSolo', k.solo, 'Los clientes entran solos') + '</div>' + (k.solo ? fiel() : '') +
+      (!esta ? '<p class="s">Guardala y después le agregás clientes.</p>' :
+        l.slice(0, u.catTodos ? 500 : 10).map(function (c) { return '<div class="r linea"><div><b>' + esc(c.n) + '</b><p class="s">' + (c.ca === k.id ? 'Lo pusiste vos' : 'Entró solo') + '</p></div>' + boton('catSaca', 'Quitar', ' data-v="' + esc(c.id) + '" aria-label="Quitar a ' + esc(c.n) + '"') + '</div>'; }).join('') +
+        (l.length ? '' : '<p class="s">Todavía no hay nadie.</p>') + (l.length > 10 && !u.catTodos ? boton('catTodos', 'Ver los ' + l.length) : '') + boton('rg', '＋ Agregar clientes', ' data-v="mas:' + k.id + '"')) + '</div>' +
+      (u.catBorra ? '<div class="ojo col"><b>¿Eliminar ' + esc(k.n || 'esta categoría') + '?</b><p class="s">' + (l.length ? 'Sus clientes no se borran: pasan a las reglas de siempre o a otra categoría en la que entren solos.' : 'No tiene clientes.') + '</p><div class="dos">' + boton('catBorra', 'No') + boton('catChau', 'Sí, eliminar', ' class="on" data-v="' + k.id + '"') + '</div></div>' : '<div style="text-align:center">' + boton('catBorra', 'Eliminar categoría', ' class="nv"') + '</div>');
+  }
+  function vistaSumar(k) {
+    var n = Object.keys(u.marcas).length;
+    return '<div>' + boton('rg', '‹ ' + esc(k.n), ' data-v="cat:' + k.id + '"') + '</div><h1 style="overflow-wrap:anywhere">Agregar a ' + esc(k.n) + '</h1><label>Buscar por nombre, WhatsApp o mail<input type="search" id="cq" autocomplete="off" value="' + esc(u.cq) + '"></label><div class="card marcas" id="listaCat">' + listaSumar(k) + '</div>' +
+      '<div style="position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));background:#161616;padding:8px 0">' + boton('catPone', n ? 'Agregar ' + pl(n, 'cliente', 'clientes') : 'Tocá a quién agregar', ' class="pri" style="width:100%" data-v="' + k.id + '"' + (n ? '' : ' disabled')) + '</div>';
+  }
+  function listaSumar(k) {
+    var q = sinTildes(u.cq.trim()), num = q.replace(/\D/g, '');
+    var l = orden.filter(function (c) { return c.cat !== k.id && (!q || busca[c.id].indexOf(q) >= 0 || (num.length > 2 && c.t.indexOf(num) >= 0)); });
+    return l.slice(0, 40).map(function (c) {
+      return '<button type="button" data-a="catMarca" data-v="' + esc(c.id) + '" role="checkbox" aria-checked="' + !!u.marcas[c.id] + '"><i aria-hidden="true"></i><span><b>' + esc(c.n) + '</b><span class="s">' + (c.v ? pl(c.v, 'visita', 'visitas') : 'Todavía no vino') + '</span></span>' + nombreCat(catDe(c)) + '</button>';
+    }).join('') + (l.length > 40 ? '<p class="s">Hay ' + (l.length - 40) + ' más. Buscalos por nombre.</p>' : l.length ? '' : '<p class="s">No encontré a nadie.</p>');
+  }
+  // En la ficha: en cuál está, y tocar para cambiarlo.
+  function vistaCatDe(c) {
+    if (!cats() || !cats().length) return '';
+    var k = catDe(c), solas = cats().some(function (x) { return x.solo; });
+    return '<div class="card col"><h2>Categoría</h2><div class="fila" style="gap:8px">' + cats().map(function (x) { return [x.id, esc(x.n), x === k]; }).concat([['-', 'Ninguna', !k]]).map(function (x) { return boton('catFicha', x[1], ' data-v="' + x[0] + '" class="' + (x[2] ? 'on' : '') + '" aria-pressed="' + x[2] + '"'); }).join('') + '</div>' +
+      '<p class="s">' + (c.ca === '-' ? 'La sacaste vos.' : k ? (c.ca === k.id ? 'La elegiste vos.' : 'Entró solo, por sus visitas.') + (k.fijo ? ' Tiene ' + k.fijo + '% en todos sus cortes.' : '') : 'Tiene las reglas de siempre.') + '</p>' + (c.ca && solas ? boton('catFicha', 'Que se elija sola', ' data-v=""') : '') + '</div>';
   }
 
   function vistaPremio(c) {
-    var p = c.premio, g = C.reglas, k = Math.min(100, Math.round(100 * Math.max(p.c / g.cortes, p.m / g.meses)));
+    var p = c.premio, g = reglasDe(c), k = Math.min(100, Math.round(100 * Math.max(p.c / g.cortes, p.m / g.meses)));
     return '<div class="card col"><h2>Premio</h2><div class="bar" aria-hidden="true"><div style="width:' + k + '%"></div></div><p>' + pl(p.c, 'corte', 'cortes') + ' en ' + pl(p.m, 'mes', 'meses') + ' que vino</p>' +
       '<p class="s">' + (p.listo ? 'Le toca el premio 🎁' : p.frio ? 'Pasaron más de ' + pl(g.vuelve, 'mes', 'meses') + ' sin venir. La cuenta arranca de nuevo.' : 'Le falta venir ' + pl(g.meses - p.m, 'mes', 'meses') + ' más, o ' + pl(g.cortes - p.c, 'corte', 'cortes') + '.') + (p.ult ? ' Último premio: ' + dia(p.ult) + ' de ' + p.ult.slice(0, 4) + '.' : '') + '</p>' +
       (p.listo ? '<p><b>' + preciosCorte(g.desc) + '</b></p>' + boton('dar', 'Entregar ' + g.desc + '% en el próximo corte', ' class="pri"') : '') + '</div>';
@@ -1803,7 +1870,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 
   function listaClientes() {
     var q = sinTildes(u.bq.trim()), num = q.replace(/\D/g, '');
-    var l = orden.filter(function (c) { return (!u.filtro || (u.filtro === 1 ? c.premio.listo : c.premio.fiel)) && (!q || busca[c.id].indexOf(q) >= 0 || (num.length > 2 && c.t.indexOf(num) >= 0)); });
+    var l = orden.filter(function (c) { return (!u.filtro || (u.filtro === 1 ? c.premio.listo : u.filtro === 2 ? c.premio.fiel : c.cat === u.filtro)) && (!q || busca[c.id].indexOf(q) >= 0 || (num.length > 2 && c.t.indexOf(num) >= 0)); });
     if (!l.length) return '<p class="s">' + (q ? 'No encontré a nadie con eso.' : u.filtro ? 'Por ahora, nadie.' : 'Todavía no hay clientes. Aparecen solos cuando reservan.') + '</p>' + (q ? boton('altaC', '＋ Cargarlo como cliente nuevo', ' data-v="1"') : '');
     return l.slice(0, 40).map(function (c) {
       return '<button type="button" class="cli" data-a="ficha" data-v="' + esc(c.id) + '">' + iniciales(c.n) + '<span><b>' + esc(c.n) + '</b><span class="s">' + (c.prox ? 'Turno ' + (c.prox.f === C.hoy ? 'hoy' : 'el ' + sem(c.prox.f) + ' ' + Number(c.prox.f.slice(8))) + ' a las ' + c.prox.h : c.v ? 'Vino ' + hace(c.ult) : 'Todavía no vino') + '</span></span>' + etiqueta(c) + flecha('m3 6 6 6-6 6') + '</button>';
@@ -1814,6 +1881,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!C) return '<h1>Clientes</h1>' + (ocupado || pidiendoC ? '<p class="s">Juntando tus clientes. La primera vez puede tardar un poco.</p>' : boton('clientes', 'Probar de nuevo', ' class="pri"'));
     if (u.alta) return vistaAlta();
     if (u.id && cliente()) return vistaFicha(cliente());
+    if (cats() ? u.filtro === 2 || (typeof u.filtro === 'string' && !cats().some(function (k) { return k.id === u.filtro; })) : typeof u.filtro === 'string') u.filtro = 0;
     var d = C.duda, listos = C.clientes.filter(function (c) { return c.premio.listo; }).length, cumples = C.clientes.filter(function (c) { return c.cum && faltan(c.cum) <= 30; }).sort(function (a, b) { return faltan(a.cum) - faltan(b.cum); });
     function cumple1(c) {
       var n = faltan(c.cum);
@@ -1823,7 +1891,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return '<div class="r"><div style="position:relative"><h1>Clientes</h1><span class="s" id="estC" style="position:absolute;left:0;top:calc(100% - 6px)">' + (pidiendoC ? 'Actualizando…' : '') + '</span></div>' + boton('altaC', '＋ Cliente nuevo', ' style="flex:none"') + '</div>' + [C.copiaFallo, C.graciasFallo].map(function (f) { return f ? '<div class="ojo"><p>' + esc(f) + '</p></div>' : ''; }).join('') + vistaPedidos() +
       (d ? '<div class="ojo col"><b>¿Es el mismo cliente?</b><p>' + esc(d.n) + ' y ' + esc(d.no) + ' reservaron con ' + d.por + '.</p><div class="dos">' + boton('distintos', 'No, son dos') + boton('unir', 'Sí, es el mismo') + '</div></div>' : '') +
       vistaPorAvisar() + (cumples.length ? '<div class="card col"><h2>Próximos cumpleaños</h2>' + cumples.slice(0, 5).map(cumple1).join('') + (cumples.length > 5 ? '<details><summary>Ver ' + (cumples.length - 5) + ' más</summary>' + cumples.slice(5).map(cumple1).join('') + '</details>' : '') + '</div>' : '') +
-      '<label>Buscar por nombre, WhatsApp o mail<input type="search" id="bq" autocomplete="off" value="' + esc(u.bq) + '"></label><div class="fila" style="gap:8px">' + ['Todos', 'Les toca premio' + (listos ? ' (' + listos + ')' : ''), 'Fieles'].map(function (t, i) { return boton('filtro', t, ' data-v="' + i + '" class="' + (u.filtro === i ? 'on' : '') + '" aria-pressed="' + (u.filtro === i) + '"'); }).join('') + '</div><div class="col" style="gap:10px" id="lista">' + listaClientes() + '</div>' +
+      '<label>Buscar por nombre, WhatsApp o mail<input type="search" id="bq" autocomplete="off" value="' + esc(u.bq) + '"></label><div class="fila" style="gap:8px">' + [[0, 'Todos'], [1, 'Les toca premio' + (listos ? ' (' + listos + ')' : '')]].concat(cats() ? cats().map(function (k) { return [k.id, esc(k.n) + ' (' + deCat(k.id).length + ')']; }) : [[2, 'Fieles']]).map(function (x) { return boton('filtro', x[1], ' data-v="' + x[0] + '" class="' + (u.filtro === x[0] ? 'on' : '') + '" aria-pressed="' + (u.filtro === x[0]) + '"'); }).join('') + '</div><div class="col" style="gap:10px" id="lista">' + listaClientes() + '</div>' +
       '<p class="s">Las visitas se cuentan desde que usás esta agenda. Todo se guarda en <a href="' + esc(C.planilla) + '" target="_blank" rel="noopener">una planilla privada tuya</a>.</p>' + vistaCopias();
   }
 
@@ -1901,13 +1969,13 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var f = u.ficha = u.ficha || datosDe(c);
     return '<div>' + boton('volver', u.de === 'caja' ? '‹ Fiados' : u.de ? '‹ Agenda' : '‹ Clientes') + '</div>' +
       (u.salir ? '<div class="ojo col"><b>Tenés cambios sin guardar</b><div class="dos">' + boton('fichaNo', 'Descartar') + boton('fichaSi', 'Guardar', ' class="on"') + '</div></div>' : '') +
-      '<div class="r" style="justify-content:flex-start;gap:14px">' + iniciales(c.n, 1) + '<div><h1 style="font-size:30px;overflow-wrap:anywhere">' + esc(c.n) + '</h1>' + (c.premio.fiel ? '<span class="fiel">Cliente fiel</span>' : '') + '</div></div>' + cifras(c) + (E && u.visita ? vistaVisita() : accionesFicha(c)) + '<div class="g"><div class="card dos" style="gap:14px">' +
+      '<div class="r" style="justify-content:flex-start;gap:14px">' + iniciales(c.n, 1) + '<div><h1 style="font-size:30px;overflow-wrap:anywhere">' + esc(c.n) + '</h1>' + (cats() ? nombreCat(catDe(c)) : c.premio.fiel ? '<span class="fiel">Cliente fiel</span>' : '') + '</div></div>' + cifras(c) + (E && u.visita ? vistaVisita() : accionesFicha(c)) + '<div class="g"><div class="card dos" style="gap:14px">' +
       dato('Próximo turno', c.prox ? rango(c.prox.f, c.prox.f) + ', ' + c.prox.h : 'Sin turno') + dato('Lo que más se hace', c.hab || '–') + dato('Cliente desde', c.desde ? mayus(MES[c.desde.slice(5, 7) - 1]) + ' de ' + c.desde.slice(0, 4) : '–') + '</div>' +
-      vistaAnticipos(c) + vistaFiado(c) + vistaPremio(c) + '<div class="card col"><h2>Mis notas</h2><label>Solo las ves vos<textarea rows="4" maxlength="3000" data-f="nota" placeholder="Cómo le gusta el corte, de qué hablaron…">' + esc(f.nota) + '</textarea></label></div>' +
+      vistaAnticipos(c) + vistaFiado(c) + vistaPremio(c) + vistaCatDe(c) + '<div class="card col"><h2>Mis notas</h2><label>Solo las ves vos<textarea rows="4" maxlength="3000" data-f="nota" placeholder="Cómo le gusta el corte, de qué hablaron…">' + esc(f.nota) + '</textarea></label></div>' +
       '<div class="card col"><h2>Datos</h2><label>Nombre<input type="text" maxlength="80" autocomplete="off" data-f="n" value="' + esc(f.n) + '"></label>' +
       '<label>WhatsApp<input type="tel" autocomplete="off" placeholder="3562 123456" data-f="t" value="' + esc(f.t) + '"></label>' +
       '<label>Mail<input type="email" autocomplete="off" data-f="m" value="' + esc(f.m) + '"></label>' +
-      camposCumple('f', f) + (c.cum && C.reglas.cumOn ? '<p class="s">Tiene ' + C.reglas.cum + '% de descuento desde ' + pl(C.reglas.cv, 'día', 'días') + ' antes hasta ' + pl(C.reglas.cv, 'día', 'días') + ' después. ' + preciosCorte(C.reglas.cum) + '</p>' : '') +
+      camposCumple('f', f) + (c.cum && C.reglas.cumOn ? '<p class="s">Tiene ' + reglasDe(c).cum + '% de descuento desde ' + pl(C.reglas.cv, 'día', 'días') + ' antes hasta ' + pl(C.reglas.cv, 'día', 'días') + ' después. ' + preciosCorte(reglasDe(c).cum) + '</p>' : '') +
       '</div>' +
       (c.hist.length ? '<div class="card col"><h2>Últimas visitas</h2>' + c.hist.map(function (t) {
         return '<div class="r linea"><div' + (t.falto ? ' style="opacity:.6"' : '') + '><b' + (t.falto ? ' style="text-decoration:line-through"' : '') + '>' + rango(t.f, t.f) + '</b><p class="s">' + (t.falto ? 'No vino' : esc(t.s)) + '</p></div>' + (t.mano ? boton('visitaSaca', 'Quitar', ' data-v="' + esc(t.uid) + '" aria-label="Quitar la visita del ' + dia(t.f) + '"') : boton('falto', t.falto ? 'Sí vino' : 'No vino', ' data-v="' + esc(t.uid) + '" aria-label="' + (t.falto ? 'Sí vino' : 'No vino') + ' el ' + dia(t.f) + '"')) + '</div>';
@@ -2000,7 +2068,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       var c = E.cerrados.filter(function (x) { return x.d === u.av.d; })[0];
       pedir('guardarAviso', [c.d, c.h, null], function () { u.av = u.verAv = null; avisar('Aviso sacado. El día sigue anulado.'); });
     },
-    solapa: function (v) { avisar(''); scrollTo(0, 0); u.sale = false; u.carteles = v; u.foto = ''; if (!msjSucio()) u.msj = null; if (!datosSucios()) u.dat = null; if (!pagoSucio()) u.pag = null; if (!sucias()) u.reglas = null; if (v === 'premio' && Date.now() - leido > 120000) setTimeout(HACER.clientes); u.avc = null; u.edM = ''; u.edD = -1; if (v === 'fotos' && !G) return traerFotos(); },
+    solapa: function (v) { avisar(''); scrollTo(0, 0); u.sale = false; u.rg = ''; u.carteles = v; u.foto = ''; if (!msjSucio()) u.msj = null; if (!datosSucios()) u.dat = null; if (!pagoSucio()) u.pag = null; if (!sucias()) u.reglas = null; if (v === 'premio' && Date.now() - leido > 120000) setTimeout(HACER.clientes); u.avc = null; u.edM = ''; u.edD = -1; if (v === 'fotos' && !G) return traerFotos(); },
     cuentaOn: function () {
       var on = !E.cuenta;
       pedir('cuentaWeb', [on], function () { avisar(on ? 'Listo. En tu web puede tardar un minuto en aparecer.' : 'Listo, quedó apagada.'); });
@@ -2300,9 +2368,33 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       });
     },
     ficha: function (id) { u.alta = null; u.borra = false; u.id = id; u.ficha = null; u.salir = false; scrollTo(0, 0); },
-    filtro: function (i) { u.filtro = Number(i); },
+    filtro: function (i) { u.filtro = /^\d$/.test(i) ? Number(i) : i; },
     dar: function () { var c = cliente(); pedir('darPremio', [u.id], function (r) { avisar('Premio entregado. La cuenta de ' + c.n.split(' ')[0] + ' arranca de nuevo.', r.antes); }); },
-    paso: function (v) { var p = v.split(','); u.reglas[p[0]] = Math.min(Number(p[3]), Math.max(Number(p[2]), u.reglas[p[0]] + Number(p[1]))); },
+    paso: function (v) { var p = v.split(','), g = p[4] ? u.reglas.cats[p[4]] : u.reglas; g[p[0]] = Math.min(Number(p[3]), Math.max(Number(p[2]), g[p[0]] + Number(p[1]))); },
+    rg: function (v) { u.rg = v; u.cq = ''; u.marcas = {}; u.catBorra = u.catTodos = false; avisar(''); scrollTo(0, 0); },
+    catMas: function () {
+      var g = u.reglas, usados = g.cats.map(function (k) { return k.co; }), co = [0, 1, 2, 3, 4].filter(function (i) { return usados.indexOf(i) < 0; })[0] || 0, id = 'k' + Math.random().toString(36).slice(2, 9);
+      g.cats.push({ id: id, n: '', ve: true, solo: false, co: co, cortes: g.cortes, meses: g.meses, desc: g.desc, cum: g.cum, fijo: 0, fc: g.fc, fd: g.fd, fm: g.fm });
+      HACER.rg('cat:' + id);
+    },
+    catCo: function (i) { catAbierta().co = Number(i); },
+    catVe: function () { var k = catAbierta(); k.ve = !k.ve; },
+    catSolo: function () { var k = catAbierta(); k.solo = !k.solo; },
+    catTodos: function () { u.catTodos = true; },
+    catBorra: function () { u.catBorra = !u.catBorra; },
+    catChau: function (id) {
+      function sin(l) { return l.filter(function (k) { return k.id !== id; }); }
+      var g = u.reglas, esta = sin(C.reglas.cats).length < C.reglas.cats.length;
+      g.cats = sin(g.cats);
+      HACER.rg('');
+      // Lo demás que esté sin guardar, queda igual que estaba.
+      if (esta) pedir('guardarReglas', [Object.assign({}, C.reglas, { cats: sin(C.reglas.cats) })], function () { avisar('Categoría eliminada.'); });
+    },
+    catMarca: function (id) { if (u.marcas[id]) delete u.marcas[id]; else u.marcas[id] = true; },
+    catPone: function (id) { var l = Object.keys(u.marcas); pedir('ponerCategoria', [l, id], function () { HACER.rg('cat:' + id); avisar(l.length === 1 ? 'Listo, quedó agregado.' : 'Listo, quedaron agregados.'); }); },
+    // Si la categoría los toma sola, sacarlo es dejarlo en ninguna: si no, volvería a entrar.
+    catSaca: function (id) { var c = C.clientes.filter(function (x) { return x.id === id; })[0], k = catDe(c); pedir('ponerCategoria', [[id], c.ca !== k.id || k.solo ? '-' : ''], function () { avisar('Listo, lo quité de ' + k.n + '.'); }); },
+    catFicha: function (v) { pedir('ponerCategoria', [[u.id], v], function () { avisar('Categoría cambiada.'); }); },
     suma: function (n) { u.reglas.suma[sinTildes(n)] = !esCorte(n); },
     cumOn: function () { u.reglas.cumOn = !u.reglas.cumOn; },
     correoVer: function () { pedir('correoCodigo', [], function (r) { u.correo = r.codigo; avisar(''); }); },
@@ -2317,7 +2409,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       mandar('cumpleAvisado', [id], true).then(function (r) { ponerClientes(r); if (u.ver === 'clientes' && !u.id && !ocupado) dibujar(); }, function (e) { avisar(e.message); });
       return true;
     },
-    reglasNo: function () { u.reglas = null; },
+    reglasNo: function () { u.reglas = null; u.catBorra = false; },
     reglasSi: function () { pedir('guardarReglas', [u.reglas], function () { u.reglas = null; avisar('Reglas guardadas.'); }); },
     borraC: function () {
       var c = cliente(), nom = c.n.split(' ')[0];
@@ -2356,7 +2448,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       if ((v === 'clientes' || v === 'caja') && Date.now() - leido > 120000) {
         setTimeout(HACER.clientes); // por detrás: ya se puede mirar
       }
-      u.carteles = u.mesD = ''; u.sale = false;
+      u.carteles = u.mesD = u.rg = ''; u.sale = false;
       u.ver = v; u.ed = -1; u.foco = ''; u.pas = false; u.caja = u.cv = u.mes = ''; u.anota = u.mueve = u.sem = u.pre = u.punt = null; u.anulaP = ''; limpiar(); avisar(''); scrollTo(0, 0); },
     uno: function () { u.uno = true; u.desde = u.hasta = ''; limpiar(); }, varios: function () { u.uno = false; u.d = ''; limpiar(); },
     mesD: function (m) { u.mesD = m; },
@@ -2504,6 +2596,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       $('avPrev').textContent = textoAviso(E.cerrados.filter(function (x) { return x.d === u.av.d; })[0], u.av.m);
       return;
     }
+    if (e.target.id === 'cq') { u.cq = e.target.value; $('listaCat').innerHTML = listaSumar(catDe({ cat: u.rg.slice(4) })); return; }
+    if (e.target.dataset.g === 'cat') { u.reglas.cats[e.target.dataset.i].n = e.target.value; $('guardarG').hidden = !sucias(); return; }
     if (e.target.id === 'bq') { u.bq = e.target.value; $('lista').innerHTML = listaClientes(); return; }
     if (e.target.dataset.g) { u.reglas[e.target.dataset.g] = e.target.value; $('guardarG').hidden = !sucias(); if ($('verMail')) $('verMail').textContent = conNombre(u.reglas.msjMail, 'Martín', new Date(Date.parse(C.hoy) + 2 * u.reglas.cv * 864e5).toISOString().slice(0, 10), u.reglas); return; }
     if (e.target.dataset.pm) return; // se guarda al terminar

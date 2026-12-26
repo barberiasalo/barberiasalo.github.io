@@ -370,6 +370,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 .ayuda-agenda a{color:var(--ink);text-underline-offset:3px}
 .ayuda-agenda[hidden]{display:none}
 .svc-dice{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--soft)}.svc-dice:empty{display:none}
+.ajeno{margin:12px 0 0;padding:12px 14px;border:1.5px solid #e8c46a;border-radius:12px;font-size:15px;line-height:1.45}.ajeno[hidden]{display:none}
+#holaCat:not(:empty){display:block;color:#e8c46a;font-size:15px;font-weight:700}.quien-es .cat,#resumen .sin-desc{color:#e8c46a;font-weight:600}
 #espera{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--field)}#espera[hidden]{display:none}
 #espera{padding:14px}#espera h3{margin:0 0 6px;font:700 16px/1.35 "DM Sans",sans-serif;color:var(--ink)}#espera .mis-i{margin:0 0 10px}#espera p{margin:0 0 10px;font-size:14px;color:var(--soft)}#espera p:last-child{margin:0}
 #espDice{overflow-wrap:anywhere}#espera p#espDice{color:var(--ink)}#espComo{overflow-wrap:anywhere}
@@ -509,6 +511,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
         <div class="svcs" id="svcs"></div>
         <span class="err" id="e-servicio"></span>
         <p class="svc-dice" id="svcDice" role="status"></p>
+        <p class="ajeno" id="svcAjeno" role="status" hidden></p>
       </fieldset>
       <details id="cumple" class="cumple">
         <summary><span id="cumTexto">🎂 ¿Querés un regalo en tu cumple?</span></summary>
@@ -654,24 +657,28 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   const esUnCorte = n => /\bcorte/.test(llano(n));
   const numeroDe = v => Number(((v || '').match(/\$\s*([\d.]+)$/) || ['', ''])[1].replace(/\./g, ''));
   const plata = n => '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  let ultimoSvc = null, miDesc = null;
+  let ultimoSvc = null, miDesc = null, descAjeno = null;
   function cuentaDe() {
     const l = elegidos().map(e => [e.dataset.n, numeroDe(servicios[e.value])]);
     if (!leidos || !l.length || l.some(x => !x[1])) return null;
     const total = l.reduce((a, x) => a + x[1], 0), d = miDesc && miDesc();
-    // El del premio es sobre el corte; el de cumpleaños, sobre todo. No se suman: va el que más conviene.
+    // El del premio y el fijo de su categoría son sobre el corte; el de cumpleaños, sobre todo. No se suman: va el que más conviene.
     const redondo = (p, desc) => Math.round(Math.round(p * (100 - desc) / 100) / 1000) * 1000;
     const corte = !d ? 0 : l.reduce((a, x) => a + ((llano(x[0]) in d.suma ? d.suma[llano(x[0])] : esUnCorte(x[0])) ? x[1] : 0), 0);
-    const conPremio = d && d.premio && corte ? redondo(corte, d.premio) + total - corte : total, conCumple = d && d.cumple ? redondo(total, d.cumple.pct) : total;
-    const precio = Math.min(conPremio, conCumple), usa = d && d.saldo ? Math.min(precio, d.saldo.m) : 0, queda = precio - usa, dia = f => Number(f.slice(8)) + '/' + Number(f.slice(5, 7));
+    const conPremio = d && d.premio && corte ? redondo(corte, d.premio) + total - corte : total, conCumple = d && d.cumple ? redondo(total, d.cumple.pct) : total, conFijo = d && d.fijo && corte ? redondo(corte, d.fijo) + total - corte : total;
+    const precio = Math.min(conPremio, conCumple, conFijo), usa = d && d.saldo ? Math.min(precio, d.saldo.m) : 0, queda = precio - usa, dia = f => Number(f.slice(8)) + '/' + Number(f.slice(5, 7));
     const deSaldo = usa ? `💚 Usás ${plata(usa)} de tu saldo a favor, si venís hasta el ${dia(d.saldo.v)}. ${queda ? 'Te queda por pagar ' + plata(queda) + '.' : 'No tenés que pagar nada.'}` : '';
-    return { total, queda, dice: (precio === total ? '' : conPremio <= conCumple ? `🎁 Con tu premio: ${d.premio}% de descuento en el corte.` : `🎂 Con tu regalo de cumple: ${d.cumple.pct}% de descuento si venís del ${dia(d.cumple.desde)} al ${dia(d.cumple.hasta)}.`) + (deSaldo ? (precio === total ? '' : ' ') + deSaldo : '') };
+    return { total, queda, dice: (precio === total ? '' : conFijo === precio ? `⭐ ${d.cat ? `Por ser cliente ${d.cat}: ` : 'Tenés '}${d.fijo}% de descuento en el corte.` : conPremio <= conCumple ? `🎁 Con tu premio: ${d.premio}% de descuento en el corte.` : `🎂 Con tu regalo de cumple: ${d.cumple.pct}% de descuento si venís del ${dia(d.cumple.desde)} al ${dia(d.cumple.hasta)}.`) + (deSaldo ? (precio === total ? '' : ' ') + deSaldo : '') };
   }
   function verPrecio() {
     const l = elegidos(), e = l.includes(ultimoSvc) ? ultimoSvc : l[l.length - 1], c = cuentaDe(), hay = document.querySelector('.globo');
     const p = c ? plata(numeroDe(servicios[e.value])) : '';
     $('suma').hidden = !l.length;
     $('suma').innerHTML = l.length ? `${l.length} ${l.length === 1 ? 'servicio' : 'servicios'}` + (c ? `<b>${c.queda < c.total ? `<s>${plata(c.total)}</s>` : ''}${plata(c.queda)}</b>` : '') : '';
+    const ajeno = l.length && descAjeno && descAjeno(), yo = miDesc && miDesc();
+    $('svcAjeno').hidden = !ajeno;
+    $('svcAjeno').textContent = ajeno ? `Este turno es para ${$('nombre').value.trim()}, así que va a precio normal. ${ajeno.que} es solo para vos, ${ajeno.de}.` : '';
+    if ($('holaCat')) $('holaCat').textContent = yo && yo.cat ? '⭐ Cliente ' + yo.cat : '';
     $('svcDice').textContent = [cambioCorte, c ? c.dice : ''].filter(Boolean).join(' ');
     if (hay && hay.parentNode === e?.parentNode && hay.innerHTML === p) return;
     hay?.remove();
@@ -1204,7 +1211,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     const c = guardado(), conoce = !si && !!(c.nombre && c.apellido && c.whatsapp && c.email);
     $('misDatos').hidden = conoce;
     $('hola').hidden = !conoce;
-    $('hola').innerHTML = conoce ? `<span class="ini" aria-hidden="true">${esc([...c.nombre][0] + [...c.apellido][0]).toUpperCase()}</span><p><b>Hola de nuevo, ${esc(c.nombre)}</b>Uso tus datos de la última vez</p><button type="button" id="cambiarDatos" aria-label="Cambiar mis datos">Cambiar</button>` : '';
+    $('hola').innerHTML = conoce ? `<span class="ini" aria-hidden="true">${esc([...c.nombre][0] + [...c.apellido][0]).toUpperCase()}</span><p><b>Hola de nuevo, ${esc(c.nombre)}</b><span id="holaCat"></span>Uso tus datos de la última vez</p><button type="button" id="cambiarDatos" aria-label="Cambiar mis datos">Cambiar</button>` : '';
     $('tServicio').textContent = conoce ? '¿Qué te hacés hoy?' : 'Servicio que querés';
     $('s1').textContent = conoce ? '1. Tu servicio' : '1. Tus datos';
   }
@@ -1267,8 +1274,9 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     if (puntual) return puntual({ n: ultimo.name, t: tel, m: email, s: svcs, cum: cumple });
     const cuenta = cuentaDe();
     $('t2').textContent = 'Elegí día y horario';
+    const ajeno = descAjeno && descAjeno(true);
     modo = 'nuevo'; $('resumen').hidden = false; $('mis').hidden = true;
-    $('resumen').innerHTML = `<b>${esc(nombre + ' ' + apellido)}</b><span>${esc(svcs.map(v => partes(v)[1]).join(' + '))}</span>` + (cuenta ? `<span class="total">${cuenta.queda < cuenta.total ? `<s>${plata(cuenta.total)}</s> ` : ''}${plata(cuenta.queda)}</span>` : '') + `<span>+54 9 ${esc(tel)}, ${esc(email)}</span>`;
+    $('resumen').innerHTML = `<b>${esc(nombre + ' ' + apellido)}</b><span>${esc(svcs.map(v => partes(v)[1]).join(' + '))}</span>` + (cuenta ? `<span class="total">${cuenta.queda < cuenta.total ? `<s>${plata(cuenta.total)}</s> ` : ''}${plata(cuenta.queda)}</span>` : '') + (ajeno ? `<span class="sin-desc">Sin ${esc(ajeno.que.replace('Tu ', 'el '))} de ${esc(ajeno.de)}</span>` : '') + `<span>+54 9 ${esc(tel)}, ${esc(email)}</span>`;
     pintarEspera();
     $('paso1').hidden = true; $('paso2').hidden = false;
     document.querySelector('main').classList.add('agenda');
@@ -1820,14 +1828,14 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       const cifra = (n, t) => `<div><b>${n}</b><span>${t}</span></div>`;
       const cuando = t => { const n = entre(ctaDatos.hoy, t.f); return n < 1 ? 'hoy' : n === 1 ? 'mañana' : 'en ' + n + ' días'; };
       const fila = (a, ic, t, d) => `<button type="button" class="opcion" data-a="${a}">${icono(ic)}<span><b>${t}</b><span class="s">${d}</span></span>${a === 'salir' ? '' : icono('sigue')}</button>`;
-      c.innerHTML = volver + `<div class="quien-es"><span class="ini" aria-hidden="true">${esc(x.n.trim().split(/\s+/).filter((_, i, l) => !i || i === l.length - 1).map(y => [...y][0]).join('').toUpperCase())}</span><div><h1>Hola, ${esc(x.n.trim().split(/\s+/)[0])}</h1><span class="s">Mi cuenta</span></div></div>` +
+      c.innerHTML = volver + `<div class="quien-es"><span class="ini" aria-hidden="true">${esc(x.n.trim().split(/\s+/).filter((_, i, l) => !i || i === l.length - 1).map(y => [...y][0]).join('').toUpperCase())}</span><div><h1>Hola, ${esc(x.n.trim().split(/\s+/)[0])}</h1><span class="s">${x.cat ? `<b class="cat">⭐ Cliente ${esc(x.cat)}</b>${x.desc && x.desc.fijo ? `, ${Number(x.desc.fijo)}% en cada corte` : ''}` : x.desc && x.desc.fijo ? `Tenés ${Number(x.desc.fijo)}% en cada corte` : 'Mi cuenta'}</span></div></div>` +
         (g.length > 1 ? `<div class="gente" role="group" aria-label="De quién">${g.map((y, i) => `<button type="button" class="ghost chico${y === x ? ' on' : ''}" data-a="quien" data-v="${i}" aria-pressed="${y === x}">${esc(y.n)}</button>`).join('')}</div>` : '') + dice(ctaDice) +
         (x.prox.map((t, i) => `<div class="card prox"><p class="pr">${i ? 'Después' : 'Próximo turno'}, ${cuando(t)}</p><b class="dia">${esc(dia(t.f))}, <span style="white-space:nowrap">${esc(t.h)} hs</span></b><span class="s">${esc(t.s)}</span>${t.pago === 'si' ? '<p class="ok">✓ Ya está pago</p>' : t.pago === 'dice' ? '<p class="s">Me avisaste que transferiste. Cuando vea la plata, queda confirmado.</p>' : ''}<div data-pago="${i}">${t.pago === 'puede' ? `<button type="button" data-a="pagar" data-v="${i}">${ctaDatos.pct ? `Pagar ahora con ${Number(ctaDatos.pct)}% de descuento` : 'Pagar ahora por transferencia'}</button>` : ''}</div><div class="acc"><button type="button" data-a="reprogramar" data-v="${i}">${icono('mueve')}Reprogramar</button><button type="button" class="x" data-a="cancelar" data-v="${i}">${icono('cancela')}Cancelar</button></div></div>`).join('') || '<div class="card"><p class="s">No tenés turnos reservados.</p><button type="button" data-a="cerrar">Reservar un turno</button></div>') +
         (x.suelto ? '<p class="s">Con este mail veo solo este turno. Si antes reservaste con otro mail, entrá con ese. También puedo unirlos yo.</p>' :
           (x.v ? `<div class="cifras">${cifra(Number(x.v), x.v === 1 ? 'visita' : 'visitas')}${cada ? cifra(cada, 'días entre visitas') : ''}${fechas[0] ? cifra(entre(fechas[0], ctaDatos.hoy), 'días desde la última') : ''}</div>` : '') +
           (x.saldo ? `<div class="card"><h2>Saldo a favor</h2><p><b>Tenés ${plata(x.saldo.m)} para usar hasta el ${esc(corto(x.saldo.v))}.</b></p><p class="s">Se descuenta solo en tu próximo turno.</p></div>` : '') +
           (x.premio ? `<div class="card"><h2>Premio</h2><p><b>${esc(x.premio.t)}</b></p><div class="barra" aria-hidden="true"><i style="width:${Number(x.premio.k)}%"></i></div><p>${esc(x.premio.d)}</p>${x.premio.chico ? `<p class="s">${esc(x.premio.chico)}</p>` : ''}</div>` : '') +
-          (regalo || x.cum ? `<div class="card"><h2>🎂 Tu cumpleaños</h2><p>${x.cum ? esc(cumpleTexto(x.cum)) + '.' : ''} ${regalo ? `${x.cum ? 'Tenés' : 'Decime qué día cumplís y tenés'} ${regalo.desc}% de descuento${regalo.dias ? `, desde ${dias(regalo.dias)} antes hasta ${dias(regalo.dias)} después` : ' ese día'}.` : ''}</p>${x.cum ? '' : '<button type="button" class="ghost" data-a="datos">Poner mi cumpleaños</button>'}</div>` : '') +
+          (regalo || x.cum ? `<div class="card"><h2>🎂 Tu cumpleaños</h2><p>${x.cum ? esc(cumpleTexto(x.cum)) + '.' : ''} ${regalo ? `${x.cum ? 'Tenés' : 'Decime qué día cumplís y tenés'} ${Number(x.cumPct) || regalo.desc}% de descuento${regalo.dias ? `, desde ${dias(regalo.dias)} antes hasta ${dias(regalo.dias)} después` : ' ese día'}.` : ''}</p>${x.cum ? '' : '<button type="button" class="ghost" data-a="datos">Poner mi cumpleaños</button>'}</div>` : '') +
           `<div class="card"><h2>Tus últimas visitas</h2>${x.hist.length ? `<ul>${x.hist.map(t => `<li><b>${esc(corto(t.f))}</b><span>${esc(t.s)}</span></li>`).join('')}</ul>` : '<p class="s">Acá vas a ver cada vez que vengas.</p>'}</div>` +
           (x.espera ? '<p class="s">Pediste un cambio en tus datos. Lo reviso y queda.</p>' : '')) +
         `<div class="card menu">${x.suelto ? '' : fila('datos', 'datos', 'Cambiar mis datos', [x.t || 'Sin WhatsApp', ctaDatos.mail].map(esc).join('<br>'))}${fila('salir', 'salir', 'Salir de mi cuenta', 'En este celular o compu')}</div>`;
@@ -1900,9 +1908,18 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     // El descuento se muestra solo con la cuenta abierta y a nombre de esa persona: así nadie ve el de otro.
     miDesc = () => {
       const x = ctaPrendida && ctaPase && ctaDatos && ctaDatos.gente.find(g => g.desc && llano(g.n) === llano($('nombre').value + ' ' + $('apellido').value));
-      return x ? { ...x.desc, suma: ctaDatos.suma || {}, saldo: x.saldo } : null;
+      return x ? { ...x.desc, cat: x.cat, suma: ctaDatos.suma || {}, saldo: x.saldo } : null;
     };
-    ['nombre', 'apellido'].forEach(id => $(id).addEventListener('input', verPrecio));
+    // Reserva para otra persona: el descuento no pasa a ese turno, y se le avisa. Mientras escribe el nombre, espera.
+    descAjeno = ya => {
+      const n = $('nombre').value.trim(), a = $('apellido').value.trim();
+      if (!n || !a || (!ya && [$('nombre'), $('apellido')].includes(document.activeElement)) || !(ctaPrendida && ctaPase && ctaDatos)) return null;
+      const tiene = g => g.desc && (g.desc.fijo || g.desc.premio || g.desc.cumple), es = g => llano(g.n) === llano(n + ' ' + a);
+      const de = ctaDatos.gente.find(tiene);
+      if (!de || ctaDatos.gente.some(g => es(g) && tiene(g))) return null;
+      return { de: de.n.trim().split(/\s+/)[0], que: 'Tu descuento' + (de.desc.fijo && de.cat ? ' ' + de.cat : '') };
+    };
+    ['nombre', 'apellido'].forEach(id => ['input', 'blur'].forEach(que => $(id).addEventListener(que, verPrecio)));
     let buscado = false;
     buscarDesc = async () => {
       if (buscado || !ctaPrendida || !ctaPase || ctaDatos || abierta()) return;
