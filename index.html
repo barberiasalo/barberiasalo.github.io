@@ -424,15 +424,29 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 #cuenta h2{font-size:22px;margin:0 0 8px}
 #cuenta p{margin:0 0 10px}#cuenta p:last-child{margin-bottom:0}
 #cuenta .s{color:var(--soft);font-size:14px}
-#cuenta .cta-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#cuenta{--va:#7fd094;--no:#ff9b85}
+#cuenta .ic{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#cuenta .vuelve{justify-self:start;padding:0 14px 0 8px;gap:4px}
+#cuenta .quien-es{display:flex;align-items:center;gap:14px}#cuenta .quien-es>div{min-width:0}#cuenta .quien-es h1{line-height:1.15;overflow-wrap:anywhere}
+#cuenta .ini{flex:none;display:grid;place-items:center;width:56px;height:56px;border:1.5px solid var(--line);border-radius:50%;background:var(--paper);font-size:18px;font-weight:700}
+#cuenta .prox{border-left:4px solid var(--va)}#cuenta .prox .pr{margin:0 0 4px;color:var(--va);font-size:14px;font-weight:700}
+#cuenta .prox .dia{display:block;font-size:21px;line-height:1.25}#cuenta .prox .dia::first-letter{text-transform:uppercase}
+#cuenta .prox .ok{margin:8px 0 0;color:var(--va);font-weight:700;font-size:15px}#cuenta .prox .s+.s{margin-top:8px}#cuenta [data-pago]>button{margin-top:14px}
+#cuenta .acc{display:grid;grid-template-columns:1fr 1fr;margin-top:14px;padding-top:6px;border-top:1px solid var(--line)}
+#cuenta .acc button{flex-direction:column;gap:4px;min-height:60px;padding:6px;background:none;color:var(--ink);font-size:14px;font-weight:500}#cuenta .acc .x{color:var(--no)}
+#cuenta .cifras{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;padding:14px 0;border:solid var(--line);border-width:1px 0;text-align:center}
+#cuenta .cifras b{display:block;color:var(--ink);font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}#cuenta .cifras span{display:block;font-size:13px;line-height:1.3;color:var(--soft)}
+#cuenta .menu{padding-block:4px}
+#cuenta .opcion{justify-content:flex-start;gap:14px;min-height:64px;padding:10px 0;border-radius:0;background:none;color:var(--ink);text-align:left;font-weight:400}#cuenta .opcion+.opcion{border-top:1px solid var(--line)}
+#cuenta .opcion>span{flex:1;min-width:0}#cuenta .opcion b{display:block;font-size:16px}#cuenta .opcion .s{display:block;line-height:1.35;overflow-wrap:anywhere}
 #cuenta .chico{width:auto;margin:0;min-height:44px;padding:0 14px;font-size:14px;flex:none}
 #cuenta .gente{display:flex;flex-wrap:wrap;gap:8px}
 #cuenta .gente .on{border-color:var(--ink);background:var(--sel)}
 #cuenta .turno-c+.turno-c{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 #cuenta .turno-c b{display:block;font-size:18px}#cuenta .turno-c b::first-letter{text-transform:uppercase}
 #cuenta .par{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#cuenta .par button{margin:0}
-#cuenta .barra{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:4px 0 10px}#cuenta .barra i{display:block;height:100%;border-radius:99px;background:var(--ink)}
-#cuenta ul{list-style:none;margin:0;padding:0}#cuenta li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}#cuenta li span:last-child{color:var(--soft);text-align:right}
+#cuenta .barra{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:4px 0 10px}#cuenta .barra i{display:block;height:100%;border-radius:99px;background:var(--va)}
+#cuenta ul{list-style:none;margin:0;padding:0}#cuenta li:first-child{border:0}#cuenta li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}#cuenta li span:last-child{color:var(--soft);text-align:right}
 #cuenta .codigo{font-size:26px;letter-spacing:.35em;text-align:center}
 #cuenta select{width:100%;font:16px "DM Sans",sans-serif;padding:9px 12px;min-height:46px;margin-top:4px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
 #cuenta .dice{color:var(--ink);font-weight:700;font-size:15px}#cuenta .dice:empty{display:none}
@@ -612,9 +626,9 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 
   // El botón de WhatsApp se corre mientras tapa el formulario o el calendario
   {
-    const wa = document.querySelector('.wa'), caja = document.querySelector('main > .card');
+    const wa = document.querySelector('.wa'), caja = document.querySelector('main > .card'), mi = $('cuenta');
     const mirar = () => {
-      const a = wa.getBoundingClientRect(), b = caja.getBoundingClientRect();
+      const a = wa.getBoundingClientRect(), b = (mi.hidden ? caja : mi).getBoundingClientRect();
       wa.classList.toggle('aparte', !!b.height && !caja.querySelector('.gracias') && a.left < b.right && a.right > b.left && a.top - 12 < b.bottom && a.bottom > b.top);
     };
     addEventListener('scroll', mirar, { passive: true });
@@ -1731,6 +1745,14 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     const dia = f => new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(f + 'T12:00:00Z')).replace(',', '');
     const corto = f => Number(f.slice(8)) + ' de ' + MESES[f.slice(5, 7) - 1] + (ctaDatos.hoy.slice(0, 4) === f.slice(0, 4) ? '' : ' de ' + f.slice(0, 4));
     const cumpleTexto = x => Number(x.slice(0, 2)) + ' de ' + MESES[x.slice(3) - 1];
+    const ICONO = {
+      vuelve: '<path d="m14 6-6 6 6 6"/>', sigue: '<path d="m9 6 6 6-6 6"/>',
+      mueve: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15h6M13 13l2 2-2 2"/>',
+      cancela: '<circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6M15 9l-6 6"/>',
+      datos: '<circle cx="12" cy="8" r="4"/><path d="M4 20.5c.8-4 4-6 8-6s7.2 2 8 6"/>',
+      salir: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>'
+    };
+    const icono = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONO[k]}</svg>`;
     const guardarPase = x => { ctaPase = x; try { x ? localStorage.setItem(LUGAR, x) : localStorage.removeItem(LUGAR); } catch {} };
     try { ctaPase = localStorage.getItem(LUGAR); } catch {}
     const abierta = () => location.hash === '#mi-cuenta';
@@ -1767,7 +1789,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 
     function pintar() {
       if (!abierta()) return;
-      const cab = `<div class="cta-top"><h1>Mi cuenta</h1><button type="button" class="ghost chico" data-a="cerrar">Volver</button></div>`;
+      const volver = `<button type="button" class="ghost chico vuelve" data-a="cerrar">${icono('vuelve')}Volver</button>`, cab = volver + '<h1>Mi cuenta</h1>';
       if (ctaPaso === 'apagada') { c.innerHTML = cab + '<div class="card"><p>Por ahora esta parte no está disponible. Podés reservar como siempre.</p></div>'; return; }
       if (ctaPaso === 'codigo' || ctaPaso === 'codigoNuevo') {
         const m = ctaPaso === 'codigo' ? ctaMail : ctaNuevo;
@@ -1786,16 +1808,23 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       if (!ctaDatos) { c.innerHTML = cab + `<div class="card">${ctaDice ? dice(ctaDice) + '<button type="button" class="ghost" data-a="traer">Probar de nuevo</button>' : '<p class="s" id="ctaDice" role="status">Buscando tus turnos…</p>'}</div>`; return; }
       const g = ctaDatos.gente, x = g[ctaQuien] || g[ctaQuien = 0], regalo = ctaDatos.regalo;
       if (ctaPaso === 'datos') { pintarDatos(cab, x); return; }
-      const dias = n => n + (n === 1 ? ' día' : ' días');
-      c.innerHTML = cab + (g.length > 1 ? `<div class="gente" role="group" aria-label="De quién">${g.map((y, i) => `<button type="button" class="ghost chico${y === x ? ' on' : ''}" data-a="quien" data-v="${i}" aria-pressed="${y === x}">${esc(y.n)}</button>`).join('')}</div>` : `<p>Hola, <b>${esc(x.n)}</b> 👋</p>`) + dice(ctaDice) +
-        `<div class="card"><h2>${x.prox.length > 1 ? 'Próximos turnos' : 'Próximo turno'}</h2>${x.prox.map((t, i) => `<div class="turno-c"><b>${esc(dia(t.f))}, ${esc(t.h)} hs</b><span class="s">${esc(t.s)}</span>${t.pago === 'si' ? '<p>✔ Ya está pago.</p>' : t.pago === 'dice' ? '<p class="s">Me avisaste que transferiste. Cuando vea la plata, queda confirmado.</p>' : ''}<div data-pago="${i}">${t.pago === 'puede' ? `<button type="button" data-a="pagar" data-v="${i}">${ctaDatos.pct ? `Pagar ahora con ${Number(ctaDatos.pct)}% de descuento` : 'Pagar ahora por transferencia'}</button>` : ''}</div><div class="par"><button type="button" class="ghost" data-a="reprogramar" data-v="${i}">Reprogramar</button><button type="button" class="ghost" data-a="cancelar" data-v="${i}">Cancelar</button></div></div>`).join('') || '<p class="s">No tenés turnos reservados.</p><button type="button" data-a="cerrar">Reservar un turno</button>'}</div>` +
+      const entre = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5), dias = n => n + (n === 1 ? ' día' : ' días');
+      // Las visitas que llegan son las últimas: con esas alcanza para saber cada cuánto viene
+      const fechas = [...new Set((x.hist || []).map(t => t.f))], cada = fechas.length > 2 ? Math.round(entre(fechas[fechas.length - 1], fechas[0]) / (fechas.length - 1)) : 0;
+      const cifra = (n, t) => `<div><b>${n}</b><span>${t}</span></div>`;
+      const cuando = t => { const n = entre(ctaDatos.hoy, t.f); return n < 1 ? 'hoy' : n === 1 ? 'mañana' : 'en ' + n + ' días'; };
+      const fila = (a, ic, t, d) => `<button type="button" class="opcion" data-a="${a}">${icono(ic)}<span><b>${t}</b><span class="s">${d}</span></span>${a === 'salir' ? '' : icono('sigue')}</button>`;
+      c.innerHTML = volver + `<div class="quien-es"><span class="ini" aria-hidden="true">${esc(x.n.trim().split(/\s+/).filter((_, i, l) => !i || i === l.length - 1).map(y => [...y][0]).join('').toUpperCase())}</span><div><h1>Hola, ${esc(x.n.trim().split(/\s+/)[0])}</h1><span class="s">Mi cuenta</span></div></div>` +
+        (g.length > 1 ? `<div class="gente" role="group" aria-label="De quién">${g.map((y, i) => `<button type="button" class="ghost chico${y === x ? ' on' : ''}" data-a="quien" data-v="${i}" aria-pressed="${y === x}">${esc(y.n)}</button>`).join('')}</div>` : '') + dice(ctaDice) +
+        (x.prox.map((t, i) => `<div class="card prox"><p class="pr">${i ? 'Después' : 'Próximo turno'}, ${cuando(t)}</p><b class="dia">${esc(dia(t.f))}, <span style="white-space:nowrap">${esc(t.h)} hs</span></b><span class="s">${esc(t.s)}</span>${t.pago === 'si' ? '<p class="ok">✓ Ya está pago</p>' : t.pago === 'dice' ? '<p class="s">Me avisaste que transferiste. Cuando vea la plata, queda confirmado.</p>' : ''}<div data-pago="${i}">${t.pago === 'puede' ? `<button type="button" data-a="pagar" data-v="${i}">${ctaDatos.pct ? `Pagar ahora con ${Number(ctaDatos.pct)}% de descuento` : 'Pagar ahora por transferencia'}</button>` : ''}</div><div class="acc"><button type="button" data-a="reprogramar" data-v="${i}">${icono('mueve')}Reprogramar</button><button type="button" class="x" data-a="cancelar" data-v="${i}">${icono('cancela')}Cancelar</button></div></div>`).join('') || '<div class="card"><p class="s">No tenés turnos reservados.</p><button type="button" data-a="cerrar">Reservar un turno</button></div>') +
         (x.suelto ? '<p class="s">Con este mail veo solo este turno. Si antes reservaste con otro mail, entrá con ese. También puedo unirlos yo.</p>' :
+          (x.v ? `<div class="cifras">${cifra(Number(x.v), x.v === 1 ? 'visita' : 'visitas')}${cada ? cifra(cada, 'días entre visitas') : ''}${fechas[0] ? cifra(entre(fechas[0], ctaDatos.hoy), 'días desde la última') : ''}</div>` : '') +
           (x.saldo ? `<div class="card"><h2>Saldo a favor</h2><p><b>Tenés ${plata(x.saldo.m)} para usar hasta el ${esc(corto(x.saldo.v))}.</b></p><p class="s">Se descuenta solo en tu próximo turno.</p></div>` : '') +
           (x.premio ? `<div class="card"><h2>Premio</h2><p><b>${esc(x.premio.t)}</b></p><div class="barra" aria-hidden="true"><i style="width:${Number(x.premio.k)}%"></i></div><p>${esc(x.premio.d)}</p>${x.premio.chico ? `<p class="s">${esc(x.premio.chico)}</p>` : ''}</div>` : '') +
           (regalo || x.cum ? `<div class="card"><h2>🎂 Tu cumpleaños</h2><p>${x.cum ? esc(cumpleTexto(x.cum)) + '.' : ''} ${regalo ? `${x.cum ? 'Tenés' : 'Decime qué día cumplís y tenés'} ${regalo.desc}% de descuento${regalo.dias ? `, desde ${dias(regalo.dias)} antes hasta ${dias(regalo.dias)} después` : ' ese día'}.` : ''}</p>${x.cum ? '' : '<button type="button" class="ghost" data-a="datos">Poner mi cumpleaños</button>'}</div>` : '') +
-          `<div class="card"><h2>${x.v ? `Viniste ${x.v} ${x.v === 1 ? 'vez' : 'veces'}` : 'Tus visitas'}</h2>${x.hist.length ? `<ul>${x.hist.map(t => `<li><span>${esc(corto(t.f))}</span><span>${esc(t.s)}</span></li>`).join('')}</ul>` : '<p class="s">Acá vas a ver cada vez que vengas.</p>'}</div>` +
-          `<div class="card"><h2>Tus datos</h2><ul><li><span>Nombre</span><span>${esc(x.n)}</span></li><li><span>WhatsApp</span><span>${esc(x.t || 'Sin cargar')}</span></li><li><span>Mail</span><span style="overflow-wrap:anywhere">${esc(ctaDatos.mail)}</span></li></ul>${x.espera ? '<p class="s">Pediste un cambio. Lo reviso y queda.</p>' : ''}<button type="button" class="ghost" data-a="datos">Cambiar mis datos</button></div>`) +
-        '<button type="button" class="ghost" data-a="salir">Salir de mi cuenta</button>';
+          `<div class="card"><h2>Tus últimas visitas</h2>${x.hist.length ? `<ul>${x.hist.map(t => `<li><b>${esc(corto(t.f))}</b><span>${esc(t.s)}</span></li>`).join('')}</ul>` : '<p class="s">Acá vas a ver cada vez que vengas.</p>'}</div>` +
+          (x.espera ? '<p class="s">Pediste un cambio en tus datos. Lo reviso y queda.</p>' : '')) +
+        `<div class="card menu">${x.suelto ? '' : fila('datos', 'datos', 'Cambiar mis datos', [x.t || 'Sin WhatsApp', ctaDatos.mail].map(esc).join('<br>'))}${fila('salir', 'salir', 'Salir de mi cuenta', 'En este celular o compu')}</div>`;
     }
     function pintarDatos(cab, x) {
       const dias = Array.from({ length: 31 }, (_, i) => [dosCifras(i + 1), i + 1]);
