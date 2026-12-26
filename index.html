@@ -193,11 +193,29 @@ footer{padding-bottom:84px!important}
 .wa svg{animation:wa-saluda 5s ease-in-out 2s infinite}
 .wa::before{content:"";position:absolute;inset:0;border-radius:50%;background:#25d366;z-index:-1;opacity:0;animation:wa-onda 5s ease-out 2s infinite}
 .wa:hover,.wa:hover svg{animation-play-state:paused}
+/* No tapa el formulario ni el calendario: aparece cuando quedan atrás */
+.wa.aparte{visibility:hidden;opacity:0;pointer-events:none;animation:none}.wa.aparte::before{animation:none}
+.wa{transition:opacity .2s,visibility .2s}@media(prefers-reduced-motion:reduce){.wa{transition:none}}
 @keyframes wa-late{0%,16%,100%{transform:scale(1)}4%{transform:scale(1.12)}8%{transform:scale(1)}12%{transform:scale(1.08)}}
 @keyframes wa-saluda{0%,18%,100%{transform:rotate(0)}4%{transform:rotate(-12deg)}8%{transform:rotate(12deg)}12%{transform:rotate(-8deg)}15%{transform:rotate(5deg)}}
 @keyframes wa-onda{0%{transform:scale(1);opacity:.55}24%,100%{transform:scale(1.75);opacity:0}}
 @media(prefers-reduced-motion:reduce){.wa,.wa svg,.wa::before{animation:none}}
 /* Datos recordados */
+/* A quien ya reservó desde acá lo saluda y va directo al servicio */
+.hola{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:4px 0 14px;border-bottom:1px solid var(--line)}.hola[hidden]{display:none}
+.hola .ini{flex:none;display:grid;place-items:center;width:46px;height:46px;border:1.5px solid var(--line);border-radius:50%;font-weight:700}
+.hola p{flex:1;min-width:0;margin:0;font-size:14px;line-height:1.35;color:var(--soft)}.hola b{display:block;font-size:18px;color:var(--ink);overflow-wrap:anywhere}
+.hola button{all:unset;box-sizing:border-box;flex:none;min-height:44px;padding:0 4px;display:flex;align-items:center;cursor:pointer;font-size:15px;text-decoration:underline;text-underline-offset:3px}.hola button:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
+/* Barra fija: acompaña mientras se ve el formulario. Con el teclado abierto se suelta, para no tapar lo que escriben. */
+#paso1{--b:clamp(16px,3vw,26px)}
+.pie{position:sticky;bottom:0;z-index:6;display:flex;align-items:center;gap:14px;margin:0 calc(-1*var(--b)) calc(-1*var(--b));padding:12px var(--b);border-top:1px solid var(--line);border-radius:0 0 17px 17px;background:var(--paper)}
+.pie button{flex:1;width:auto;padding:0 14px}
+.suma{flex:none;margin:0;font-size:13px;line-height:1.3;color:var(--soft)}.suma[hidden]{display:none}.suma b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}.suma s{margin-right:6px;font-size:14px}
+#paso1:has(input:not([type=checkbox]):focus) .pie{position:static}
+.en-puntual .puntual-dice{margin-top:calc(var(--b) + 12px)}
+html:has(#paso1:not([hidden])){scroll-padding-bottom:96px}
+@media(max-width:600px){#paso1{--b:14px}.pie{border-radius:0 0 13px 13px}.pie button{font-size:16px;padding:0 10px}}
+@media(max-width:340px){.pie{flex-wrap:wrap}.pie button{flex:1 1 100%}}
 .yo{font-size:13px;color:var(--soft);margin:-4px 0 12px}.yo[hidden]{display:none}
 .yo button{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
 /* Agregar al calendario */
@@ -453,6 +471,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     <div id="mis" hidden></div>
     <div id="puntual" class="puntual" hidden></div>
     <form id="paso1" novalidate>
+      <div class="hola" id="hola" hidden></div>
+      <div id="misDatos">
       <p class="yo" id="yo" hidden></p>
       <h2>Tus datos</h2>
       <div class="row">
@@ -464,9 +484,10 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
         <small>Sin 0 ni 15. Ej: 3562 123456</small><span class="err" id="e-whatsapp"></span>
       </label>
       <label for="email">Mail<input id="email" name="email" type="email" autocomplete="email" placeholder="tunombre@mail.com" required><span class="err" id="e-email"></span></label>
+      </div>
       <p class="aviso-cta" id="avisoCta" hidden></p>
       <fieldset>
-        <legend style="margin-bottom:4px">Servicio que querés</legend>
+        <legend id="tServicio" style="margin-bottom:4px">Servicio que querés</legend>
         <p class="svc-dice" style="margin:0 0 16px">Podés elegir más de uno.</p>
         <div class="svcs" id="svcs"></div>
         <span class="err" id="e-servicio"></span>
@@ -478,7 +499,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
         <div class="fecha"><select id="cumDia" aria-label="Día de tu cumpleaños"><option value="">Día</option></select><select id="cumMes" aria-label="Mes de tu cumpleaños"><option value="">Mes</option></select></div>
         <p id="cumAviso" role="status"></p>
       </details>
-      <button type="submit" id="seguir">Elegir día y horario</button>
+      <div class="pie"><p class="suma" id="suma" hidden></p><button type="submit" id="seguir">Elegir día y horario</button></div>
       <p class="puntual-dice" id="puntDice" role="status" hidden></p>
     </form>
 
@@ -589,6 +610,20 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const err = (k, m) => { $('e-' + k).textContent = m; return !m; };
 
+  // El botón de WhatsApp se corre mientras tapa el formulario o el calendario
+  {
+    const wa = document.querySelector('.wa'), caja = document.querySelector('main > .card');
+    const mirar = () => {
+      const a = wa.getBoundingClientRect(), b = caja.getBoundingClientRect();
+      wa.classList.toggle('aparte', !!b.height && !caja.querySelector('.gracias') && a.left < b.right && a.right > b.left && a.top - 12 < b.bottom && a.bottom > b.top);
+    };
+    addEventListener('scroll', mirar, { passive: true });
+    addEventListener('resize', mirar);
+    new ResizeObserver(mirar).observe(caja);
+    new ResizeObserver(mirar).observe(document.body);
+    mirar();
+  }
+
   function pintarServicios() {
     const antes = elegidos().map(e => e.dataset.n);
     $('svcs').innerHTML = servicios.map((v, i) => { const [ic, n] = partes(v);
@@ -597,7 +632,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   function elegidos() { return [...document.querySelectorAll('input[name=servicio]:checked')]; }
   pintarServicios();
 
-  // El precio de lo elegido, todo sumado. Solo si se pudo leer de la agenda: antes que uno viejo, no muestra nada.
+  // El precio: en el globito, el del servicio que tocó; en la barra, todo sumado. Solo si se pudo leer de la agenda: antes que uno viejo, no muestra nada.
   const llano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   const esUnCorte = n => /\bcorte/.test(llano(n));
   const numeroDe = v => Number(((v || '').match(/\$\s*([\d.]+)$/) || ['', ''])[1].replace(/\./g, ''));
@@ -617,7 +652,9 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   }
   function verPrecio() {
     const l = elegidos(), e = l.includes(ultimoSvc) ? ultimoSvc : l[l.length - 1], c = cuentaDe(), hay = document.querySelector('.globo');
-    const p = !c ? '' : (c.queda < c.total ? `<s>${plata(c.total)}</s>` : '') + plata(c.queda);
+    const p = c ? plata(numeroDe(servicios[e.value])) : '';
+    $('suma').hidden = !l.length;
+    $('suma').innerHTML = l.length ? `${l.length} ${l.length === 1 ? 'servicio' : 'servicios'}` + (c ? `<b>${c.queda < c.total ? `<s>${plata(c.total)}</s>` : ''}${plata(c.queda)}</b>` : '') : '';
     $('svcDice').textContent = [cambioCorte, c ? c.dice : ''].filter(Boolean).join(' ');
     if (hay && hay.parentNode === e?.parentNode && hay.innerHTML === p) return;
     hay?.remove();
@@ -1142,8 +1179,19 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   // Recordar los datos del cliente en este dispositivo
   function cargarCliente() {
     ponerCliente();
+    verDatos();
     verCumple();
   }
+  // Con los datos completos de la última vez, saluda y los esconde. "Cambiar" los muestra.
+  function verDatos(si) {
+    const c = guardado(), conoce = !si && !!(c.nombre && c.apellido && c.whatsapp && c.email);
+    $('misDatos').hidden = conoce;
+    $('hola').hidden = !conoce;
+    $('hola').innerHTML = conoce ? `<span class="ini" aria-hidden="true">${esc([...c.nombre][0] + [...c.apellido][0]).toUpperCase()}</span><p><b>Hola de nuevo, ${esc(c.nombre)}</b>Uso tus datos de la última vez</p><button type="button" id="cambiarDatos" aria-label="Cambiar mis datos">Cambiar</button>` : '';
+    $('tServicio').textContent = conoce ? '¿Qué te hacés hoy?' : 'Servicio que querés';
+    $('s1').textContent = conoce ? '1. Tu servicio' : '1. Tus datos';
+  }
+  $('hola').addEventListener('click', e => { if (e.target.id === 'cambiarDatos') { verDatos(true); $('nombre').focus(); } });
   function ponerCliente() {
     const c = guardado();
     if (!c.nombre) { $('yo').hidden = true; return; }
@@ -1182,7 +1230,11 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       err('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? dudoso('mail', email, MAIL.test(email), 'Revisá el mail, parece mal escrito.') : 'Revisá el mail'),
       err('servicio', svcs.length ? '' : 'Elegí al menos un servicio')
     ].every(Boolean);
-    if (!ok) { document.querySelector('.err:not(:empty)')?.closest('label,fieldset')?.querySelector('input')?.focus(); return; }
+    if (!ok) {
+      if (['nombre', 'apellido', 'whatsapp', 'email'].some(k => $('e-' + k).textContent)) verDatos(true);
+      document.querySelector('.err:not(:empty)')?.closest('label,fieldset')?.querySelector('input')?.focus();
+      return;
+    }
 
     const cumple = cumpleElegido() || cumpleGuardado();
     const cumples = (guardado().cumples || []).filter(x => x[0] !== persona());
@@ -1647,6 +1699,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     if (limpiar === 'todo') $('paso1').reset();
     if (limpiar) { $('cumDia').value = $('cumMes').value = ''; $('cumple').open = false; }
     cargarCliente();
+    // Si vuelve a corregir, o reserva otro turno (puede ser para otra persona), los datos quedan a la vista
+    if (limpiar === 'servicio' || (!limpiar && modo === 'nuevo')) verDatos(true);
     cambioCorte = '';
     if (limpiar) document.querySelectorAll('input[name=servicio]').forEach(r => r.checked = false);
     verPrecio();
