@@ -1819,7 +1819,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     function pct(n) { return '<b>' + (n === 100 ? 'gratis' : n + '%') + '</b>'; }
     // Los meses solo importan si son menos que los cortes: para venir en 6 meses distintos ya hacen falta 6 cortes.
     function gana() {
-      return '<p>Cada <b>' + pl(k.cortes, 'corte', 'cortes') + '</b>' + (k.meses < k.cortes ? ', o al venir en <b>' + pl(k.meses, 'mes', 'meses') + '</b> distintos' : '') + ', el siguiente ' + (k.desc === 100 ? '' : 'con ') + pct(k.desc) + '.' + (g.cumOn ? ' En su cumpleaños, ' + pct(k.cum) + '.' : '') + (k.fijo ? ' Además, <b>' + k.fijo + '%</b> fijo en todos sus cortes.' : '') + '</p>';
+      return '<p>Cada <b>' + pl(k.cortes, 'corte', 'cortes') + '</b>' + (k.meses < k.cortes ? ', o al venir en <b>' + pl(k.meses, 'mes', 'meses') + '</b> distintos' : '') + ', el siguiente ' + (k.desc === 100 ? '' : 'con ') + pct(k.desc) + '.' + (g.cumOn ? ' En su cumpleaños, ' + pct(k.cum) + '.' : '') + (k.fijo ? ' Además, <b>' + k.fijo + '%</b> fijo en todos sus cortes.' : '') + (k.todo ? ' El descuento es sobre <b>todo el turno</b>, no solo el corte.' : '') + '</p>';
     }
     function vistaCat() {
       var n = esc(k.n || 'de esta categoría'), nueva = !C.reglas.cats.some(function (x) { return x.id === k.id; });
@@ -1834,7 +1834,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         }) +
         parte('gana', '¿Qué gana?', gana(), function () {
           return paso('cortes', 'Cada cuántos cortes', 1, 1, 50) + (k.meses < k.cortes ? paso('meses', 'O meses en los que vino', 1, 1, 24) : '') + paso('desc', 'Descuento en el siguiente', 5, 5, 100, '%') + '<p class="s">' + preciosCorte(k.desc) + ' Se redondea a $1.000.</p>' +
-            cumple() + paso('fijo', 'Fijo, en todos sus cortes', 5, 0, 100, '%') + '<p class="s">' + (k.fijo ? preciosCorte(k.fijo) + ' ' : '') + 'No se suman: en cada turno va el que más le conviene.</p>';
+            cumple() + paso('fijo', 'Fijo, en todos sus cortes', 5, 0, 100, '%') + '<p class="s">' + (k.fijo ? preciosCorte(k.fijo) + ' ' : '') + 'No se suman: en cada turno va el que más le conviene.</p>' +
+              (k.todo === undefined ? '' : '<div class="r"><div><b>Descuento sobre todo el turno</b><p class="s">Si se corta y además se hace la barba, le rebaja las dos cosas. Apagado, solo el corte.</p></div>' + llave('catTodo', k.todo, 'Descuento sobre todo el turno') + '</div>');
         }) +
         vistaQuienes(k) + (nueva ? '' : parte('nombre', 'Nombre y color', '<p class="s">' + (k.ve ? 'El cliente la ve en la web.' : 'El cliente no la ve.') + '</p>', function () { return nombre; })) + borraCat(k);
     }
@@ -2417,7 +2418,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     rg: function (v) { u.rg = v; u.cq = ''; u.marcas = {}; u.catBorra = u.catTodos = false; u.catVer = ''; u.catOrd = false; avisar(''); scrollTo(0, 0); },
     catMas: function () {
       var g = u.reglas, usados = g.cats.map(function (k) { return k.co; }), co = [0, 1, 2, 3, 4].filter(function (i) { return usados.indexOf(i) < 0; })[0] || 0, id = 'k' + Math.random().toString(36).slice(2, 9);
-      g.cats.push({ id: id, n: '', ve: true, solo: false, co: co, cortes: g.cortes, meses: g.meses, desc: g.desc, cum: g.cum, fijo: 0, fc: 4, fd: 6, fs: 3, fm: g.fm });
+      g.cats.push({ id: id, n: '', ve: true, solo: false, co: co, cortes: g.cortes, meses: g.meses, desc: g.desc, cum: g.cum, fijo: 0, fc: 4, fd: 6, fs: 3, fm: g.fm, todo: g.cats[0] && g.cats[0].todo === undefined ? undefined : false });
       HACER.rg('cat:' + id);
     },
     catOrd: function () { u.catOrd = !u.catOrd; },
@@ -2425,6 +2426,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     catVer: function (v) { u.catVer = u.catVer === v ? '' : v; },
     catCo: function (i) { catAbierta().co = Number(i); },
     catVe: function () { var k = catAbierta(); k.ve = !k.ve; },
+    catTodo: function () { var k = catAbierta(); k.todo = !k.todo; },
     catSolo: function () { var k = catAbierta(); k.solo = !k.solo; },
     catTodos: function () { u.catTodos = true; },
     catBorra: function () { u.catBorra = !u.catBorra; },

@@ -665,10 +665,11 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     // El del premio y el fijo de su categoría son sobre el corte; el de cumpleaños, sobre todo. No se suman: va el que más conviene.
     const redondo = (p, desc) => Math.round(Math.round(p * (100 - desc) / 100) / 1000) * 1000;
     const corte = !d ? 0 : l.reduce((a, x) => a + ((llano(x[0]) in d.suma ? d.suma[llano(x[0])] : esUnCorte(x[0])) ? x[1] : 0), 0);
-    const conPremio = d && d.premio && corte ? redondo(corte, d.premio) + total - corte : total, conCumple = d && d.cumple ? redondo(total, d.cumple.pct) : total, conFijo = d && d.fijo && corte ? redondo(corte, d.fijo) + total - corte : total;
+    const sobre = corte && d.todo ? total : corte, donde = d && d.todo ? 'en todo el turno' : 'en el corte'; // cada categoría dice sobre qué va
+    const conPremio = d && d.premio && corte ? redondo(sobre, d.premio) + total - sobre : total, conCumple = d && d.cumple ? redondo(total, d.cumple.pct) : total, conFijo = d && d.fijo && corte ? redondo(sobre, d.fijo) + total - sobre : total;
     const precio = Math.min(conPremio, conCumple, conFijo), usa = d && d.saldo ? Math.min(precio, d.saldo.m) : 0, queda = precio - usa, dia = f => Number(f.slice(8)) + '/' + Number(f.slice(5, 7));
     const deSaldo = usa ? `💚 Usás ${plata(usa)} de tu saldo a favor, si venís hasta el ${dia(d.saldo.v)}. ${queda ? 'Te queda por pagar ' + plata(queda) + '.' : 'No tenés que pagar nada.'}` : '';
-    return { total, queda, dice: (precio === total ? '' : conFijo === precio ? `⭐ ${d.cat ? `Por ser cliente ${d.cat}: ` : 'Tenés '}${d.fijo}% de descuento en el corte.` : conPremio <= conCumple ? `🎁 Con tu premio: ${d.premio}% de descuento en el corte.` : `🎂 Con tu regalo de cumple: ${d.cumple.pct === 100 ? 'gratis' : d.cumple.pct + '% de descuento'} si venís del ${dia(d.cumple.desde)} al ${dia(d.cumple.hasta)}.`) + (deSaldo ? (precio === total ? '' : ' ') + deSaldo : '') };
+    return { total, queda, dice: (precio === total ? '' : conFijo === precio ? `⭐ ${d.cat ? `Por ser cliente ${d.cat}: ` : 'Tenés '}${d.fijo}% de descuento ${donde}.` : conPremio <= conCumple ? `🎁 Con tu premio: ${d.premio}% de descuento ${donde}.` : `🎂 Con tu regalo de cumple: ${d.cumple.pct === 100 ? 'gratis' : d.cumple.pct + '% de descuento'} si venís del ${dia(d.cumple.desde)} al ${dia(d.cumple.hasta)}.`) + (deSaldo ? (precio === total ? '' : ' ') + deSaldo : '') };
   }
   function verPrecio() {
     const l = elegidos(), e = l.includes(ultimoSvc) ? ultimoSvc : l[l.length - 1], c = cuentaDe(), hay = document.querySelector('.globo');
@@ -1832,7 +1833,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       // Su categoría, o cuánto le falta para la siguiente
       const van = (n, uno, varios) => `${Number(n)} ${Number(n) === 1 ? uno : varios}`, cortes = n => van(n, 'corte', 'cortes'), meses = n => van(n, 'mes', 'meses');
       const ganas = (t, y) => {
-        const l = [y.fijo ? `✂️ ${Number(y.fijo)}% en cada corte` : '', y.premio ? `${y.fijo ? '🎁' : '✂️'} Cada ${cortes(y.premio.c)}, ${y.premio.d === 100 ? 'el siguiente gratis' : `${Number(y.premio.d)}% en el siguiente`}` : '', y.cum ? `🎂 ${y.cum === 100 ? 'Turno gratis' : Number(y.cum) + '%'} en tu cumpleaños` : ''].filter(Boolean);
+        const l = [y.fijo ? `✂️ ${Number(y.fijo)}% en cada corte` : '', y.premio ? `${y.fijo ? '🎁' : '✂️'} Cada ${cortes(y.premio.c)}, ${y.premio.d === 100 ? 'el siguiente gratis' : `${Number(y.premio.d)}% en el siguiente`}` : '', y.todo && (y.fijo || y.premio) ? '💈 El descuento es sobre todo lo que te hagas ese día, no solo el corte' : '', y.cum ? `🎂 ${y.cum === 100 ? 'Turno gratis' : Number(y.cum) + '%'} en tu cumpleaños` : ''].filter(Boolean);
         return l.length ? `<p class="gana"><b>${t}</b></p>${l.map(q => `<p>${q}</p>`).join('')}` : '';
       };
       const subir = y => {
