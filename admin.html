@@ -117,6 +117,7 @@ label.bot{position:relative;cursor:pointer;text-align:center}label.bot input{pos
 @media(min-width:900px){.fotos{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .fila{display:flex;flex-wrap:wrap;gap:10px}
 .s{color:#b5b2ad;font-size:15px}
+.cfs{padding-block:4px}.cf+.cf{border-top:1px solid #363636}.cfr{display:flex;align-items:center;gap:14px}.cfr>button:first-child{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:6px 0;border:0;border-radius:0;background:none;text-align:left;font-weight:400}.cfr b{display:block}.cfr .s{display:block;line-height:1.3}.cfr button>span .s{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.cfr .sw{flex:none}.cfe{padding:4px 0 16px}
 .linea{border-bottom:1px solid #363636;padding-bottom:12px}.linea:last-child{border:0;padding:0}
 .horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
 .horas button{padding:6px 4px;min-height:52px}
@@ -488,9 +489,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function vistaDeco(donde) {
     var o = conDeco(donde), l = donde === 'f' ? decosDe(o) : DECO.c, es = l.filter(function (x) { return x[0] === o.k; })[0];
     if (!es) return '<p class="s">Para elegir la decoración falta pegar el .gs nuevo.</p>';
-    return '<div class="col" style="gap:8px" role="group" aria-label="Decoración"><b style="font-weight:500">Decoración</b><div class="dos">' + l.map(function (x) {
-      return boton('deco', x[1], ' data-v="' + donde + x[0] + '" class="' + (x === es ? 'on' : '') + '" aria-pressed="' + (x === es) + '"');
-    }).join('') + '</div><p class="s">' + es[2] + '</p>' +
+    return '<div class="col" style="gap:8px"><label>Decoración<select data-deco="' + donde + '">' + l.map(function (x) { return '<option value="' + x[0] + '"' + (x === es ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label><p class="s">' + es[2] + '</p>' +
       (o.k && o.k !== 'papelitos' && o.k !== 'nada' ? '<div class="r"><span>Con movimiento</span>' + llave('decoMov', !o.q, 'Con movimiento', ' data-v="' + donde + '"') + '</div>' : '') + '</div>';
   }
   function textoAviso(c, m) { m = m.trim(); return (m ? m + ': ' + c.txt : mayus(c.txt)) + '.' + (c.d > E.hoy ? ' ¡Reservá con tiempo!' : ''); }
@@ -1655,20 +1654,26 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function vistaCarteles() {
     if (!E.car) return solapas() + '<div class="ojo"><p>Falta pegar el código nuevo en Apps Script y actualizar las dos implementaciones.</p></div>';
     var c = u.car, l = c.libre, avisos = E.cerrados.filter(function (x) { return x.av; });
-    return solapas() + faltaWeb() + '<div class="g"><div class="card col"><div class="r"><h2>Cartel libre</h2>' + llave('carOn', l.on, 'Mostrar el cartel') + '</div><p class="s">Sale arriba de todo en tu web. Para los días que no atendés, el aviso se pone en Disponibilidad.</p>' +
-      '<label>Qué dice<textarea rows="3" maxlength="160" data-w="t" placeholder="El 24 y el 31 atiendo de 8 a 14 hs.">' + esc(l.t) + '</textarea></label>' +
-      '<div class="dos">' + campoFecha('Desde', 'd', l.d, 'Hoy') + campoFecha('Hasta', 'h', l.h, 'Sin fecha') + '</div>' + vistaDeco('l') +
-      (avisos.length ? '<p class="s">Además, tenés ' + pl(avisos.length, 'aviso', 'avisos') + ' de días que no atendés.</p>' : '') + '</div>' +
-      '<div class="card col"><h2>Fiestas</h2><p class="s">El saludo sale debajo del título de tu web, y se pone y se saca solo todos los años.</p>' + c.fiestas.map(function (f, i) {
-        var ed = u.edF === i, v = ' data-v="' + i + '"';
-        var es = decosDe(f).filter(function (x) { return x[0] === f.k; })[0], otra = tapa(f), cambio = f.s && (f.d !== f.s[0] || f.h !== f.s[1]);
-        return '<div class="col linea" style="gap:' + (ed ? 12 : 4) + 'px"><div class="r"><div><b>' + esc(f.n || 'Fiesta nueva') + '</b><p class="s">' + (f.d && f.h ? rango(f.d, f.h) + '.' : 'Falta la fecha.') + ' ' + (f.deco && !f.s ? esc(f.deco) : es && es[0] && es[0] !== 'nada' ? es[1] + '.' : '') + '</p>' + (otra ? '<p class="s falta">' + rango(otra.d, otra.h) + ' se ve ' + esc(otra.n) + '.</p>' : '') + '</div>' + llave('fOn', f.on, f.n, v) + '</div>' +
-          (ed ? (f.id ? '' : '<label>Nombre<input type="text" maxlength="40" data-w="fn" value="' + esc(f.n) + '"></label>') +
-            (f.id && !f.s ? '<p class="s falta">Para cambiar las fechas' + (f.deco ? ' y la decoración' : '') + ' falta pegar el código nuevo en Apps Script.</p>' : '<div class="dos">' + campoFecha('Desde', 'fd', f.d, 'Elegí') + campoFecha('Hasta', 'fh', f.h, 'Elegí') + '</div>') +
-            (cambio ? '<p class="s">Queda así para todos los años. ' + boton('fSiempre', 'Volver a las fechas de siempre', v + ' class="lk" style="min-height:0"') + '</p>' : '') +
-            '<label>Saludo' + (f.id ? ' (vacío: el de siempre)' : '') + '<textarea rows="2" maxlength="90" data-w="ft">' + esc(f.t) + '</textarea></label>' + (f.deco && !f.s ? '' : vistaDeco('f')) : '') +
-          '<div class="fila">' + boton('fEd', ed ? 'Listo' : 'Editar', v + ' class="lk" aria-expanded="' + ed + '" aria-label="' + (ed ? 'Listo: ' : 'Editar: ') + esc(f.n) + '"') + (ed && !f.id ? boton('fBorra', 'Borrar fiesta', v) : '') + '</div></div>';
-      }).join('') + boton('fMas', 'Agregar otra fiesta') + '</div></div>' +
+    // Cada uno es un renglón: se toca para cambiarlo, y la llave lo prende o lo apaga. Se abre de a uno (-2 es el cartel libre).
+    function renglon(i, nombre, dice, on, llaveA, adentro) {
+      var ed = u.edF === i, v = ' data-v="' + i + '"';
+      return '<div class="cf"><div class="cfr">' + boton('fEd', '<span><b>' + esc(nombre) + '</b><span class="s">' + dice + '</span></span>' + flecha(ed ? 'm1 14 5-5 5 5' : 'm1 10 5 5 5-5'), v + ' aria-expanded="' + ed + '" aria-label="' + (ed ? 'Listo: ' : 'Editar: ') + esc(nombre) + '"') + llave(llaveA, on, i === -2 ? 'Mostrar el cartel' : nombre, v) + '</div>' +
+        (ed ? '<div class="col cfe">' + adentro() + '</div>' : '') + '</div>';
+    }
+    function cerca(d, h) { function x(f) { return Number(f.slice(8)) + ' ' + dia(f).split(' de ')[1].slice(0, 3); } return d === h ? x(d) : (d.slice(0, 7) === h.slice(0, 7) ? Number(d.slice(8)) : x(d)) + ' al ' + x(h); }
+    return solapas() + faltaWeb() + '<div class="card lista cfs">' + renglon(-2, 'Cartel libre', l.t ? esc(l.t) : 'Un aviso arriba de todo', l.on, 'carOn', function () {
+      return '<label>Qué dice<textarea rows="2" maxlength="160" data-w="t" placeholder="El 24 y el 31 atiendo de 8 a 14 hs.">' + esc(l.t) + '</textarea></label>' +
+        '<div class="dos">' + campoFecha('Desde', 'd', l.d, 'Hoy') + campoFecha('Hasta', 'h', l.h, 'Sin fecha') + '</div>' + vistaDeco('l') +
+        '<p class="s">El aviso de un día que no atendés se pone en Disponibilidad.' + (avisos.length ? ' Ahora tenés ' + avisos.length + '.' : '') + '</p>';
+    }) + '</div><div class="card lista cfs">' + c.fiestas.map(function (f, i) {
+      var v = ' data-v="' + i + '"', otra = tapa(f), cambio = f.s && (f.d !== f.s[0] || f.h !== f.s[1]);
+      return renglon(i, f.n || 'Fiesta nueva', (f.d && f.h ? cerca(f.d, f.h) : 'Falta la fecha') + (otra ? '. <span class="falta">Del ' + cerca(otra.d, otra.h) + ' se ve ' + esc(otra.n) + '</span>' : ''), f.on, 'fOn', function () {
+        return (f.id ? '' : '<label>Nombre<input type="text" maxlength="40" data-w="fn" value="' + esc(f.n) + '"></label>') +
+          (f.id && !f.s ? '<p class="s falta">Para cambiar las fechas' + (f.deco ? ' y la decoración' : '') + ' falta pegar el código nuevo en Apps Script.</p>' : '<div class="dos">' + campoFecha('Desde', 'fd', f.d, 'Elegí') + campoFecha('Hasta', 'fh', f.h, 'Elegí') + '</div>') +
+          (cambio ? '<p class="s">Queda así para todos los años. ' + boton('fSiempre', 'Volver a las fechas de siempre', v + ' class="lk" style="min-height:0"') + '</p>' : '') +
+          '<label>Saludo' + (f.id ? ' (vacío: el de siempre)' : '') + '<textarea rows="2" maxlength="90" data-w="ft">' + esc(f.t) + '</textarea></label>' + (f.deco && !f.s ? '' : vistaDeco('f')) + (f.id ? '' : boton('fBorra', 'Borrar fiesta', v));
+      });
+    }).join('') + '</div><p class="s" style="margin:-4px 0 0">Las fiestas se ponen y se sacan solas todos los años.</p>' + boton('fMas', '＋ Agregar otra fiesta') +
       '<div class="dos" id="guardarW"' + (carSucio() ? '' : ' hidden') + ' style="position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));background:#161616;padding:8px 0">' + boton('carNo', 'Descartar') + boton('carSi', 'Guardar', ' class="pri"') + '</div>';
   }
 
@@ -2059,9 +2064,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       Object.keys(DATOS).forEach(function (k) { if (JSON.stringify(u.dat[k]) !== JSON.stringify(DATOS[k])) d[k] = u.dat[k]; });
       pedir('guardarDatos', [d], function () { u.dat = null; u.edD = -1; avisar(borro.some(function (k) { return E.datos[k] !== ''; }) ? 'Para que ese texto quede vacío, falta pegar el código nuevo en Apps Script.' : 'Guardado. En tu web puede tardar un minuto.'); });
     },
-    carOn: function () { u.car.libre.on = !u.car.libre.on; },
+    carOn: function () { var l = u.car.libre; l.on = !l.on; if (l.on && !l.t) u.edF = -2; },
     fOn: function (i) { u.car.fiestas[i].on = !u.car.fiestas[i].on; if (u.car.fiestas[i].on && !u.car.fiestas[i].id && !u.car.fiestas[i].t) u.edF = Number(i); },
-    deco: function (v) { conDeco(v[0]).k = v.slice(1); },
     decoMov: function (v) { var o = conDeco(v); o.q = !o.q; },
     fEd: function (i) { u.edF = u.edF === Number(i) ? -1 : Number(i); },
     fMas: function () { u.car.fiestas.push({ id: '', n: '', deco: '', t: '', on: true, d: '', h: '', k: u.car.libre.k === undefined ? undefined : '', q: false }); u.edF = u.car.fiestas.length - 1; },
@@ -2437,6 +2441,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       if (n === 's') u.anota.s = e.target.value; else u.anota.mas[n.slice(3)] = e.target.value;
       return dibujar();
     }
+    if (e.target.dataset.deco) { conDeco(e.target.dataset.deco).k = e.target.value; return dibujar(); }
     if (e.target.id === 'dura') { u.dura = Number(e.target.value); return dibujar(); }
     if (e.target.dataset.pg && e.target.tagName === 'SELECT') { u.pag[e.target.dataset.pg] = Number(e.target.value); return dibujar(); }
     if (e.target.dataset.mh) { u.msj[e.target.dataset.mh] = Number(e.target.value); return dibujar(); }
