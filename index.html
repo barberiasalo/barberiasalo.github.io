@@ -233,7 +233,8 @@ nav p a{color:inherit;text-decoration:none}
 @media(max-width:600px){footer{padding-bottom:84px}}
 .aviso-top{background:#f3f1ee;color:#161616;text-align:center;padding:10px 16px;font:500 15px/1.4 "DM Sans",sans-serif}
 .aviso-top p{margin:0;max-width:900px;margin-inline:auto;overflow-wrap:anywhere}.aviso-top p+p{margin-top:6px;padding-top:6px;border-top:1px solid #1616162e}
-.sin-fiesta #nieve,.sin-fiesta #fuegos,.sin-fiesta .cap-nieve,.sin-fiesta .luces,.sin-fiesta .estela,.sin-fiesta .gorrito,.sin-fiesta .papa{display:none!important}
+html:not(.navidad) :is(.cap-nieve,.gorrito,.papa),html:not(.anio) :is(#fuegos,.luces),html:not(.navidad):not(.anio) :is(#nieve,.estela),.quieta :is(#nieve,#fuegos,.estela){display:none!important}
+.quieta :is(.papa,.luces) *{animation:none!important}
 .aviso-top[hidden],.resena[hidden]{display:none}
 /* ===== Decoración de carteles y saludos: se elige en la admin (Mi web > Carteles) ===== */
 .aviso-top{position:relative}.aviso-top svg{display:block}
@@ -654,11 +655,10 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 
 
   const logoSiempre = document.querySelector('.logo-col').innerHTML;
-  // ===== Toque navideño: se muestra solo del 1/12 al 24/12 (después sigue el de Año Nuevo) =====
-  {
-    const h = new Date(), m = h.getMonth(), d = h.getDate();
-    if (m === 11 && d <= 24) {
-      $('fiestas').hidden = false; window.FIESTAS = '🎅'; document.documentElement.classList.add('navidad');
+  // Las decoraciones grandes. Cada una se arma una sola vez, la primera que hace falta; se muestran y se esconden con una clase en <html>.
+  const VESTIR = {
+    // ===== Toque navideño =====
+    navidad() {
       // Una capa fina de nieve sobre tarjetas y botones: montículos bajos al azar, con volumen, textura y brillo
       const nevar = () => document.querySelectorAll('.card, .donde-card, .fiestas, #paso1 button[type=submit], .resena').forEach((el, k) => {
         if (el.hidden || !el.offsetWidth) return;
@@ -740,31 +740,21 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
         const n = innerWidth < 600 ? 12 : 22;
         copos = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + 1.2, v: Math.random() * .5 + .25, o: Math.random() * Math.PI * 2 }));
         (function caer() {
+          requestAnimationFrame(caer);
+          if (!document.documentElement.classList.contains('navidad')) return;
           x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath();
           for (const f of copos) {
             f.y += f.v; f.o += .01; f.x += Math.sin(f.o) * .3;
             if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
             x.moveTo(f.x, f.y); x.arc(f.x, f.y, f.r, 0, Math.PI * 2);
           }
-          x.fill(); requestAnimationFrame(caer);
+          x.fill();
         })();
       }
-    }
-  }
+    },
 
-  // ===== Toque de Año Nuevo: se muestra solo del 25/12 al 31/1. Desde el 1/1, el año animado reemplaza al logo grande =====
-  {
-    const h = new Date(), m = h.getMonth(), d = h.getDate();
-    if ((m === 11 && d >= 25) || m === 0) {
-      const anio = h.getFullYear() + (m === 11 ? 1 : 0);
-      $('fiestas').innerHTML = m === 11 ? `🥂 <b>¡Feliz ${anio}!</b> Gracias por elegirme este año 🎆` : '🥂 <b>¡Feliz Año Nuevo!</b> Gracias por elegirme 🎆';
-      if (m === 0) {
-        document.documentElement.classList.add('enero');
-        const cifras = String(anio).split(''), cero = cifras.indexOf('0'), logo = document.querySelector('.logo-col');
-        logo.setAttribute('aria-label', `Barbería Salo, ${anio}`);
-        logo.innerHTML = `<span class="cifras-n">${cifras.map((n, i) => i === cero ? '<span class="cifras-0"><span class="marca"></span></span>' : `<i>${n}</i>`).join('')}</span>`;
-      }
-      $('fiestas').hidden = false; window.FIESTAS = '🥂'; document.documentElement.classList.add('anio');
+    // ===== Toque de Año Nuevo =====
+    anio() {
       // Guirnalda de luces sobre las tarjetas
       const colores = ['#ffd77a', '#fff4d6', '#ff6b6b', '#ffd77a', '#7fb2ff'];
       const colgar = () => document.querySelectorAll('.card, .donde-card').forEach(el => {
@@ -801,6 +791,8 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
           for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, v = fuerza * azar(.55, 1); chispas.push({ x: px, y: py, a: Math.cos(a) * v, b: Math.sin(a) * v, vida: 1, col }); }
         };
         (function festejar(ahora) {
+          requestAnimationFrame(festejar);
+          if (!document.documentElement.classList.contains('anio')) return;
           const dt = Math.min(3, (ahora - antes) / 16.7) || 1; antes = ahora;
           if (ahora > prox) { explotar(); prox = ahora + azar(1100, 2400); }
           y.globalCompositeOperation = 'destination-out'; y.globalAlpha = 1; y.fillStyle = `rgba(0,0,0,${.09 * dt})`; y.fillRect(0, 0, W, H);
@@ -819,11 +811,10 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
             x.fillStyle = p.c; x.fillRect(-p.t / 2, -p.t / 3, p.t, p.t * .66);
           }
           x.setTransform(1, 0, 0, 1, 0, 0);
-          requestAnimationFrame(festejar);
         })(performance.now());
       }
     }
-  }
+  };
 
   leerCarteles();
 
@@ -902,11 +893,10 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
   if (RESENA_URL) { $('resena').href = RESENA_URL; $('resena').hidden = false; }
 
   // decoracion-en-vivo y carteles-en-vivo: los carteles y saludos se manejan desde la admin (Mi web > Carteles y Disponibilidad).
-  // Si no contesta, la web queda como siempre: sin cartel, y con Navidad y Año Nuevo en sus fechas.
+  // Si no contesta, la web queda como siempre: sin cartel, con Navidad del 1 al 24/12 y Año Nuevo del 25/12 al 31/1.
   function leerCarteles() {
     const raiz = document.documentElement, chip = $('fiestas'), logo = document.querySelector('.logo-col');
-    const de = ['navidad', 'anio', 'enero'].filter(k => raiz.classList.contains(k));
-    const antes = { chip: chip.innerHTML, logo: logo.innerHTML, dibujo: window.FIESTAS, dudas: $('dudas').innerHTML };
+    const antes = { dudas: $('dudas').innerHTML };
     const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
     // semana-en-vivo: el horario de "Dónde y cuándo" sale de la agenda. Si no llega, queda el que está escrito.
     function ponerSemana(l) {
@@ -987,7 +977,35 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       if (avisos.some(x => x.k === 'espejo')) pintarAvisos();
     });
 
-    let conLogo = true, dice = '';
+    const mes = Number(hoy.slice(5, 7)), anio = Number(hoy.slice(0, 4)) + (mes > 6 ? 1 : 0);
+    const deSiempre = mes === 12 && hoy.slice(8) <= '24' ? 'navidad' : mes === 12 || mes === 1 ? 'anio' : '';
+    const SALUDO = {
+      navidad: '🎅 ¡Feliz Navidad! Gracias por elegirme 🎄',
+      anio: mes > 6 ? `🥂 <b>¡Feliz ${anio}!</b> Gracias por elegirme este año 🎆` : '🥂 <b>¡Feliz Año Nuevo!</b> Gracias por elegirme 🎆'
+    };
+    // Desde el 1/1, el año animado reemplaza al logo grande.
+    function ponerLogo(cifras) {
+      if (cifras === raiz.classList.contains('enero')) return;
+      raiz.classList.toggle('enero', cifras);
+      logo.setAttribute('aria-label', cifras ? `Barbería Salo, ${anio}` : logoDice);
+      const l = String(anio).split(''), cero = l.indexOf('0');
+      logo.innerHTML = cifras ? `<span class="cifras-n">${l.map((n, i) => i === cero ? '<span class="cifras-0"><span class="marca"></span></span>' : `<i>${n}</i>`).join('')}</span>` : logoSiempre;
+    }
+    // f: la fiesta que se ve hoy, o nada. i cuál es, k su decoración, t el saludo (vacío: el de siempre), q sin movimiento.
+    const armadas = {}, logoDice = logo.getAttribute('aria-label') || 'Barbería Salo';
+    function festejar(f) {
+      const grande = Object.hasOwn(VESTIR, f.k || '') ? f.k : '', saludo = f.t || '', html = Object.hasOwn(SALUDO, f.i || '') ? SALUDO[f.i] : '';
+      ponerLogo(grande === 'anio' && mes === 1);
+      raiz.classList.toggle('navidad', grande === 'navidad');
+      raiz.classList.toggle('anio', grande === 'anio');
+      raiz.classList.toggle('quieta', !!grande && f.q === true);
+      if (saludo) chip.textContent = saludo; else chip.innerHTML = html;
+      chip.hidden = !saludo && !html;
+      window.FIESTAS = { navidad: '🎅', anio: '🥂' }[grande] || '';
+      if (grande && !armadas[grande]) { armadas[grande] = true; VESTIR[grande](); }
+      if (grande === 'navidad') window.nevar?.();
+      ponerFiesta(grande ? {} : f);
+    }
 
     // Lo que no se cambió en la admin queda como está escrito acá.
     const FONDOS = {
@@ -1045,19 +1063,16 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       document.querySelectorAll('.dudas [data-espera]').forEach(x => { x.hidden = c.espera !== true; });
       ponerAvisos(lista(c.carteles).map(x => ({ t: x.t + (x.i > hoy ? ' ¡Reservá con tiempo!' : ''), k: x.k || '', q: x.q === true })));
 
-      // Navidad y Año Nuevo salen siempre, salvo que se apaguen desde la admin
-      const suya = de.length ? c[de[0]] || {} : null, deco = !!suya && suya.on !== false;
-      de.forEach(k => raiz.classList.toggle(k, deco));
-      raiz.classList.toggle('sin-fiesta', !!suya && !deco);
-      if (de.includes('enero') && deco !== conLogo) { logo.innerHTML = deco ? antes.logo : logoSiempre; conLogo = deco; }
-      window.FIESTAS = deco ? antes.dibujo : '';
-      const saludo = (deco ? suya.t : (lista(c.fiestas)[0] || {}).t) || '';
-      if (saludo !== dice) { if (saludo) chip.textContent = saludo; else chip.innerHTML = antes.chip; dice = saludo; window.nevar?.(); }
-      chip.hidden = !deco && !saludo;
-      ponerFiesta(deco ? {} : lista(c.fiestas)[0] || {});
+      if (Array.isArray(c.festejos)) return festejar(c.festejos.find(x => x && x.d <= hoy && x.h >= hoy) || {});
+      // Con el código anterior de Apps Script, que manda Navidad y Año Nuevo aparte
+      const suya = deSiempre && (c[deSiempre] || {});
+      festejar(suya && suya.on !== false ? { i: deSiempre, k: deSiempre, t: suya.t } : lista(c.fiestas)[0] || {});
     }
 
-    try { const g = JSON.parse(localStorage.getItem('salo_carteles')); if (g && Date.now() - g.al < 864e5) poner(g.c); } catch {}
+    let guardado;
+    try { const g = JSON.parse(localStorage.getItem('salo_carteles')); if (g && Date.now() - g.al < 864e5) guardado = g.c; } catch {}
+    if (guardado) try { poner(guardado); } catch { guardado = null; }
+    if (!guardado) festejar({ i: deSiempre, k: deSiempre });
     const corte = new AbortController();
     setTimeout(() => corte.abort(), 15000);
     fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec?carteles=1', { credentials: 'omit', signal: corte.signal }).then(r => r.json()).then(c => {
