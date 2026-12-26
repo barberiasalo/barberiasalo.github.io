@@ -1819,12 +1819,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         '<div class="r"><span>Color</span><span class="colores">' + COLOR.map(function (c, i) { return boton('catCo', '', ' data-v="' + i + '" style="background:' + c[0] + '" aria-label="' + c[1] + '" aria-pressed="' + (k.co === i) + '"'); }).join('') + '</span></div>' +
         '<div class="r"><div><b>El cliente la ve</b><p class="s">En la web, si entró a Mi cuenta</p></div>' + llave('catVe', k.ve, 'El cliente ve el nombre de la categoría') + '</div>';
       return (nueva ? '<div class="card col">' + nombre + '</div>' : '') +
-        parte('entra', 'Quién es ' + n, '<p>' + (!k.solo ? 'Solo los que pongas vos.' : k.fs === undefined ? 'Entran solos, por sus visitas.' : 'Entra si se corta <b>' + pl(k.fc, 'vez', 'veces') + '</b> en <b>' + pl(k.fd, 'mes', 'meses') + '</b>. Sale si pasa <b>' + pl(k.fs, 'mes', 'meses') + '</b> sin venir.') + '</p>', function () {
+        parte('entra', '¿Quién es ' + n + '?', '<p>' + (!k.solo ? 'Solo los que pongas vos.' : k.fs === undefined ? 'Entran solos, por sus visitas.' : 'Entra si se corta <b>' + pl(k.fc, 'vez', 'veces') + '</b> en <b>' + pl(k.fd, 'mes', 'meses') + '</b>. Sale si pasa <b>' + pl(k.fs, 'mes', 'meses') + '</b> sin venir.') + '</p>', function () {
           return '<div class="r"><div><b>Entran solos</b><p class="s">Los que pongas vos no se mueven</p></div>' + llave('catSolo', k.solo, 'Los clientes entran solos') + '</div>' +
             (!k.solo ? '' : k.fs === undefined ? fiel() : paso('fc', 'Veces que se corta', 1, 1, 60) + paso('fd', 'En los últimos meses', 1, 1, 12) + paso('fs', 'Meses sin venir para salir', 1, 1, 12) +
               (g.cats.filter(function (x) { return x.solo; }).length > 1 ? '<p class="s">Si le tocan dos categorías, queda en la que está más arriba. El orden se cambia en Premios y mails.</p>' : ''));
         }) +
-        parte('gana', 'Qué gana', gana(), function () {
+        parte('gana', '¿Qué gana?', gana(), function () {
           return paso('cortes', 'Cada cuántos cortes', 1, 1, 50) + (k.meses < k.cortes ? paso('meses', 'O meses en los que vino', 1, 1, 24) : '') + paso('desc', 'Descuento en el siguiente', 5, 5, 100, '%') + '<p class="s">' + preciosCorte(k.desc) + ' Se redondea a $1.000.</p>' +
             cumple() + paso('fijo', 'Fijo, en todos sus cortes', 5, 0, 100, '%') + '<p class="s">' + (k.fijo ? preciosCorte(k.fijo) + ' ' : '') + 'No se suman: en cada turno va el que más le conviene.</p>';
         }) +
