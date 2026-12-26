@@ -306,7 +306,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         // Si la notificación ya te llevó con lo guardado, no te mueve de nuevo, salvo que ese turno ya no esté.
         var salta = pedido && (u.foco !== pedido || !E.turnos.some(function (t) { return t.uid === pedido; })) ? pedido : '';
         pedido = '';
-        if (salta && u.ver === 'agenda') irAlTurno(salta);
+        if (salta && u.ver === 'agenda') irPedido(salta);
         // Si no cambió nada, no se vuelve a dibujar: así no se te mueve lo que estás por tocar.
         if (u.ver !== 'clientes' && !$('clave') && (salta || primera || copia() !== era)) {
           var en = u.anota && document.activeElement, donde = en && en.id && en.selectionStart;
@@ -1846,7 +1846,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         '<div class="card col"><h2>' + (g.cats ? 'Para todas las categorías' : 'La cuenta') + '</h2>' + paso('vuelve', 'Meses sin venir para volver a cero', 1, 1, 24) + '<label>Contar desde el día (vacío: todo lo que haya)<input type="date" data-g="desde" value="' + esc(g.desde) + '"></label></div>' :
       p[0] === 'suma' ? '<div class="card col">' + E.servicios.map(function (s) { return '<div class="r"><span>' + esc(s.n) + '</span>' + llave('suma', esCorte(s.n), s.n + ' suma como corte', ' data-v="' + esc(s.n) + '"') + '</div>'; }).join('') + '</div>' :
       p[0] === 'cumple' ? '<div class="card col"><div class="r"><h2>Regalo de cumpleaños</h2>' + llave('cumOn', g.cumOn, 'Regalo de cumpleaños') + '</div>' + (g.cumOn ? '<p class="s">De cuánto es, lo elegís ' + (g.cats ? 'en cada categoría.' : 'en Premio.') + ' El corte en que lo usa no suma para el premio.</p>' + paso('cv', 'Vale estos días antes y después', 1, 0, 30) + vistaMailCumple(g) : '') + '</div>' +
-        '<div class="card col"><label>Saludo por WhatsApp, el día del cumple<textarea rows="8" maxlength="1000" data-g="msj">' + esc(g.msj) + '</textarea></label><p class="s">Lo que está entre llaves se completa solo. ' + (g.cumOn ? '' : 'Con el regalo apagado, no sale lo del descuento.') + '</p></div>' :
+        '<div class="card col">' + (g.waOn === undefined || !g.cumOn ? '' : '<div class="r"><div><b>Avisarme para saludar</b><p class="s">Cuando empieza el regalo te llega una notificación con el botón para mandarle el WhatsApp.</p></div>' + llave('waOn', g.waOn, 'Avisarme para saludar por WhatsApp') + '</div>') + '<label>Saludo por WhatsApp<textarea rows="8" maxlength="1000" data-g="msj">' + esc(g.msj) + '</textarea></label><p class="s">Lo que está entre llaves se completa solo. ' + (g.cumOn ? '' : 'Con el regalo apagado, no sale lo del descuento.') + '</p></div>' :
       p[0] === 'gracias' ? vistaGracias(g) : p[0] === 'espera' ? vistaEsperaSola(g) :
       p[0] === 'cat' ? vistaCat() :
       vistaCats(g) + '<div class="card menu lisa">' + (g.cats ? '' : filaRg('todos', 'Premio', g.desc + '% cada ' + pl(g.cortes, 'corte', 'cortes'))) +
@@ -1924,8 +1924,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var d = C.duda, listos = C.clientes.filter(function (c) { return c.premio.listo; }).length, cumples = C.clientes.filter(function (c) { return c.cum && faltan(c.cum) <= 30; }).sort(function (a, b) { return faltan(a.cum) - faltan(b.cum); });
     function cumple1(c) {
       var n = faltan(c.cum);
-      return '<div class="r linea"><div><b>' + esc(c.n) + '</b><p class="s">' + (n === 0 ? '¡Cumple hoy! 🎂' : n === 1 ? 'Cumple mañana.' : 'El ' + Number(c.cum.slice(0, 2)) + ' de ' + MES[c.cum.slice(3) - 1] + ', faltan ' + n + ' días.') + '</p></div>' +
-        (c.t ? '<a class="bot" target="_blank" rel="noopener" href="https://wa.me/549' + esc(c.t) + '?text=' + encodeURIComponent(saludo(c)) + '"' + (c.regalo && !c.regalo.ya ? ' data-a="avisado" data-v="' + esc(c.id) + '"' : '') + ' aria-label="Saludar a ' + esc(c.n) + '">Saludar</a>' : '') + '</div>';
+      return '<div class="r linea"><div><b>' + esc(c.n) + '</b><p class="s">' + (n === 0 ? '¡Cumple hoy! 🎂' : n === 1 ? 'Cumple mañana.' : 'El ' + Number(c.cum.slice(0, 2)) + ' de ' + MES[c.cum.slice(3) - 1] + ', faltan ' + n + ' días.') + (c.regalo && c.regalo.wa ? ' ✓ Ya le escribiste.' : '') + '</p></div>' +
+        (c.t ? '<a class="bot" target="_blank" rel="noopener" href="https://wa.me/549' + esc(c.t) + '?text=' + encodeURIComponent(saludo(c)) + '"' + (c.regalo && !(c.regalo.wa === undefined ? c.regalo.ya : c.regalo.wa) ? ' data-a="saludado" data-v="' + esc(c.id) + '"' : '') + ' aria-label="Saludar a ' + esc(c.n) + '">Saludar</a>' : '') + '</div>';
     }
     return '<div class="r"><div style="position:relative"><h1>Clientes</h1><span class="s" id="estC" style="position:absolute;left:0;top:calc(100% - 6px)">' + (pidiendoC ? 'Actualizando…' : '') + '</span></div>' + boton('altaC', '＋ Cliente nuevo', ' style="flex:none"') + '</div>' + [C.copiaFallo, C.graciasFallo].map(function (f) { return f ? '<div class="ojo"><p>' + esc(f) + '</p></div>' : ''; }).join('') + vistaPedidos() +
       (d ? '<div class="ojo col"><b>¿Es el mismo cliente?</b><p>' + esc(d.n) + ' y ' + esc(d.no) + ' reservaron con ' + d.por + '.</p><div class="dos">' + boton('distintos', 'No, son dos') + boton('unir', 'Sí, es el mismo') + '</div></div>' : '') +
@@ -2095,7 +2095,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var HACER = {
     cargar: function () {
       if (E) { traer(); return true; }
-      pedir('cargar', [], function () { avisar(''); if (pedido) { irAlTurno(pedido); pedido = ''; } setTimeout(revisarAvisos); setTimeout(traerFichas, 300); });
+      pedir('cargar', [], function () { avisar(''); if (pedido) { var va = pedido; pedido = ''; irPedido(va); } setTimeout(revisarAvisos); setTimeout(traerFichas, 300); });
     },
     aviso: function (i) { abrirAviso(i); },
     avisoNo: function () { u.av = u.verAv = null; },
@@ -2448,12 +2448,17 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     correoCopia: function () { navigator.clipboard.writeText(u.correo).then(function () { avisar('Código copiado.'); }, function () { avisar('No pude copiarlo. Probá con otro navegador.'); }); return true; },
     correoNo: function () { u.correo = ''; },
     correoSi: function () { pedir('correoLink', [$('correoLink').value], function () { u.correo = ''; avisar('Listo, los mails salen de ' + E.correo + '.'); }); },
+    waOn: function () { u.reglas.waOn = !u.reglas.waOn; },
     mailOn: function () { u.reglas.mailOn = !u.reglas.mailOn; },
     esOn: function () { u.reglas.esOn = !u.reglas.esOn; },
     grOn: function () { u.reglas.grOn = !u.reglas.grOn; },
     mailPrueba: function (cual) { pedir('probarMailCumple', [u.reglas, cual], function () { avisar('Listo, fijate en tu mail. Si no está, mirá en correo no deseado.'); }); },
     avisado: function (id) { // sigue aunque se abra WhatsApp
       mandar('cumpleAvisado', [id], true).then(function (r) { ponerClientes(r); if (u.ver === 'clientes' && !u.id && !ocupado) dibujar(); }, function (e) { avisar(e.message); });
+      return true;
+    },
+    saludado: function (id) {
+      mandar('cumpleAvisado', [id, true], true).then(function (r) { ponerClientes(r); if (u.ver === 'clientes' && !u.id && !ocupado) dibujar(); }, function (e) { avisar(e.message); });
       return true;
     },
     reglasNo: function () { u.reglas = null; u.catOrd = false; u.catBorra = false; },
@@ -2665,8 +2670,14 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     $('cambios').hidden = !sucio();
   });
   // Tocó una notificación con la admin ya abierta. Si estaba escribiendo algo, no se lo saca.
+  // Los avisos de cumpleaños llevan a Clientes, donde está "Saludar". Los demás, a su turno.
+  function irPedido(uid) {
+    if (uid.indexOf('cumple-')) return irAlTurno(uid);
+    limpiar(); cerrarFicha(); u.alta = null; u.ver = 'clientes'; scrollTo(0, 0); dibujar(); HACER.clientes();
+  }
   function irDeAviso(uid) {
     if (typeof uid !== 'string' || !E || ocupado || $('clave') || u.anota || u.punt || u.mueve || (u.ver === 'clientes' && fichaSucia())) return;
+    if (!uid.indexOf('cumple-')) return irPedido(uid);
     limpiar(); u.ver = 'agenda'; u.foco = ''; scrollTo(0, 0); pedido = uid; HACER.cargar();
   }
   if (PUEDE) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data) irDeAviso(e.data.turno); });
@@ -2691,7 +2702,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     leerCopia();
     if (E) {
       if (pedido && E.turnos.some(function (t) { return t.uid === pedido; })) irAlTurno(pedido);
-      dibujar();
+      if (pedido.indexOf('cumple-')) dibujar(); else { var va = pedido; pedido = ''; irPedido(va); }
     }
     HACER.cargar();
   }
