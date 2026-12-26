@@ -259,7 +259,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
   function editando() {
     var a = document.activeElement;
-    return !!(u.alta || u.pre || u.punt || u.borra || u.anota || u.mueve || u.vino || u.visita || u.fia || u.amp || u.sem || u.abiertas || u.conf || u.av || u.ed >= 0 || u.edF >= 0 || $('clave') || (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)));
+    return !!(u.alta || u.pre || u.punt || u.borra || u.anota || u.mueve || u.vino || u.visita || u.fia || u.ser || u.amp || u.sem || u.abiertas || u.conf || u.av || u.ed >= 0 || u.edF >= 0 || $('clave') || (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)));
   }
   function textoEstado() {
     return trayendo ? '<i></i>Actualizando…' : (falloTraer ? 'Sin actualizar desde las ' : 'Al día, ') + new Date(visto - 108e5).toISOString().slice(11, 16);
@@ -1106,7 +1106,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function vistaPago(t) {
     var x = diceQue(t.uid), p = pagoAnt(t.uid), q = cubierto(t);
     if (x) return '<p class="desc">💸 Dice que te transfirió <b>' + pesos(x.m) + '</b></p>';
-    if (p) return '<p class="desc">✔ Ya está pago: te transfirió <b>' + pesos(p.m) + '</b></p>';
+    if (p) return '<p class="desc">✔ Ya está pago: te transfirió <b>' + pesos(p.m) + '</b>' + (vale(t) ? '. Falta cobrarle <b>' + pesos(vale(t)) + '</b>' : '') + '</p>';
     return q ? '<p class="desc">💚 Tenía ' + pesos(q) + ' a favor. ' + (vale(t) ? 'Cobrale <b>' + pesos(vale(t)) + '</b>' : '<b>No le cobres</b>') + '</p>' : '';
   }
   function cuandoP(uf) { return sem(uf.slice(0, 10)) + ' ' + dia(uf.slice(0, 10)) + ', ' + uf.slice(11); }
@@ -1193,7 +1193,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!t.id && cubierto(t) && !p.m && !fi) return '<div class="r linea"><div><b>' + esc(t.n) + '</b><p class="s">' + (mano ? '' : t.h + ', ') + esc(t.s) + '</p><p class="s">Ya lo había pagado por transferencia.</p></div><b>$0</b></div>';
     var monto = t.id ? '<b>' + (p.m < 0 ? '− ' : '') + precio(Math.abs(p.m)) + '</b>' : fi && !p.m ? '<b class="deb">' + pesos(fi) + '</b>'
       : '<label class="monto"><input type="text" inputmode="numeric" maxlength="11" autocomplete="off" enterkeyhint="done" data-pm="' + uid + '" value="' + precio(p.m) + '" aria-label="Cuánto te pagó ' + esc(t.n) + '"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5l3 3L8 19z"/></svg></label>';
-    return '<div class="col linea" style="gap:10px"><div class="r"><div><b>' + esc(t.n) + '</b><p class="s">' + (t.id ? (t.an === 2 ? 'Le devolviste un pago' : t.an ? 'Pago anticipado, por transferencia' : 'Pagó lo fiado') : (mano ? '' : t.h + ', ') + esc(t.s)) + '</p>' + (fi && p.m ? '<p class="deb">Y ' + pesos(fi) + ' al fiado</p>' : '') + (!t.id && cubierto(t) ? '<p class="s">Usó ' + pesos(cubierto(t)) + ' que tenía a favor.</p>' : '') + '</div>' + monto + '</div>' +
+    return '<div class="col linea" style="gap:10px"><div class="r"><div><b>' + esc(t.n) + '</b><p class="s">' + (t.id ? (t.an === 2 ? 'Le devolviste un pago' : t.an ? 'Pago anticipado, por transferencia' : 'Pagó lo fiado') : (mano ? '' : t.h + ', ') + esc(t.s)) + '</p>' + (fi && p.m ? '<p class="deb">Y ' + pesos(fi) + ' al fiado</p>' : '') + (!t.id && cubierto(t) ? '<p class="s">' + (pagoAnt(t.uid) ? 'El resto ya lo había pagado por transferencia.' : 'Usó ' + pesos(cubierto(t)) + ' que tenía a favor.') + '</p>' : '') + '</div>' + monto + '</div>' +
       (t.id ? '' : '<div class="dos">' + boton('cajaEf', 'Efectivo', v + ' class="' + (fi ? '' : 'on') + '" aria-pressed="' + !fi + '" aria-label="Efectivo, ' + esc(t.n) + '"') + boton('cajaFia', 'Al fiado', v + ' class="' + (fi ? 'fi' : '') + '" aria-pressed="' + !!fi + '" aria-label="Al fiado, ' + esc(t.n) + '"') + '</div>') + '</div>';
   }
   function vistaCajaDia() {
@@ -1247,8 +1247,20 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!ab) return titulo;
     return '<section>' + titulo + '<div class="card lista" style="margin-top:10px">' + l.map(function (t) {
       var ab = u.abierto === t.uid;
-      return '<div class="tur"><button type="button" class="pas' + (noVino(t) ? ' no' : '') + '" data-a="abrir" data-v="' + esc(t.uid) + '" aria-expanded="' + ab + '"><span class="h">' + (t.mano ? '✔' : t.h) + '</span><span><b>' + esc(t.n) + '</b><span class="s">' + (noVino(t) ? 'No vino' : esc(t.s) + (t.mano ? '. Anotado a mano' : '')) + '</span></span></button>' + vistaPago(t) + vistaDebe(t) + (ab ? '<div class="det">' + boton('turno', 'Ver su ficha', ' data-v="' + esc(t.uid) + '"') + (t.mano ? '' : vistaNoVino(t)) + botonesFiado(t) + vistaFia(t.uid) + '</div>' : '') + '</div>';
+      return '<div class="tur"><button type="button" class="pas' + (noVino(t) ? ' no' : '') + '" data-a="abrir" data-v="' + esc(t.uid) + '" aria-expanded="' + ab + '"><span class="h">' + (t.mano ? '✔' : t.h) + '</span><span><b>' + esc(t.n) + '</b><span class="s">' + (noVino(t) ? 'No vino' : esc(t.s) + (t.mano ? '. Anotado a mano' : '')) + '</span></span></button>' + vistaPago(t) + vistaDebe(t) + (ab ? '<div class="det">' + boton('turno', 'Ver su ficha', ' data-v="' + esc(t.uid) + '"') + (t.mano ? '' : vistaNoVino(t)) + (u.ser ? '' : botonesFiado(t) + (u.fia ? '' : botonServ(t))) + vistaFia(t.uid) + vistaServ(t) + '</div>' : '') + '</div>';
     }).join('') + '</div></section>';
+  }
+  function botonServ(t) { return E.cambia && E.modo === 'real' && !noVino(t) ? boton('serv', 'Cambiar servicios', ' data-v="' + esc(t.uid) + '"') : ''; }
+  function vistaServ(t) {
+    var x = u.ser;
+    if (!x || x.uid !== t.uid) return '';
+    var eran = t.s.split(' + '), valian = (t.p || '').split('+');
+    var l = eran.map(function (n, i) { return { n: n, p: valian[i] }; }).concat(E.servicios.filter(function (s) { return s.on && eran.indexOf(s.n) < 0; }));
+    var total = l.reduce(function (a, s) { return a + (x.l.indexOf(s.n) >= 0 ? Number(s.p) || 0 : 0); }, 0);
+    return '<div class="ojo col" id="cancela" style="gap:10px"><b>¿Qué se hace?</b><div class="marcas" style="padding:0">' + l.map(function (s) {
+      return '<button type="button" data-a="servM" data-v="' + esc(s.n) + '" role="checkbox" aria-checked="' + (x.l.indexOf(s.n) >= 0) + '"><i aria-hidden="true"></i><span><b>' + esc(s.n) + '</b></span><span>' + (Number(s.p) ? precio(s.p) : '') + '</span></button>';
+    }).join('') + '</div><p>Total: <b>' + precio(total) + '</b></p>' + (descDe(t.uid) ? '<p class="s">Al guardar se le resta su descuento.</p>' : '') +
+      '<div class="dos">' + boton('servNo', 'Cancelar') + boton('servSi', 'Guardar', ' class="on"' + (x.l.length && x.l.slice().sort().join() !== eran.slice().sort().join() ? '' : ' disabled')) + '</div></div>';
   }
   function vistaTurno(t) {
     if (porVenir && porVenir.t.uid === t.uid) return '<div class="tur"><div class="turno"><span class="h">' + t.h + '</span><span><b>' + esc(t.n) + '</b><span class="s">' + esc(t.s) + '</span></span><span class="fin">✓ Ya vino</span></div></div>';
@@ -1275,8 +1287,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   };
   function icono(k) { return '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">' + ICONO[k] + '</svg>'; }
   function vistaDetalle(t) {
-    var real = E.modo === 'real', v = ' data-v="' + esc(t.uid) + '"', libre = !u.vino && !u.fia && u.cancela !== t.uid;
-    return '<div class="det">' + (!libre ? '' : real && aHora(t.f, t.h) > Date.now() ? boton('vino', 'Ya vino', v + ' class="pri"') : vistaNoVino(t)) + (libre ? botonesFiado(t) : '') + vistaFia(t.uid) + vistaCancelar(t) + vistaVino(t) +
+    var real = E.modo === 'real', v = ' data-v="' + esc(t.uid) + '"', libre = !u.vino && !u.fia && !u.ser && u.cancela !== t.uid;
+    return '<div class="det">' + (!libre ? '' : real && aHora(t.f, t.h) > Date.now() ? boton('vino', 'Ya vino', v + ' class="pri"') : vistaNoVino(t)) + (libre ? botonesFiado(t) + botonServ(t) : '') + vistaFia(t.uid) + vistaServ(t) + vistaCancelar(t) + vistaVino(t) +
       (!libre ? '' : '<div class="acc">' + (t.t ? '<a rel="noopener noreferrer"' + (/Android/i.test(navigator.userAgent) ? '' : ' target="_blank"') + ' href="' + esc(chat(t.t)) + '" aria-label="Chat con ' + esc(t.n) + '">' + icono('chat') + 'Chat</a>' : '') +
         boton('turno', icono('ficha') + 'Ficha', v + ' aria-label="Ficha de ' + esc(t.n) + '"') +
         (real ? boton('mueve', icono('mueve') + 'Reprogramar', v) + boton('cancela', icono('cancela') + 'Cancelar', v + ' class="x" aria-label="Cancelar turno"') : '') + '</div>') + '</div>';
@@ -2095,7 +2107,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 
   function mover(a) { var s = u.serv.splice(u.ed, 1)[0]; u.ed += a; u.serv.splice(u.ed, 0, s); }
   function cerrarFicha() { u.borra = false; u.id = ''; u.visita = u.fia = null; u.saca1 = ''; u.ficha = null; u.salir = false; if (u.de) u.ver = u.de; u.de = ''; }
-  function limpiar() { u.borra = false; u.cancela = ''; u.vino = u.visita = u.fia = null; u.saca1 = ''; u.amp = null; u.abiertas = null; u.conf = null; u.av = u.verAv = null; }
+  function limpiar() { u.borra = false; u.cancela = ''; u.vino = u.visita = u.fia = u.ser = null; u.saca1 = ''; u.amp = null; u.abiertas = null; u.conf = null; u.av = u.verAv = null; }
 
   var HACER = {
     cargar: function () {
@@ -2215,6 +2227,19 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     fiaF: function () { var c = cliente(), t = paraFiar(c)[0]; limpiar(); u.fia = { k: 'f', en: c.id, elige: true, uid: t.uid, m: vale(t), nuevo: idFiado() }; },
     cobra: function (uid) { var c = fichaDe(uid); limpiar(); u.fia = { k: 'p', en: uid, id: c.id, m: c.debe, debe: c.debe, nuevo: idFiado() }; },
     cobraF: function () { var c = cliente(); limpiar(); u.fia = { k: 'p', en: c.id, id: c.id, m: c.debe, debe: c.debe, nuevo: idFiado() }; },
+    serv: function (uid) { var t = turnoCaja(uid); limpiar(); avisar(''); u.ser = { uid: uid, l: t.s.split(' + ') }; },
+    servNo: function () { u.ser = null; },
+    servM: function (n) { var l = u.ser.l, i = l.indexOf(n); if (i < 0) l.push(n); else l.splice(i, 1); },
+    servSi: function () {
+      var uid = u.ser.uid;
+      pedir('cambiarServicios', [uid, u.ser.l, turnoCaja(uid).s], function (r) {
+        u.ser = null;
+        var fichas = r.fichas;
+        delete E.fichas; // no va a la copia de la agenda
+        ponerClientes(fichas);
+        avisar(r.puesto !== undefined ? 'Listo. En la Caja quedó el monto que habías puesto: ' + precio(r.puesto) + '.' : r.revisa ? 'Listo. Fijate cuánto le quedó al fiado: eso no lo cambié.' : 'Listo. Ahora son ' + precio(vale(turnoCaja(uid))) + '.');
+      });
+    },
     fiaNo: function () { u.fia = null; },
     irCaja: function () { HACER.ir('caja'); },
     caja: function (f) { u.caja = f; },
@@ -2326,7 +2351,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     },
     dia: function (f) { pedido = ''; u.dia = u.tira = f; u.falta = false; u.abierto = u.foco = u.cancela = ''; u.vino = null; u.fia = null; },
     falta: function () { pedido = ''; u.falta = !u.falta; u.abierto = u.foco = u.cancela = ''; u.vino = null; u.fia = null; },
-    abrir: function (uid) { pedido = ''; u.abierto = u.abierto === uid ? '' : uid; u.foco = u.cancela = ''; u.vino = null; u.fia = null; },
+    abrir: function (uid) { pedido = ''; u.abierto = u.abierto === uid ? '' : uid; u.foco = u.cancela = ''; u.vino = u.fia = u.ser = null; },
     anotar: function () { pedido = ''; abrirAnotar(); },
     anotarA: function () { var c = cliente(); u.de = ''; u.ver = 'agenda'; u.ficha = null; avisar(''); abrirAnotar(c); },
     punt: function () { if (!u.punt) u.punt = { f: '', h: '', n: '' }; avisar(''); },
