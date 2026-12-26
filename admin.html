@@ -117,7 +117,7 @@ label.bot{position:relative;cursor:pointer;text-align:center}label.bot input{pos
 @media(min-width:900px){.fotos{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .fila{display:flex;flex-wrap:wrap;gap:10px}
 .s{color:#b5b2ad;font-size:15px}
-.cfs{padding-block:4px}.cf+.cf{border-top:1px solid #363636}.cfr{display:flex;align-items:center;gap:14px}.cfr>button:first-child{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:6px 0;border:0;border-radius:0;background:none;text-align:left;font-weight:400}.cfr b{display:block}.cfr .s{display:block;line-height:1.3}.cfr button>span .s{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.cfr .sw{flex:none}.cfe{padding:4px 0 16px}
+.partes .cf{padding:10px 0}.cfs{padding-block:4px}.cf+.cf{border-top:1px solid #363636}.cfr{display:flex;align-items:center;gap:14px}.cfr>button:first-child{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:6px 0;border:0;border-radius:0;background:none;text-align:left;font-weight:400}.cfr b{display:block}.cfr .s{display:block;line-height:1.3}.cfr button>span .s{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.cfr .sw{flex:none}.cfe{padding:4px 0 16px}
 .linea{border-bottom:1px solid #363636;padding-bottom:12px}.linea:last-child{border:0;padding:0}
 .horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
 .horas button{padding:6px 4px;min-height:52px}
@@ -1492,12 +1492,15 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 
   function vistaPartes() {
     if (!E.cuentaVe) return '<div class="ojo"><p>Para elegir qué ven, falta pegar el código nuevo en Apps Script.</p></div>';
-    return '<div class="card col"><h2>Qué ven tus clientes</h2>' +
-      '<div class="r"><b>Premio</b>' + llave('cuentaParte', E.cuentaVe.premio, 'Mostrar el premio en Mi cuenta', ' data-v="premio"') + '</div><p class="s">Cuánto le falta para el premio y, si lo ganó, el precio con descuento al reservar.</p>' +
-      '<div class="r"><b>Cumpleaños</b>' + llave('cuentaParte', E.cuentaVe.cumple, 'Mostrar el cumpleaños en Mi cuenta', ' data-v="cumple"') + '</div><p class="s">Su fecha, el regalo y el precio con descuento al reservar.</p>' +
-      '<div class="r"><b>Saldo a favor</b>' + llave('cuentaParte', E.cuentaVe.saldo, 'Mostrar el saldo en Mi cuenta', ' data-v="saldo"') + '</div><p class="s">Lo que pagó por adelantado y le quedó para otro turno. Al reservar, ve los precios con eso ya descontado.</p>' +
-      (typeof E.cuentaVe.avisoForm !== 'boolean' ? '' : '<div class="r"><b>Aviso en el formulario</b>' + llave('cuentaParte', E.cuentaVe.avisoForm, 'Mostrar el aviso en el formulario', ' data-v="avisoForm"') + '</div>' + (E.cuentaVe.avisoForm ? '<label><span class="s">Sale igual para todos cuando ponen su mail. Vacío, vuelve el de siempre.</span><textarea rows="2" maxlength="160" id="avCuenta" placeholder="¿Tenés saldo a favor o un descuento? Entrá a tu cuenta para verlo.">' + esc(u.avc === null || u.avc === undefined ? E.cuentaVe.texto : u.avc) + '</textarea></label>' + boton('avisoCta', 'Guardar el aviso') : '')) +
-      '<p class="s">Apagado, tus clientes no lo ven en la web, pero vos lo seguís viendo igual acá. Los porcentajes se cambian en Clientes > Premios y mails.</p></div>';
+    var ve = E.cuentaVe;
+    function parte(k, titulo, dice, lector) { return '<div class="cf r"><div><b>' + titulo + '</b><p class="s">' + dice + '</p></div>' + llave('cuentaParte', ve[k], lector, ' data-v="' + k + '"') + '</div>'; }
+    return '<div class="card col"><h2>Qué ven tus clientes</h2><p class="s">Lo que apagás no se ve en la web, pero vos lo seguís viendo acá.</p><div class="partes">' +
+      parte('premio', 'Premio', 'Cuánto le falta y su descuento', 'Mostrar el premio en Mi cuenta') +
+      parte('cumple', 'Cumpleaños', 'Su fecha, el regalo y su descuento', 'Mostrar el cumpleaños en Mi cuenta') +
+      parte('saldo', 'Saldo a favor', 'Lo que pagó por adelantado y no usó', 'Mostrar el saldo en Mi cuenta') +
+      (typeof ve.avisoForm !== 'boolean' ? '' : parte('avisoForm', 'Frase debajo de "Mi cuenta"', 'Invita a entrar a quien todavía no entró', 'Mostrar la frase debajo de Mi cuenta')) + '</div>' +
+      (ve.avisoForm ? '<label><span class="s">Vacía, vuelve la de siempre.</span><textarea rows="2" maxlength="160" id="avCuenta" placeholder="Mirá tus turnos y tu saldo a favor">' + esc(u.avc === null || u.avc === undefined ? ve.texto : u.avc) + '</textarea></label>' + boton('avisoCta', 'Guardar la frase') : '') +
+      '<p class="s">Los porcentajes se cambian en Clientes > Premios y mails.</p></div>';
   }
 
   // Pago anticipado: todo lo que se puede cambiar.
