@@ -192,7 +192,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var C = null, leido = 0; // lo mismo, de los clientes
   var PG = {}; // pagos recién marcados
   var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'crearCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'anotarVisita', 'sacarVisita', 'fiar', 'cobrar', 'sacarFiado', 'darPremio', 'sacarPremio', 'guardarReglas', 'ponerCategoria', 'pedidoCliente', 'probarMailCumple', 'cumpleAvisado', 'volverACopia', 'eliminarCliente', 'pagoSi', 'pagoNo', 'pagoDevuelto', 'pagoFavor', 'pagoQuitar', 'pagoBorrar'];
-  var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, caja: '', cv: '', pre: null, punt: null, borra: false, salir: false, bq: '', filtro: 0, reglas: null, rg: '', cq: '', marcas: {}, catBorra: false, catVer: '', dia: '', anota: null, mueve: null, sube: [], ord: null, foto: '', saca: false, permiso: false, amp: null, sem: null, semVer: false, falta: false, abierto: '', camb: false, pas: false, de: '', tocados: {}, vistos: {}, foco: '', irFoco: false, cancela: '', carteles: '', car: null, edF: -1, av: null };
+  var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, caja: '', cv: '', pre: null, punt: null, borra: false, salir: false, bq: '', filtro: 0, reglas: null, rg: '', cq: '', marcas: {}, catBorra: false, catVer: '', catOrd: false, dia: '', anota: null, mueve: null, sube: [], ord: null, foto: '', saca: false, permiso: false, amp: null, sem: null, semVer: false, falta: false, abierto: '', camb: false, pas: false, de: '', tocados: {}, vistos: {}, foco: '', irFoco: false, cancela: '', carteles: '', car: null, edF: -1, av: null };
   var reloj, deshacer = null, ocupado = false;
 
   function $(id) { return document.getElementById(id); }
@@ -1822,7 +1822,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         parte('entra', 'Quién es ' + n, '<p>' + (!k.solo ? 'Solo los que pongas vos.' : k.fs === undefined ? 'Entran solos, por sus visitas.' : 'Entra si se corta <b>' + pl(k.fc, 'vez', 'veces') + '</b> en <b>' + pl(k.fd, 'mes', 'meses') + '</b>. Sale si pasa <b>' + pl(k.fs, 'mes', 'meses') + '</b> sin venir.') + '</p>', function () {
           return '<div class="r"><div><b>Entran solos</b><p class="s">Los que pongas vos no se mueven</p></div>' + llave('catSolo', k.solo, 'Los clientes entran solos') + '</div>' +
             (!k.solo ? '' : k.fs === undefined ? fiel() : paso('fc', 'Veces que se corta', 1, 1, 60) + paso('fd', 'En los últimos meses', 1, 1, 12) + paso('fs', 'Meses sin venir para salir', 1, 1, 12) +
-              (g.cats.filter(function (x) { return x.solo; }).length > 1 ? '<p class="s">Si le tocan dos categorías, queda en la que está más arriba en la lista.</p>' : ''));
+              (g.cats.filter(function (x) { return x.solo; }).length > 1 ? '<p class="s">Si le tocan dos categorías, queda en la que está más arriba. El orden se cambia en Premios y mails.</p>' : ''));
         }) +
         parte('gana', 'Qué gana', gana(), function () {
           return paso('cortes', 'Cada cuántos cortes', 1, 1, 50) + (k.meses < k.cortes ? paso('meses', 'O meses en los que vino', 1, 1, 24) : '') + paso('desc', 'Descuento en el siguiente', 5, 5, 100, '%') + '<p class="s">' + preciosCorte(k.desc) + ' Se redondea a $1.000.</p>' +
@@ -1851,9 +1851,15 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function vistaCats(g) {
     if (!g.cats) return '<div class="ojo"><p>Para armar categorías de clientes, falta pegar el código nuevo en Apps Script.</p></div>';
     function dice(id, k) { return pl(deCat(id).length, 'cliente', 'clientes') + ' · ' + k.desc + '% cada ' + pl(k.cortes, 'corte', 'cortes') + (k.fijo ? ' · ' + k.fijo + '% fijo' : ''); }
+    if (u.catOrd) {
+      return '<div class="card col"><h2>Orden de las categorías</h2><p class="s">Si a alguien le tocan dos, queda en la que está más arriba.</p>' + g.cats.map(function (k, i) {
+        var n = ' data-v="' + i + ',', t = esc(k.n || 'Sin nombre');
+        return '<div class="r linea"><b style="display:flex;gap:12px;align-items:center;min-width:0;overflow-wrap:anywhere"><i class="punto" style="flex:none;background:' + COLOR[k.co][0] + '"></i>' + t + '</b><span class="mueve" style="flex:none">' + boton('catVa', '↑', n + '-1" aria-label="Subir ' + t + '"' + (i ? '' : ' disabled')) + boton('catVa', '↓', n + '1" aria-label="Bajar ' + t + '"' + (i < g.cats.length - 1 ? '' : ' disabled')) + '</span></div>';
+      }).join('') + (sucias() ? '' : boton('catOrd', 'Dejarlo así')) + '</div>';
+    }
     return '<div class="card col"><h2>Categorías de clientes</h2><p class="s">Tocá una para ver sus reglas y quiénes están.</p><div class="menu">' +
       g.cats.map(function (k) { return filaRg('cat:' + k.id, esc(k.n || 'Sin nombre'), dice(k.id, k), COLOR[k.co][0]); }).join('') + filaRg('todos', 'Todos los demás', dice('', g), '#77736d') + '</div>' +
-      (g.cats.length < 10 ? boton('catMas', '＋ Nueva categoría') : '') + '</div>';
+      (g.cats.length < 10 ? boton('catMas', '＋ Nueva categoría') : '') + (g.cats.length > 1 ? boton('catOrd', 'Cambiar el orden') : '') + '</div>';
   }
   function vistaQuienes(k) {
     var esta = C.reglas.cats.some(function (x) { return x.id === k.id; }), l = deCat(k.id).sort(function (a, b) { return letras(a.n, b.n); });
@@ -2092,7 +2098,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       var c = E.cerrados.filter(function (x) { return x.d === u.av.d; })[0];
       pedir('guardarAviso', [c.d, c.h, null], function () { u.av = u.verAv = null; avisar('Aviso sacado. El día sigue anulado.'); });
     },
-    solapa: function (v) { avisar(''); scrollTo(0, 0); u.sale = false; u.rg = ''; u.carteles = v; u.foto = ''; if (!msjSucio()) u.msj = null; if (!datosSucios()) u.dat = null; if (!pagoSucio()) u.pag = null; if (!sucias()) u.reglas = null; if (v === 'premio' && Date.now() - leido > 120000) setTimeout(HACER.clientes); u.avc = null; u.edM = ''; u.edD = -1; if (v === 'fotos' && !G) return traerFotos(); },
+    solapa: function (v) { avisar(''); scrollTo(0, 0); u.sale = u.catOrd = false; u.rg = ''; u.carteles = v; u.foto = ''; if (!msjSucio()) u.msj = null; if (!datosSucios()) u.dat = null; if (!pagoSucio()) u.pag = null; if (!sucias()) u.reglas = null; if (v === 'premio' && Date.now() - leido > 120000) setTimeout(HACER.clientes); u.avc = null; u.edM = ''; u.edD = -1; if (v === 'fotos' && !G) return traerFotos(); },
     cuentaOn: function () {
       var on = !E.cuenta;
       pedir('cuentaWeb', [on], function () { avisar(on ? 'Listo. En tu web puede tardar un minuto en aparecer.' : 'Listo, quedó apagada.'); });
@@ -2395,12 +2401,14 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     filtro: function (i) { u.filtro = /^\d$/.test(i) ? Number(i) : i; },
     dar: function () { var c = cliente(); pedir('darPremio', [u.id], function (r) { avisar('Premio entregado. La cuenta de ' + c.n.split(' ')[0] + ' arranca de nuevo.', r.antes); }); },
     paso: function (v) { var p = v.split(','), g = p[4] ? u.reglas.cats[p[4]] : u.reglas; g[p[0]] = Math.min(Number(p[3]), Math.max(Number(p[2]), g[p[0]] + Number(p[1]))); },
-    rg: function (v) { u.rg = v; u.cq = ''; u.marcas = {}; u.catBorra = u.catTodos = false; u.catVer = ''; avisar(''); scrollTo(0, 0); },
+    rg: function (v) { u.rg = v; u.cq = ''; u.marcas = {}; u.catBorra = u.catTodos = false; u.catVer = ''; u.catOrd = false; avisar(''); scrollTo(0, 0); },
     catMas: function () {
       var g = u.reglas, usados = g.cats.map(function (k) { return k.co; }), co = [0, 1, 2, 3, 4].filter(function (i) { return usados.indexOf(i) < 0; })[0] || 0, id = 'k' + Math.random().toString(36).slice(2, 9);
       g.cats.push({ id: id, n: '', ve: true, solo: false, co: co, cortes: g.cortes, meses: g.meses, desc: g.desc, cum: g.cum, fijo: 0, fc: 4, fd: 6, fs: 3, fm: g.fm });
       HACER.rg('cat:' + id);
     },
+    catOrd: function () { u.catOrd = !u.catOrd; },
+    catVa: function (v) { var p = v.split(',').map(Number), l = u.reglas.cats; l.splice(p[0] + p[1], 0, l.splice(p[0], 1)[0]); },
     catVer: function (v) { u.catVer = u.catVer === v ? '' : v; },
     catCo: function (i) { catAbierta().co = Number(i); },
     catVe: function () { var k = catAbierta(); k.ve = !k.ve; },
@@ -2433,8 +2441,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       mandar('cumpleAvisado', [id], true).then(function (r) { ponerClientes(r); if (u.ver === 'clientes' && !u.id && !ocupado) dibujar(); }, function (e) { avisar(e.message); });
       return true;
     },
-    reglasNo: function () { u.reglas = null; u.catBorra = false; },
-    reglasSi: function () { pedir('guardarReglas', [u.reglas], function () { u.reglas = null; avisar('Reglas guardadas.'); }); },
+    reglasNo: function () { u.reglas = null; u.catOrd = false; u.catBorra = false; },
+    reglasSi: function () { pedir('guardarReglas', [u.reglas], function () { u.reglas = null; u.catOrd = false; avisar('Reglas guardadas.'); }); },
     borraC: function () {
       var c = cliente(), nom = c.n.split(' ')[0];
       if (c.prox) return avisar(nom + ' tiene un turno pendiente. Primero cancelalo desde la Agenda.');
