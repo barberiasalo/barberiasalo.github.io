@@ -791,6 +791,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   window.saloAtras = function () { // el botón de volver del celular. false: no hay nada que cerrar
     if (!E || $('nav').hidden || ocupado) return false;
     if (u.ver === 'web' && u.rg) { HACER.rg(u.rg.slice(0, 4) === 'mas:' ? 'cat:' + u.rg.slice(4) : ''); dibujar(); return true; }
+    if (u.ver === 'web' && u.orden && !ordenSucio()) { u.orden = null; dibujar(); return true; }
     var a = u.ver === 'clientes' && u.ficha ? 'clientes' : u.ver === 'web' && u.carteles ? 'web' : u.ver !== 'agenda' ? 'agenda' : '';
     if (a) $('nav').querySelector('[data-v=' + a + ']').click();
     return !!a;
@@ -1299,6 +1300,36 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   ];
   var PARTES = GRUPOS.reduce(function (l, g) { return l.concat(g[1]); }, []);
   function parteDe(k) { return PARTES.filter(function (x) { return x[0] === k; })[0][1]; }
+  var SOLAPAS = [['agenda', 'Agenda'], ['libre', 'Disponibilidad'], ['clientes', 'Clientes'], ['caja', 'Caja'], ['web', 'Mi web']];
+  function ordenDe(x) {
+    x = x || {};
+    var s = (x.s || []).filter(function (k) { return SOLAPAS.some(function (y) { return y[0] === k; }); }), puestos = [];
+    SOLAPAS.forEach(function (y) { if (s.indexOf(y[0]) < 0) s.push(y[0]); });
+    var g = (x.g || []).filter(function (y) { return GRUPOS[y[0]]; }).map(function (y) {
+      return [y[0], y[1].filter(function (k) { var va = puestos.indexOf(k) < 0 && PARTES.some(function (z) { return z[0] === k; }); if (va) puestos.push(k); return va; })];
+    });
+    GRUPOS.forEach(function (y, i) {
+      var de = g.filter(function (z) { return z[0] === i; })[0];
+      if (!de) g.push(de = [i, []]);
+      y[1].forEach(function (z) { if (puestos.indexOf(z[0]) < 0) de[1].push(z[0]); });
+    });
+    return { s: s, g: g };
+  }
+  function ordenSucio() { return !!u.orden && JSON.stringify(u.orden) !== JSON.stringify(ordenDe(E.orden)); }
+  function vistaOrden() {
+    var o = u.orden, ult = o.g.length - 1;
+    function flechas(v, t, prim, fin) { return '<span class="mueve" style="flex:none">' + boton('ordVa', '↑', ' data-v="' + v + ',-1" aria-label="Subir ' + t + '"' + (prim ? ' disabled' : '')) + boton('ordVa', '↓', ' data-v="' + v + ',1" aria-label="Bajar ' + t + '"' + (fin ? ' disabled' : '')) + '</span>'; }
+    function fila(t, f) { return '<div class="r linea"><b style="min-width:0">' + t + '</b>' + f + '</div>'; }
+    return '<div>' + boton('ordFin', '‹ Mi web') + '</div><h1>Cambiar el orden</h1><p class="s">Un renglón puede pasar de un grupo a otro.</p>' + o.g.map(function (y, i) {
+      var t = GRUPOS[y[0]][0];
+      return '<div class="card col"><div class="r"><h2>' + t + '</h2>' + flechas('g,' + i, 'el grupo ' + t, !i, i === ult) + '</div>' + (y[1].map(function (k, j) {
+        return fila(parteDe(k), flechas('r,' + i + ',' + j, parteDe(k), !i && !j, i === ult && j === y[1].length - 1));
+      }).join('') || '<p class="s">Vacío: no se ve en Mi web.</p>') + '</div>';
+    }).join('') + '<div class="card col"><h2>Solapas de abajo</h2>' + o.s.map(function (k, i) {
+      var t = SOLAPAS.filter(function (y) { return y[0] === k; })[0][1];
+      return fila(t, flechas('s,' + i, 'la solapa ' + t, !i, i === o.s.length - 1));
+    }).join('') + '</div>' + (JSON.stringify(o) === JSON.stringify(ordenDe()) ? '' : '<div style="text-align:center">' + boton('ordDe', 'Volver al orden de siempre') + '</div>') + guardarPie('guardarO', 'ordNo', 'ordSi', ordenSucio());
+  }
   function conReglas(k) { return k === 'premio' || k === 'espera' || k === 'msj'; }
   var DE_REGLAS = { espera: ['esOn', 'esMin'], msj: ['msj', 'msjMail', 'msjSin', 'msjGr', 'waOn', 'mailOn', 'grOn'] };
   function reglasSucias(k) {
@@ -1312,7 +1343,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
   function vistaMenu() {
     function fila(a, v, k, t, s, falta) { return '<button type="button" data-a="' + a + '" data-v="' + v + '">' + icono(k) + '<span><b>' + t + '</b>' + (falta ? '<span class="s falta">Tenés cambios sin guardar</span>' : '<span class="s">' + s + '</span>') + '</span>' + flecha('m3 6 6 6-6 6') + '</button>'; }
-    return '<h1>Mi web</h1>' + GRUPOS.map(function (g) { return '<h2 class="gt">' + g[0] + '</h2><div class="card menu">' + g[1].map(function (x) { return fila('solapa', x[0], x[3], x[1], x[2], sinGuardar(x[0])); }).join('') + '</div>'; }).join('') +
+    if (u.orden) return vistaOrden();
+    return '<h1>Mi web</h1>' + ordenDe(E.orden).g.filter(function (g) { return g[1].length; }).map(function (g) { return '<h2 class="gt">' + GRUPOS[g[0]][0] + '</h2><div class="card menu">' + g[1].map(function (k) { var x = PARTES.filter(function (y) { return y[0] === k; })[0]; return fila('solapa', x[0], x[3], x[1], x[2], sinGuardar(x[0])); }).join('') + '</div>'; }).join('') + (E.orden === undefined ? '' : boton('ordena', 'Cambiar el orden')) +
       (u.sale ? '<div class="ojo col"><p><b>¿Cerrar sesión en todos lados?</b></p><p class="s">Vas a tener que volver a entrar en cada celular y en la compu.</p><div class="dos">' + boton('saleNo', 'No') + boton('salir', 'Sí, cerrar', ' class="on"') + '</div></div>' : '<div class="card menu">' + fila('sale', '', 'salir', 'Cerrar sesión en todos lados', 'En cada celular y en la compu') + '</div>');
   }
   function carSucio() { return !!u.car && JSON.stringify(u.car) !== JSON.stringify(E.car); }
@@ -2049,6 +2081,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     acomodar('tira', corrida, u.dia);
     if (u.anota || u.mueve) acomodar('tiraA', corridaA, (u.anota || u.mueve).f);
     $('nav').hidden = false;
+    var van = (u.orden || ordenDe(E.orden)).s, caja = $('nav').firstElementChild;
+    if ([].map.call(caja.children, function (b) { return b.dataset.v; }).join() !== van.join()) van.forEach(function (k) { caja.appendChild(caja.querySelector('[data-v=' + k + ']')); });
     [].forEach.call($('nav').querySelectorAll('button'), function (b) { if (b.dataset.v === u.ver) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (u.irFoco) { u.irFoco = false; var f = document.querySelector('.tur.foco'); if (f) f.scrollIntoView({ block: 'center' }); }
     if (u.irDia && $('diaP')) $('diaP').scrollIntoView({ block: 'nearest' });
@@ -2144,6 +2178,17 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     dudaVa: function (a) { var l = u.dat.dudas, x = l.splice(u.edD, 1)[0]; u.edD += Number(a); l.splice(u.edD, 0, x); },
     dudaSaca: function () { u.dat.dudas.splice(u.edD, 1); u.edD = -1; },
     dudaMas: function () { u.dat.dudas.push({ p: '', r: '' }); u.edD = u.dat.dudas.length - 1; },
+    ordena: function () { u.orden = ordenDe(E.orden); u.sale = false; avisar(''); scrollTo(0, 0); },
+    ordNo: function () { u.orden = null; avisar(''); scrollTo(0, 0); },
+    ordFin: function () { if (ordenSucio()) return avisar('Primero guardá o descartá el orden nuevo.'); HACER.ordNo(); },
+    ordDe: function () { u.orden = ordenDe(); },
+    ordVa: function (v) {
+      var p = v.split(','), d = Number(p.pop()), o = u.orden, i = Number(p[1]), j = Number(p[2]), l = p[0] === 's' ? o.s : o.g;
+      if (p[0] !== 'r') { l.splice(i + d, 0, l.splice(i, 1)[0]); return; }
+      var de = l[i][1], k = de.splice(j, 1)[0], a = j + d;
+      if (a >= 0 && a <= de.length) de.splice(a, 0, k); else if (d < 0) l[i - 1][1].push(k); else l[i + 1][1].unshift(k);
+    },
+    ordSi: function () { pedir('guardarOrden', [u.orden], function () { u.orden = null; avisar('Orden guardado.'); scrollTo(0, 0); }); },
     datNo: function () { u.dat = null; u.edD = -1; },
     datSi: function () {
       var d = {};
@@ -2479,7 +2524,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       if ((v === 'clientes' || v === 'caja') && Date.now() - leido > 120000) {
         setTimeout(HACER.clientes); // por detrás: ya se puede mirar
       }
-      u.carteles = u.mesD = u.rg = ''; u.sale = false;
+      u.carteles = u.mesD = u.rg = ''; u.sale = false; if (!ordenSucio()) u.orden = null;
       u.ver = v; u.ed = -1; u.foco = ''; u.pas = false; u.caja = u.cv = u.mes = ''; u.anota = u.mueve = u.sem = u.pre = u.punt = null; u.anulaP = ''; limpiar(); avisar(''); scrollTo(0, 0); },
     uno: function () { u.uno = true; u.desde = u.hasta = ''; limpiar(); }, varios: function () { u.uno = false; u.d = ''; limpiar(); },
     mesD: function (m) { u.mesD = m; },
