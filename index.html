@@ -534,10 +534,15 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
 
   <section class="dudas" id="dudas">
     <h2>Preguntas frecuentes</h2>
-    <details><summary>¿Cómo cambio o cancelo mi turno?</summary><p>Tocá el link que te mandé por WhatsApp cuando te confirmé el turno. Ahí tenés los botones Reprogramar y Cancelar.</p></details>
-    <details><summary>El día que quiero está completo, ¿qué hago?</summary><p>Anotate en la lista de espera, arriba del calendario<span data-espera hidden>, y elegí entre qué horarios podrías venir. Si se libera un lugar en esa franja, queda a tu nombre</span>.</p></details>
-    <details data-espera hidden><summary>Me anoté en la lista de espera, ¿cómo me entero?</summary><p>Te llega un mail con el día y la hora. Fijate también en spam. Además te mando un WhatsApp con la confirmación. Si no podés venir, cancelá desde el mail o desde el link del WhatsApp.</p></details>
+    <details><summary>¿Cuánto sale cada servicio?</summary><p>Tocá el servicio en el formulario y te aparece el precio. Si elegís más de uno, ves el total antes de reservar.</p></details>
+    <details><summary>¿Puedo ir sin turno?</summary><p>Atiendo solo y con turno previo, así no tenés que esperar. Reservá acá y venís a la hora justa.</p></details>
+    <details><summary>¿Puedo reservar para otra persona?</summary><p>Sí. Cada turno es para una sola persona: reservá uno para cada una y poné su nombre y apellido.</p></details>
+    <details><summary>¿Cómo cambio o cancelo mi turno?</summary><p>Desde el mail que te llega cuando reservás<span data-cuenta hidden>, desde esta web, en Mi cuenta,</span> o desde el link que te mando por WhatsApp. En cualquiera podés reprogramarlo o cancelarlo.</p></details>
+    <details><summary>¿Qué pasa si llego tarde?</summary><p>Avisame por WhatsApp apenas sepas que se te complica.</p></details>
+    <details><summary>El día que quiero está completo, ¿qué hago?</summary><p>Anotate en la lista de espera, arriba del calendario<span data-espera hidden>, y elegí entre qué horas podés venir. Si se libera un lugar, el turno queda a tu nombre y te llega un mail. Fijate también en spam. Si no podés venir, lo cancelás desde ese mail o desde esta web</span>.</p></details>
     <details><summary>¿Cómo se paga?</summary><p>En efectivo o por transferencia.</p></details>
+    <details><summary>¿Hay descuentos?</summary><p>Sí, por venir seguido y por tu cumpleaños.<span data-cuenta hidden> En Mi cuenta ves los tuyos y cuánto te falta.</span></p></details>
+    <details data-cuenta hidden><summary>¿Qué es Mi cuenta?</summary><p>Es donde ves tus turnos, tus visitas y tus descuentos. Entrás con el mail que usás para reservar y un código que te llega ahí. No hace falta contraseña.</p></details>
   </section>
 </main>
 
@@ -1123,6 +1128,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
       avisoCuenta = typeof c.avisoForm === 'string' ? c.avisoForm : '';
       verAvisoCuenta();
       document.querySelectorAll('.dudas [data-espera]').forEach(x => { x.hidden = c.espera !== true; });
+      document.querySelectorAll('.dudas [data-cuenta]').forEach(x => { x.hidden = c.cuenta !== true; });
       ponerAvisos(lista(c.carteles).map(x => ({ t: x.t + (x.i > hoy ? ' ¡Reservá con tiempo!' : ''), k: x.k || '', q: x.q === true })));
 
       if (Array.isArray(c.festejos)) return festejar(c.festejos.find(x => x && x.d <= hoy && x.h >= hoy) || {});
