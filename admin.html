@@ -143,6 +143,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 #aviso{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none}
 #aviso div{pointer-events:auto;background:#f3f1ee;color:#161616;border-radius:12px;padding:10px 16px;display:flex;align-items:center;gap:14px;font-weight:500;box-shadow:0 8px 30px #000;max-width:560px}
 #aviso button{flex:none;color:#161616;border-color:#161616}
+.grande :is(main,nav,#aviso){zoom:1.18}
+@media(max-width:600px){.grande main{padding-inline:11px}.grande .tira{margin-inline:-11px;padding-inline:11px}.grande .lista{padding-inline:12px}.grande .tur.prox{margin-inline:-12px;padding-inline:8px 12px}.grande .turno{grid-template-columns:54px minmax(0,1fr) auto}.grande .turno .h{font-size:20px}.grande .wa:not(.listo){grid-template-columns:minmax(0,1fr)}.grande .cal button{width:36px;height:40px}.grande nav button{font-size:12.5px}.grande .acc :is(a,button){font-size:11.8px}}
 .ocupado main,.ocupado nav{opacity:.55;pointer-events:none}
 </style>
 </head>
@@ -161,6 +163,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var ENTRAR = 'https://script.google.com/macros/s/AKfycbyu_rNN3lVrZlcyt6YSjTaTS-WxSlkPCTDK4lBxaFbUYJLVKqwFd37_9NFEnQihCSFfyg/exec';
   var PUERTA = 'https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec';
   if (window.top !== window.self) return;
+  function letraGrande(v) {
+    try { if (v !== undefined) localStorage.setItem('salo_letra', v ? 'grande' : ''); v = localStorage.getItem('salo_letra') === 'grande'; } catch (e) {}
+    document.documentElement.classList.toggle('grande', !!v);
+    return !!v;
+  }
+  letraGrande();
   var APP = window.SaloApp || null; // adentro de la app de Android: lo que hace el celular lo hace ella
   var APP_VERSION = 1; // la que está en salo-admin.apk
   var PAQUETE = 'io.github.barberiasalo.admin';
@@ -1280,6 +1288,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function vistaMenu() {
     function fila(a, v, k, t, s, falta) { return '<button type="button" data-a="' + a + '" data-v="' + v + '">' + icono(k) + '<span><b>' + t + '</b>' + (falta ? '<span class="s falta">Tenés cambios sin guardar</span>' : '<span class="s">' + s + '</span>') + '</span>' + flecha('m3 6 6 6-6 6') + '</button>'; }
     return '<h1>Mi web</h1><div class="card menu">' + PARTES.map(function (x) { return fila('solapa', x[0], x[3], x[1], x[2], sinGuardar(x[0])); }).join('') + '</div>' +
+      '<div class="card r"><div><b>Letra y botones más grandes</b><p class="s">Solo en este aparato</p></div>' + llave('letra', letraGrande(), 'Letra y botones más grandes') + '</div>' +
       (u.sale ? '<div class="ojo col"><p><b>¿Cerrar sesión en todos lados?</b></p><p class="s">Vas a tener que volver a entrar en cada celular y en la compu.</p><div class="dos">' + boton('saleNo', 'No') + boton('salir', 'Sí, cerrar', ' class="on"') + '</div></div>' : '<div class="card menu">' + fila('sale', '', 'salir', 'Cerrar sesión en todos lados', 'En cada celular y en la compu') + '</div>');
   }
   function carSucio() { return !!u.car && JSON.stringify(u.car) !== JSON.stringify(E.car); }
@@ -2089,6 +2098,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     verTurno: irAlTurno,
     cancela: function (uid) { u.cancela = uid; },
     vino: function (uid) { limpiar(); u.vino = { uid: uid, f: E.hoy }; },
+    letra: function () { letraGrande(!letraGrande()); },
     vinoNo: function () { u.vino = null; },
     fia: function (uid) { var t = E.turnos.concat(E.pasados || []).filter(function (x) { return x.uid === uid; })[0]; limpiar(); u.fia = { k: 'f', en: uid, uid: uid, m: vale(t), nuevo: idFiado() }; },
     fiaF: function () { var c = cliente(), t = paraFiar(c)[0]; limpiar(); u.fia = { k: 'f', en: c.id, elige: true, uid: t.uid, m: vale(t), nuevo: idFiado() }; },
