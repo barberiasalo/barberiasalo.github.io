@@ -668,7 +668,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     const conPremio = d && d.premio && corte ? redondo(corte, d.premio) + total - corte : total, conCumple = d && d.cumple ? redondo(total, d.cumple.pct) : total, conFijo = d && d.fijo && corte ? redondo(corte, d.fijo) + total - corte : total;
     const precio = Math.min(conPremio, conCumple, conFijo), usa = d && d.saldo ? Math.min(precio, d.saldo.m) : 0, queda = precio - usa, dia = f => Number(f.slice(8)) + '/' + Number(f.slice(5, 7));
     const deSaldo = usa ? `💚 Usás ${plata(usa)} de tu saldo a favor, si venís hasta el ${dia(d.saldo.v)}. ${queda ? 'Te queda por pagar ' + plata(queda) + '.' : 'No tenés que pagar nada.'}` : '';
-    return { total, queda, dice: (precio === total ? '' : conFijo === precio ? `⭐ ${d.cat ? `Por ser cliente ${d.cat}: ` : 'Tenés '}${d.fijo}% de descuento en el corte.` : conPremio <= conCumple ? `🎁 Con tu premio: ${d.premio}% de descuento en el corte.` : `🎂 Con tu regalo de cumple: ${d.cumple.pct}% de descuento si venís del ${dia(d.cumple.desde)} al ${dia(d.cumple.hasta)}.`) + (deSaldo ? (precio === total ? '' : ' ') + deSaldo : '') };
+    return { total, queda, dice: (precio === total ? '' : conFijo === precio ? `⭐ ${d.cat ? `Por ser cliente ${d.cat}: ` : 'Tenés '}${d.fijo}% de descuento en el corte.` : conPremio <= conCumple ? `🎁 Con tu premio: ${d.premio}% de descuento en el corte.` : `🎂 Con tu regalo de cumple: ${d.cumple.pct === 100 ? 'gratis' : d.cumple.pct + '% de descuento'} si venís del ${dia(d.cumple.desde)} al ${dia(d.cumple.hasta)}.`) + (deSaldo ? (precio === total ? '' : ' ') + deSaldo : '') };
   }
   function verPrecio() {
     const l = elegidos(), e = l.includes(ultimoSvc) ? ultimoSvc : l[l.length - 1], c = cuentaDe(), hay = document.querySelector('.globo');
@@ -1575,6 +1575,7 @@ nav.fijo{background:rgba(22,22,22,.95);-webkit-backdrop-filter:blur(8px);backdro
     const cierra = t => { caja.innerHTML = t ? `<div class="pagar"><p role="status">${t}</p></div>` : ''; };
     if (r.ya === 'si') return cierra('✔ Este turno ya está pago.');
     if (r.ya === 'dice') return cierra('Ya me avisaste que transferiste. Cuando vea la plata en mi cuenta, queda confirmado.');
+    if (r.ya === 'gratis') return cierra('🎁 Este turno va de regalo. No tenés que pagar nada.');
     if (r.ya === 'saldo') return cierra('✔ Tu saldo a favor alcanza para este turno. No tenés que pagar nada.');
     if (r.tarde) return cierra('Falta poco para tu turno, así que ya no se puede pagar por adelantado. Pagás en la barbería, como siempre.');
     if (r.error) return cierra(esc(r.error));
