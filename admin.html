@@ -1830,7 +1830,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         }) +
         vistaQuienes(k) + (nueva ? '' : parte('nombre', 'Nombre y color', '<p class="s">' + (k.ve ? 'El cliente la ve en la web.' : 'El cliente no la ve.') + '</p>', function () { return nombre; })) + borraCat(k);
     }
-    var titulo = { todos: g.cats ? 'Todos los demás' : 'Premio', suma: 'Qué suma como corte', cumple: 'Cumpleaños', gracias: 'Agradecimiento', espera: 'Lista de espera', cat: k && (k.n || 'Categoría nueva') }[p[0]];
+    var titulo = { todos: g.cats ? 'Todos los demás' : 'Premio', suma: '¿Qué suma como corte?', cumple: 'Cumpleaños', gracias: 'Agradecimiento', espera: 'Lista de espera', cat: k && (k.n || 'Categoría nueva') }[p[0]];
     return (titulo ? '<div>' + boton('rg', '‹ Premios y mails', ' data-v=""') + '</div><h1 style="overflow-wrap:anywhere">' + esc(titulo) + '</h1>' : solapas()) + (
       p[0] === 'todos' ? '<div class="card col"><h2>Cuándo gana el premio</h2><p class="s">Con lo que se cumpla primero.</p>' + premio() + '</div><div class="card col"><h2>Cumpleaños</h2>' + cumple() + '</div>' +
         (g.cats ? '' : '<div class="card col"><h2>A quién contás como fiel</h2>' + fiel() + '</div>') +
@@ -1841,7 +1841,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       p[0] === 'gracias' ? vistaGracias(g) : p[0] === 'espera' ? vistaEsperaSola(g) :
       p[0] === 'cat' ? vistaCat() :
       vistaCats(g) + '<div class="card menu lisa">' + (g.cats ? '' : filaRg('todos', 'Premio', g.desc + '% cada ' + pl(g.cortes, 'corte', 'cortes'))) +
-        filaRg('suma', 'Qué suma como corte', E.servicios.filter(function (s) { return esCorte(s.n); }).map(function (s) { return esc(s.n); }).join(', ') || 'Ninguno') +
+        filaRg('suma', '¿Qué suma como corte?', E.servicios.filter(function (s) { return esCorte(s.n); }).map(function (s) { return esc(s.n); }).join(', ') || 'Ninguno') +
         filaRg('cumple', 'Cumpleaños', (g.cumOn ? 'Regalo prendido' + (g.mailOn ? ', con mail' : ', sin mail') : 'Regalo apagado')) +
         (g.msjGr ? filaRg('gracias', 'Mail de agradecimiento', g.grOn ? 'Prendido' : 'Apagado') : '') + (g.esMin ? filaRg('espera', 'Lista de espera automática', g.esOn ? 'Prendida' : 'Apagada') : '') + '</div>') +
       '<div class="dos" id="guardarG"' + (sucias() ? '' : ' hidden') + ' style="position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));background:#161616;padding:8px 0">' + boton('reglasNo', 'Descartar') + boton('reglasSi', 'Guardar', ' class="pri"') + '</div>';
