@@ -370,7 +370,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (reglas) u.reglas = JSON.parse(JSON.stringify(C.reglas));
     // Si no cambió nada de lo que se ve, o estás escribiendo, no se mueve.
     if (ocupado || !E || (habia && editando())) return;
-    if (u.ver === 'clientes' || u.ver === 'caja' || (u.ver === 'agenda' && enAgenda() !== era)) dibujar();
+    if (u.ver === 'clientes' || u.ver === 'caja' || u.carteles === 'premio' || (u.ver === 'agenda' && enAgenda() !== era)) dibujar();
   }
   // Lo de las fichas que se ve en la Agenda.
   function enAgenda() { return !E ? '' : !!(C && C.caja) + JSON.stringify(E.turnos.concat(E.pasados || []).map(function (t) { var c = fichaDe(t.uid); return [descDe(t.uid) || 0, c ? [c.debe, c.favor, cubierto(t)] : 0, t.n, t.t, cobro(t)]; })); }
@@ -1318,6 +1318,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
   // Los íconos del turno abierto. El nombre completo de cada acción va para el lector de pantalla.
   var ICONO = {
+    regalo: '<path d="M4 11.5v8.5h16v-8.5M3 7.5h18v4H3zM12 7.5V20M12 7.5C9.5 7.5 7 6.8 7 5a2 2 0 0 1 2-2c2 0 3 2.5 3 4.5 0-2 1-4.5 3-4.5a2 2 0 0 1 2 2c0 1.8-2.5 2.5-5 2.5"/>',
     chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>',
     ficha: '<circle cx="12" cy="8" r="4"/><path d="M4 20.5c.8-4 4-6 8-6s7.2 2 8 6"/>',
     mueve: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15h6M13 13l2 2-2 2"/>',
@@ -1350,8 +1351,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
 
   // Mi web: la lista, y adentro de cada parte el botón para volver.
-  var PARTES = [['serv', 'Servicios', 'Nombres, precios y orden', 'servicios'], ['fotos', 'Fotos', 'Mis trabajos', 'fotos'], ['1', 'Carteles y fiestas', 'Avisos, Navidad y otras fechas', 'carteles'], ['msj', 'Mensajes y notificaciones', 'WhatsApp y avisos en tu celular', 'chat'], ['cuenta', 'Mi cuenta', 'Lo que ven tus clientes', 'ficha'], ['pago', 'Pagos', 'Cobrar antes, por transferencia', 'pagos'], ['datos', 'Datos y colores', 'Textos, contacto y preguntas', 'datos']];
-  function sinGuardar(k) { return k === 'serv' ? sucio() : k === '1' ? carSucio() : k === 'msj' ? msjSucio() : k === 'pago' ? pagoSucio() : k === 'datos' ? datosSucios() : false; }
+  var PARTES = [['serv', 'Servicios', 'Nombres, precios y orden', 'servicios'], ['fotos', 'Fotos', 'Mis trabajos', 'fotos'], ['1', 'Carteles y fiestas', 'Avisos, Navidad y otras fechas', 'carteles'], ['msj', 'Mensajes y notificaciones', 'WhatsApp y avisos en tu celular', 'chat'], ['cuenta', 'Mi cuenta', 'Lo que ven tus clientes', 'ficha'], ['premio', 'Premios y mails', 'Descuentos, cumpleaños y mails', 'regalo'], ['pago', 'Pagos', 'Cobrar antes, por transferencia', 'pagos'], ['datos', 'Datos y colores', 'Textos, contacto y preguntas', 'datos']];
+  function sinGuardar(k) { return k === 'serv' ? sucio() : k === '1' ? carSucio() : k === 'msj' ? msjSucio() : k === 'pago' ? pagoSucio() : k === 'premio' ? sucias() : k === 'datos' ? datosSucios() : false; }
   function solapas() {
     return '<div>' + boton('solapa', '‹ Mi web', ' data-v=""') + '</div><h1>' + PARTES.filter(function (x) { return x[0] === u.carteles; })[0][1] + '</h1>';
   }
@@ -1500,7 +1501,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       parte('saldo', 'Saldo a favor', 'Lo que pagó por adelantado y no usó', 'Mostrar el saldo en Mi cuenta') +
       (typeof ve.avisoForm !== 'boolean' ? '' : parte('avisoForm', 'Frase debajo de "Mi cuenta"', 'Invita a entrar a quien todavía no entró', 'Mostrar la frase debajo de Mi cuenta')) + '</div>' +
       (ve.avisoForm ? '<label><span class="s">Vacía, vuelve la de siempre.</span><textarea rows="2" maxlength="160" id="avCuenta" placeholder="Mirá tus turnos y tu saldo a favor">' + esc(u.avc === null || u.avc === undefined ? ve.texto : u.avc) + '</textarea></label>' + boton('avisoCta', 'Guardar la frase') : '') +
-      '<p class="s">Los porcentajes se cambian en Clientes > Premios y mails.</p></div>';
+      boton('solapa', 'Cambiar los descuentos', ' data-v="premio"') + '</div>';
   }
 
   // Pago anticipado: todo lo que se puede cambiar.
@@ -1778,11 +1779,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
 
   function vistaReglas() {
+    if (!C) return solapas() + (ocupado || pidiendoC ? '<p class="s">Un momento…</p>' : boton('clientes', 'Probar de nuevo', ' class="pri"'));
     var g = u.reglas = u.reglas || JSON.parse(JSON.stringify(C.reglas));
     function paso(k, t, d, min, max, suf) {
       return '<div class="r"><span>' + t + '</span><span class="paso">' + boton('paso', '−', ' data-v="' + [k, -d, min, max] + '" aria-label="Bajar: ' + t + '"') + '<b>' + g[k] + (suf || '') + '</b>' + boton('paso', '+', ' data-v="' + [k, d, min, max] + '" aria-label="Subir: ' + t + '"') + '</span></div>';
     }
-    return '<div>' + boton('volver', '‹ Clientes') + '</div><h1>Premios y mails</h1><div class="g">' +
+    return solapas() + '<div class="g">' +
       '<div class="card col"><h2>Cuándo gana el premio</h2><p class="s">Con lo que se cumpla primero.</p>' + paso('cortes', 'Cortes', 1, 1, 50) + paso('meses', 'Meses en los que vino', 1, 1, 24) + paso('desc', 'Descuento en el próximo corte', 5, 5, 100, '%') + '<p class="s">' + preciosCorte(g.desc) + ' Se redondea a $1.000.</p>' + paso('vuelve', 'Meses sin venir para volver a cero', 1, 1, 24) +
       '<label>Contar desde el día (vacío: todo lo que haya)<input type="date" data-g="desde" value="' + esc(g.desde) + '"></label></div>' +
       '<div class="card col"><h2>A quién contás como fiel</h2><p class="s">Con cualquiera de las dos.</p>' + paso('fc', 'Cantidad de cortes', 1, 1, 30) + paso('fd', 'En cuántos meses', 1, 1, 12) + paso('fm', 'Meses en los que vino', 1, 1, 24) + '</div>' +
@@ -1812,14 +1814,13 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!C) return '<h1>Clientes</h1>' + (ocupado || pidiendoC ? '<p class="s">Juntando tus clientes. La primera vez puede tardar un poco.</p>' : boton('clientes', 'Probar de nuevo', ' class="pri"'));
     if (u.alta) return vistaAlta();
     if (u.id && cliente()) return vistaFicha(cliente());
-    if (u.id === 'reglas') return vistaReglas();
     var d = C.duda, listos = C.clientes.filter(function (c) { return c.premio.listo; }).length, cumples = C.clientes.filter(function (c) { return c.cum && faltan(c.cum) <= 30; }).sort(function (a, b) { return faltan(a.cum) - faltan(b.cum); });
     function cumple1(c) {
       var n = faltan(c.cum);
       return '<div class="r linea"><div><b>' + esc(c.n) + '</b><p class="s">' + (n === 0 ? '¡Cumple hoy! 🎂' : n === 1 ? 'Cumple mañana.' : 'El ' + Number(c.cum.slice(0, 2)) + ' de ' + MES[c.cum.slice(3) - 1] + ', faltan ' + n + ' días.') + '</p></div>' +
         (c.t ? '<a class="bot" target="_blank" rel="noopener" href="https://wa.me/549' + esc(c.t) + '?text=' + encodeURIComponent(saludo(c)) + '"' + (c.regalo && !c.regalo.ya ? ' data-a="avisado" data-v="' + esc(c.id) + '"' : '') + ' aria-label="Saludar a ' + esc(c.n) + '">Saludar</a>' : '') + '</div>';
     }
-    return '<div class="r"><h1>Clientes</h1><span class="s" id="estC">' + (pidiendoC ? 'Actualizando…' : '') + '</span></div><div class="dos">' + boton('altaC', '＋ Cliente nuevo') + boton('ficha', 'Premios y mails', ' data-v="reglas"') + '</div>' + [C.copiaFallo, C.graciasFallo].map(function (f) { return f ? '<div class="ojo"><p>' + esc(f) + '</p></div>' : ''; }).join('') + vistaPedidos() +
+    return '<div class="r"><div style="position:relative"><h1>Clientes</h1><span class="s" id="estC" style="position:absolute;left:0;top:calc(100% - 6px)">' + (pidiendoC ? 'Actualizando…' : '') + '</span></div>' + boton('altaC', '＋ Cliente nuevo', ' style="flex:none"') + '</div>' + [C.copiaFallo, C.graciasFallo].map(function (f) { return f ? '<div class="ojo"><p>' + esc(f) + '</p></div>' : ''; }).join('') + vistaPedidos() +
       (d ? '<div class="ojo col"><b>¿Es el mismo cliente?</b><p>' + esc(d.n) + ' y ' + esc(d.no) + ' reservaron con ' + d.por + '.</p><div class="dos">' + boton('distintos', 'No, son dos') + boton('unir', 'Sí, es el mismo') + '</div></div>' : '') +
       vistaPorAvisar() + (cumples.length ? '<div class="card col"><h2>Próximos cumpleaños</h2>' + cumples.slice(0, 5).map(cumple1).join('') + (cumples.length > 5 ? '<details><summary>Ver ' + (cumples.length - 5) + ' más</summary>' + cumples.slice(5).map(cumple1).join('') + '</details>' : '') + '</div>' : '') +
       '<label>Buscar por nombre, WhatsApp o mail<input type="search" id="bq" autocomplete="off" value="' + esc(u.bq) + '"></label><div class="fila" style="gap:8px">' + ['Todos', 'Les toca premio' + (listos ? ' (' + listos + ')' : ''), 'Fieles'].map(function (t, i) { return boton('filtro', t, ' data-v="' + i + '" class="' + (u.filtro === i ? 'on' : '') + '" aria-pressed="' + (u.filtro === i) + '"'); }).join('') + '</div><div class="col" style="gap:10px" id="lista">' + listaClientes() + '</div>' +
@@ -1964,7 +1965,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!u.car && E.car) u.car = JSON.parse(JSON.stringify(E.car));
     var corrida = $('tira') ? $('tira').scrollLeft : 0, corridaA = $('tiraA') ? $('tiraA').scrollLeft : 0;
     $('m').innerHTML = vistaClave() + preciosFallo() + (E.modo === 'prueba' ? '<p class="prueba"><b>Modo prueba.</b> Tocá tranquilo: tu agenda y tu web no cambian.' + (/^https:\/\//.test(E.link) ? ' <a href="' + esc(E.link) + '" target="_blank" rel="noopener">Ver la agenda de prueba</a> (no confirmes turnos ahí).' : '') + '</p>' : '') +
-      '<div class="col">' + (u.ver === 'agenda' ? vistaAgenda() : u.ver === 'libre' ? vistaLibre() + vistaPrueba() : u.ver === 'clientes' ? vistaClientes() : u.ver === 'caja' ? vistaCaja() : !u.carteles ? vistaMenu() : u.carteles === 'cuenta' ? vistaCuenta() : u.carteles === 'pago' ? vistaPagar() : u.carteles === 'fotos' ? vistaFotos() : u.carteles === 'msj' ? vistaMensajes() : u.carteles === 'datos' ? vistaDatos() : u.carteles === 'serv' ? vistaServicios() : vistaCarteles()) + '</div>';
+      '<div class="col">' + (u.ver === 'agenda' ? vistaAgenda() : u.ver === 'libre' ? vistaLibre() + vistaPrueba() : u.ver === 'clientes' ? vistaClientes() : u.ver === 'caja' ? vistaCaja() : !u.carteles ? vistaMenu() : u.carteles === 'cuenta' ? vistaCuenta() : u.carteles === 'premio' ? vistaReglas() : u.carteles === 'pago' ? vistaPagar() : u.carteles === 'fotos' ? vistaFotos() : u.carteles === 'msj' ? vistaMensajes() : u.carteles === 'datos' ? vistaDatos() : u.carteles === 'serv' ? vistaServicios() : vistaCarteles()) + '</div>';
     u.toca = quienToca();
     enColumnas();
     acomodar('tira', corrida, u.dia);
@@ -1999,7 +2000,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       var c = E.cerrados.filter(function (x) { return x.d === u.av.d; })[0];
       pedir('guardarAviso', [c.d, c.h, null], function () { u.av = u.verAv = null; avisar('Aviso sacado. El día sigue anulado.'); });
     },
-    solapa: function (v) { avisar(''); scrollTo(0, 0); u.sale = false; u.carteles = v; u.foto = ''; if (!msjSucio()) u.msj = null; if (!datosSucios()) u.dat = null; if (!pagoSucio()) u.pag = null; u.avc = null; u.edM = ''; u.edD = -1; if (v === 'fotos' && !G) return traerFotos(); },
+    solapa: function (v) { avisar(''); scrollTo(0, 0); u.sale = false; u.carteles = v; u.foto = ''; if (!msjSucio()) u.msj = null; if (!datosSucios()) u.dat = null; if (!pagoSucio()) u.pag = null; if (!sucias()) u.reglas = null; if (v === 'premio' && Date.now() - leido > 120000) setTimeout(HACER.clientes); u.avc = null; u.edM = ''; u.edD = -1; if (v === 'fotos' && !G) return traerFotos(); },
     cuentaOn: function () {
       var on = !E.cuenta;
       pedir('cuentaWeb', [on], function () { avisar(on ? 'Listo. En tu web puede tardar un minuto en aparecer.' : 'Listo, quedó apagada.'); });
@@ -2276,7 +2277,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     saleNo: function () { u.sale = false; },
     salir: function () { pedir('salir', [], function () {}); },
     clientes: function () {
-      traerClientes().catch(function (e) { if (!pase) return; avisar(e.message); if (!C && !ocupado && (u.ver === 'clientes' || u.ver === 'caja')) dibujar(); });
+      traerClientes().catch(function (e) { if (!pase) return; avisar(e.message); if (!C && !ocupado && (u.ver === 'clientes' || u.ver === 'caja' || u.carteles === 'premio')) dibujar(); });
       if (!C) dibujar();
       return true;
     },
@@ -2327,7 +2328,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     },
     borraNo: function () { u.borra = false; },
     borraSi: function () { var c = cliente(); pedir('eliminarCliente', [c.id], function () { cerrarFicha(); scrollTo(0, 0); avisar('Listo, eliminaste a ' + c.n + '.'); }); },
-    volver: function () { if (fichaSucia()) u.salir = true; else { if (sucias()) avisar('Las reglas quedaron sin guardar. Volvé a entrar para guardarlas.'); cerrarFicha(); } scrollTo(0, 0); },
+    volver: function () { if (fichaSucia()) u.salir = true; else cerrarFicha(); scrollTo(0, 0); },
     fichaNo: function () { if (u.salir) cerrarFicha(); else u.ficha = null; },
     fichaSi: function () {
       var f = u.ficha;
