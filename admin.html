@@ -1803,6 +1803,10 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     function premio() { return paso('cortes', 'Cortes', 1, 1, 50) + paso('meses', 'O meses en los que vino', 1, 1, 24) + paso('desc', 'Descuento en el próximo corte', 5, 5, 100, '%') + '<p class="s">' + preciosCorte((k || g).desc) + ' Se redondea a $1.000.</p>'; }
     function cumple() { return g.cumOn ? paso('cum', 'Descuento de cumpleaños', 5, 5, 100, '%') + '<p class="s">' + preciosCorte((k || g).cum) + '</p>' : '<p class="s">El regalo de cumpleaños está apagado.</p>'; }
     function fiel() { return '<p class="s">Con cualquiera de las dos.</p>' + paso('fc', 'Cantidad de cortes', 1, 1, 30) + paso('fd', 'En cuántos meses', 1, 1, 12) + paso('fm', 'O meses en los que vino', 1, 1, 24); }
+    function entra() {
+      return '<p>Entra si se corta <b>' + pl(k.fc, 'vez', 'veces') + '</b> en <b>' + pl(k.fd, 'mes', 'meses') + '</b>. Sale si pasa <b>' + pl(k.fs, 'mes', 'meses') + '</b> sin venir.</p>' + paso('fc', 'Veces que se corta', 1, 1, 60) + paso('fd', 'En los últimos meses', 1, 1, 12) + paso('fs', 'Meses sin venir para salir', 1, 1, 12) +
+        (g.cats.filter(function (x) { return x.solo; }).length > 1 ? '<p class="s">Si le tocan dos categorías, queda en la que está más arriba en la lista.</p>' : '');
+    }
     var titulo = { todos: g.cats ? 'Todos los demás' : 'Premio', suma: 'Qué suma como corte', cumple: 'Cumpleaños', gracias: 'Agradecimiento', espera: 'Lista de espera', cat: k && (k.n || 'Categoría nueva') }[p[0]];
     return (titulo ? '<div>' + boton('rg', '‹ Premios y mails', ' data-v=""') + '</div><h1 style="overflow-wrap:anywhere">' + esc(titulo) + '</h1>' : solapas()) + (
       p[0] === 'todos' ? '<div class="card col"><h2>Cuándo gana el premio</h2><p class="s">Con lo que se cumpla primero.</p>' + premio() + '</div><div class="card col"><h2>Cumpleaños</h2>' + cumple() + '</div>' +
@@ -1817,7 +1821,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
           '<div class="r"><div><b>El cliente la ve</b><p class="s">En la web, si entró a Mi cuenta</p></div>' + llave('catVe', k.ve, 'El cliente ve el nombre de la categoría') + '</div></div>' +
           '<div class="card col"><h2>Cuándo gana el premio</h2><p class="s">Con lo que se cumpla primero.</p>' + premio() + '</div>' +
           '<div class="card col"><h2>Otros descuentos</h2>' + cumple() + paso('fijo', 'Fijo, en todos sus cortes', 5, 0, 100, '%') + '<p class="s">' + (k.fijo ? preciosCorte(k.fijo) + ' ' : '') + 'No se suman: en cada turno va el que más le conviene.</p></div>' +
-          vistaQuienes(k, fiel) :
+          vistaQuienes(k, fiel, entra) :
       vistaCats(g) + '<div class="card menu lisa">' + (g.cats ? '' : filaRg('todos', 'Premio', g.desc + '% cada ' + pl(g.cortes, 'corte', 'cortes'))) +
         filaRg('suma', 'Qué suma como corte', E.servicios.filter(function (s) { return esCorte(s.n); }).map(function (s) { return esc(s.n); }).join(', ') || 'Ninguno') +
         filaRg('cumple', 'Cumpleaños', (g.cumOn ? 'Regalo prendido' + (g.mailOn ? ', con mail' : ', sin mail') : 'Regalo apagado')) +
@@ -1833,9 +1837,9 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       g.cats.map(function (k) { return filaRg('cat:' + k.id, esc(k.n || 'Sin nombre'), dice(k.id, k), COLOR[k.co][0]); }).join('') + filaRg('todos', 'Todos los demás', dice('', g), '#77736d') + '</div>' +
       (g.cats.length < 10 ? boton('catMas', '＋ Nueva categoría') : '') + '</div>';
   }
-  function vistaQuienes(k, fiel) {
+  function vistaQuienes(k, fiel, entra) {
     var esta = C.reglas.cats.some(function (x) { return x.id === k.id; }), l = deCat(k.id).sort(function (a, b) { return letras(a.n, b.n); });
-    return '<div class="card col"><h2>Quiénes están</h2><div class="r"><div><b>Entran solos</b><p class="s">' + (k.solo ? 'Cuando cumplen esto:' : 'Apagado: los elegís vos') + '</p></div>' + llave('catSolo', k.solo, 'Los clientes entran solos') + '</div>' + (k.solo ? fiel() : '') +
+    return '<div class="card col"><h2>Quiénes están</h2><div class="r"><div><b>Entran solos</b><p class="s">' + (k.solo ? 'Los que pongas vos no se mueven' : 'Apagado: los elegís vos') + '</p></div>' + llave('catSolo', k.solo, 'Los clientes entran solos') + '</div>' + (k.solo ? (k.fs === undefined ? fiel() : entra()) : '') +
       (!esta ? '<p class="s">Guardala y después le agregás clientes.</p>' :
         l.slice(0, u.catTodos ? 500 : 10).map(function (c) { return '<div class="r linea"><div><b>' + esc(c.n) + '</b><p class="s">' + (c.ca === k.id ? 'Lo pusiste vos' : 'Entró solo') + '</p></div>' + boton('catSaca', 'Quitar', ' data-v="' + esc(c.id) + '" aria-label="Quitar a ' + esc(c.n) + '"') + '</div>'; }).join('') +
         (l.length ? '' : '<p class="s">Todavía no hay nadie.</p>') + (l.length > 10 && !u.catTodos ? boton('catTodos', 'Ver los ' + l.length) : '') + boton('rg', '＋ Agregar clientes', ' data-v="mas:' + k.id + '"')) + '</div>' +
@@ -2374,7 +2378,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     rg: function (v) { u.rg = v; u.cq = ''; u.marcas = {}; u.catBorra = u.catTodos = false; avisar(''); scrollTo(0, 0); },
     catMas: function () {
       var g = u.reglas, usados = g.cats.map(function (k) { return k.co; }), co = [0, 1, 2, 3, 4].filter(function (i) { return usados.indexOf(i) < 0; })[0] || 0, id = 'k' + Math.random().toString(36).slice(2, 9);
-      g.cats.push({ id: id, n: '', ve: true, solo: false, co: co, cortes: g.cortes, meses: g.meses, desc: g.desc, cum: g.cum, fijo: 0, fc: g.fc, fd: g.fd, fm: g.fm });
+      g.cats.push({ id: id, n: '', ve: true, solo: false, co: co, cortes: g.cortes, meses: g.meses, desc: g.desc, cum: g.cum, fijo: 0, fc: 4, fd: 6, fs: 3, fm: g.fm });
       HACER.rg('cat:' + id);
     },
     catCo: function (i) { catAbierta().co = Number(i); },
@@ -2392,8 +2396,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     },
     catMarca: function (id) { if (u.marcas[id]) delete u.marcas[id]; else u.marcas[id] = true; },
     catPone: function (id) { var l = Object.keys(u.marcas); pedir('ponerCategoria', [l, id], function () { HACER.rg('cat:' + id); avisar(l.length === 1 ? 'Listo, quedó agregado.' : 'Listo, quedaron agregados.'); }); },
-    // Si la categoría los toma sola, sacarlo es dejarlo en ninguna: si no, volvería a entrar.
-    catSaca: function (id) { var c = C.clientes.filter(function (x) { return x.id === id; })[0], k = catDe(c); pedir('ponerCategoria', [[id], c.ca !== k.id || k.solo ? '-' : ''], function () { avisar('Listo, lo quité de ' + k.n + '.'); }); },
+    catSaca: function (id) { var c = C.clientes.filter(function (x) { return x.id === id; })[0], k = catDe(c); pedir('ponerCategoria', [[id], '', k.id], function () { avisar('Listo, lo quité de ' + k.n + '.'); }); },
     catFicha: function (v) { pedir('ponerCategoria', [[u.id], v], function () { avisar('Categoría cambiada.'); }); },
     suma: function (n) { u.reglas.suma[sinTildes(n)] = !esCorte(n); },
     cumOn: function () { u.reglas.cumOn = !u.reglas.cumOn; },
