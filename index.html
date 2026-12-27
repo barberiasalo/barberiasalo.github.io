@@ -323,7 +323,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
 .ayuda-agenda[hidden]{display:none}
 .svc-dice{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--soft)}.svc-dice:empty{display:none}
 .ajeno{margin:12px 0 0;padding:12px 14px;border:1.5px solid #e8c46a;border-radius:12px;font-size:15px;line-height:1.45}.ajeno[hidden]{display:none}
-#holaCat:not(:empty){display:block;color:#e8c46a;font-size:15px;font-weight:700}.quien-es .cat,#resumen .sin-desc{color:#e8c46a;font-weight:600}
+#holaCat:not(:empty){display:block;margin:2px 0 4px}.quien-es .cat,#resumen .sin-desc{color:#e8c46a;font-weight:600}
 #espera{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--field)}#espera[hidden]{display:none}
 #espera{padding:14px}#espera h3{margin:0 0 6px;font:700 16px/1.35 "DM Sans",sans-serif;color:var(--ink)}#espera .mis-i{margin:0 0 10px}#espera p{margin:0 0 10px;font-size:14px;color:var(--soft)}#espera p:last-child{margin:0}
 #espDice{overflow-wrap:anywhere}#espera p#espDice{color:var(--ink)}#espComo{overflow-wrap:anywhere}
@@ -398,7 +398,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
 #cuenta .turno-c+.turno-c{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 #cuenta .turno-c b{display:block;font-size:18px}#cuenta .turno-c b::first-letter{text-transform:uppercase}
 #cuenta .par{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}#cuenta .par button{margin:0}
-#cuenta .insignia{display:inline-block;padding:3px 12px;border-radius:99px;border:1px solid var(--c);color:var(--c);background:#0003;font:700 16px/1.4 'DM Sans',sans-serif;letter-spacing:.02em;vertical-align:middle;overflow-wrap:anywhere}#cuenta .s .insignia{font-size:13px;padding:1px 10px}#cuenta .insignia i{font-style:normal}#cuenta .insignia i:first-child{margin-right:6px}#cuenta .insignia i:last-child:not(:first-child){margin-left:6px}#cuenta .sellos{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}.sellos i{width:38px;height:38px;border-radius:50%;border:2px dashed #6b6763;color:#a5a09a;display:grid;place-items:center;font-style:normal;font-weight:600}.sellos .si{border:0;background:var(--va);color:#111}#ctaSube .gana{margin:14px 0 0}#ctaSube .gana~p:not(.gana){margin:3px 0 0}#cuenta .barra{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:4px 0 10px}#cuenta .barra i{display:block;height:100%;border-radius:99px;background:var(--va)}
+.insignia{display:inline-block;padding:3px 12px;border-radius:99px;border:1px solid var(--c);color:var(--c);background:#0003;font:700 16px/1.4 'DM Sans',sans-serif;letter-spacing:.02em;vertical-align:middle;overflow-wrap:anywhere}#cuenta .s .insignia,#holaCat .insignia{font-size:13px;padding:1px 10px}.insignia i{font-style:normal}.insignia i:first-child{margin-right:6px}.insignia i:last-child:not(:first-child){margin-left:6px}#cuenta .sellos{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}.sellos i{width:38px;height:38px;border-radius:50%;border:2px dashed #6b6763;color:#a5a09a;display:grid;place-items:center;font-style:normal;font-weight:600}.sellos .si{border:0;background:var(--va);color:#111}#ctaSube .gana{margin:14px 0 0}#ctaSube .gana~p:not(.gana){margin:3px 0 0}#cuenta .barra{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:4px 0 10px}#cuenta .barra i{display:block;height:100%;border-radius:99px;background:var(--va)}
 #cuenta ul{list-style:none;margin:0;padding:0}#cuenta li:first-child{border:0}#cuenta li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}#cuenta li span:last-child{color:var(--soft);text-align:right}
 #cuenta .codigo{font-size:26px;letter-spacing:.35em;text-align:center}
 #cuenta select{width:100%;font:16px "DM Sans",sans-serif;padding:9px 12px;min-height:46px;margin-top:4px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
@@ -607,8 +607,9 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
 
   const llano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   const COLOR_CAT = ['#e8c46a', '#7fd094', '#8fc1ff', '#e59a8f', '#c9a4e8', '#d5dce6', '#cf8a50', '#6e93f5', '#f2695c', '#f07cc3'];
+  const sinCliente = n => n.replace(/^cliente\s+(?=\S)/i, ''); // por si el nombre ya lo dice: "cliente" se escribe al lado
   const nombreCat = (n, co, ni) => {
-    n = n.replace(/^cliente\s+(?=\S)/i, ''); // por si el nombre ya lo dice: "cliente" se escribe al lado
+    n = sinCliente(n);
     const estrella = k => ni >= k && !/^\p{Extended_Pictographic}/u.test(n) ? '<i aria-hidden="true">★</i>' : '';
     return `<span class="insignia" style="--c:${COLOR_CAT[co] || COLOR_CAT[0]}">${estrella(1)}${esc(n)}${estrella(2)}</span>`;
   };
@@ -627,7 +628,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     const conPremio = d && d.premio && corte ? redondo(sobre, d.premio) + total - sobre : total, conCumple = d && d.cumple ? redondo(total, d.cumple.pct) : total, conFijo = d && d.fijo && corte ? redondo(sobre, d.fijo) + total - sobre : total;
     const precio = Math.min(conPremio, conCumple, conFijo), usa = d && d.saldo ? Math.min(precio, d.saldo.m) : 0, queda = precio - usa, dia = f => Number(f.slice(8)) + '/' + Number(f.slice(5, 7));
     const deSaldo = usa ? `💚 Usás ${plata(usa)} de tu saldo a favor, si venís hasta el ${dia(d.saldo.v)}. ${queda ? 'Te queda por pagar ' + plata(queda) + '.' : 'No tenés que pagar nada.'}` : '';
-    return { total, queda, dice: (precio === total ? '' : conFijo === precio ? `⭐ ${d.cat ? `Por ser cliente ${d.cat}: ` : 'Tenés '}${d.fijo}% de descuento ${donde}.` : conPremio <= conCumple ? `🎁 Con tu premio: ${d.premio}% de descuento ${donde}.` : `🎂 Con tu regalo de cumple: ${d.cumple.pct === 100 ? 'gratis' : d.cumple.pct + '% de descuento'} si venís del ${dia(d.cumple.desde)} al ${dia(d.cumple.hasta)}.`) + (deSaldo ? (precio === total ? '' : ' ') + deSaldo : '') };
+    return { total, queda, dice: (precio === total ? '' : conFijo === precio ? `⭐ ${d.cat ? `Por ser cliente ${sinCliente(d.cat)}: ` : 'Tenés '}${d.fijo}% de descuento ${donde}.` : conPremio <= conCumple ? `🎁 Con tu premio: ${d.premio}% de descuento ${donde}.` : `🎂 Con tu regalo de cumple: ${d.cumple.pct === 100 ? 'gratis' : d.cumple.pct + '% de descuento'} si venís del ${dia(d.cumple.desde)} al ${dia(d.cumple.hasta)}.`) + (deSaldo ? (precio === total ? '' : ' ') + deSaldo : '') };
   }
   function verPrecio() {
     const l = elegidos(), e = l.includes(ultimoSvc) ? ultimoSvc : l[l.length - 1], c = cuentaDe(), hay = document.querySelector('.globo');
@@ -637,7 +638,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     const ajeno = l.length && descAjeno && descAjeno(), yo = miDesc && miDesc();
     $('svcAjeno').hidden = !ajeno;
     $('svcAjeno').textContent = ajeno ? `Este turno es para ${$('nombre').value.trim()}, así que va a precio normal. ${ajeno.que} es solo para vos, ${ajeno.de}.` : '';
-    if ($('holaCat')) $('holaCat').textContent = yo && yo.cat ? '⭐ Cliente ' + yo.cat : '';
+    if ($('holaCat')) $('holaCat').innerHTML = yo && yo.cat ? 'Cliente ' + nombreCat(yo.cat, yo.co, yo.ni) : '';
     $('svcDice').textContent = [cambioCorte, c ? c.dice : ''].filter(Boolean).join(' ');
     if (hay && hay.parentNode === e?.parentNode && hay.innerHTML === p) return;
     hay?.remove();
@@ -1756,14 +1757,18 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
         const l = [y.fijo ? `✂️ Tenés ${Number(y.fijo)}% de descuento en cada corte` : '', y.premio ? `${y.fijo ? '🎁' : '✂️'} Cada ${cortes(y.premio.c)}, tenés ${y.premio.d === 100 ? 'el siguiente corte gratis' : `${Number(y.premio.d)}% de descuento en el siguiente corte`}` : '', y.todo && (y.fijo || y.premio) ? '💈 El descuento es sobre todo lo que te hagas ese día, no solo el corte' : '', y.cum ? `🎂 Tenés ${y.cum === 100 ? 'turno gratis' : Number(y.cum) + '% de descuento'} en tu cumpleaños` : ''].filter(Boolean);
         return l.length ? parte(t, l.map(q => `<p>${q}</p>`).join('')) : '';
       };
+      const sellos = (lleva, de) => de <= 10 ? `<div class="sellos" role="img" aria-label="Llevás ${lleva} de ${cortes(de)}">${Array.from({ length: de }, (_, k) => k < lleva ? '<i class="si">✓</i>' : `<i>${k + 1}</i>`).join('')}</div>` : `<div class="barra" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * lleva / de))}%"></i></div>`;
+      const premio = y => {
+        const van = y.t.match(/^Llevás (\d+) de (\d+) /);
+        return `<div class="card" id="ctaPremio"><h2>Tu próximo descuento</h2><p><b>${esc(y.t)}</b></p>${van ? sellos(Number(van[1]), Number(van[2])) : ''}<p>${esc(y.d)}</p>${y.chico ? `<p class="s">${esc(y.chico)}</p>` : ''}</div>`;
+      };
       const subir = y => {
         const n = nombreCat(y.es || y.a, y.co, y.ni);
         const tarjeta = (t, dentro) => `<div class="card" id="ctaSube"><h2>${t}</h2>${dentro}</div>`;
         if (y.es) return tarjeta(`Sos cliente ${n}`, (y.alta ? '<p>Es la categoría más alta 🎉</p>' : '') + ganas('Tus beneficios', y.gana) + (y.sigue ? parte('Para no perderla', `<p>Hacete ${cortes(y.sigue.fc)} cada ${y.sigue.fd === 1 ? 'mes' : meses(y.sigue.fd)}${y.sigue.fs < y.sigue.fd ? ` y no pases más de ${meses(y.sigue.fs)} sin venir` : ''}.</p>`) : ''));
         const uno = y.falta === 1, lleva = Number(y.lleva) || 0;
-        const van = y.fc <= 10 ? `<div class="sellos" role="img" aria-label="Llevás ${lleva} de ${cortes(y.fc)}">${Array.from({ length: y.fc }, (_, k) => k < lleva ? '<i class="si">✓</i>' : `<i>${k + 1}</i>`).join('')}</div>` : `<div class="barra" aria-hidden="true"><i style="width:${Math.round(100 * lleva / y.fc)}%"></i></div>`;
         return tarjeta(lleva && !y.hasta ? `Llevás ${lleva} de ${cortes(y.fc)} para ser cliente ${n}` : `Te ${uno ? 'falta' : 'faltan'} ${cortes(y.falta)} para ser cliente ${n}`,
-          van + `<p>${y.hasta ? `${uno ? 'Hacelo' : 'Hacelos'} antes del ${esc(cumpleTexto(y.hasta.slice(8) + '/' + y.hasta.slice(5, 7)))}.` : lleva ? `Tienen que ser en ${meses(y.fd)}: los más viejos dejan de contar.` : `Tenés ${meses(y.fd)} para ${uno ? 'hacerlo' : 'hacerlos'}.`}</p>` + ganas('Beneficios', y.gana));
+          sellos(lleva, y.fc) + `<p>${y.hasta ? `${uno ? 'Hacelo' : 'Hacelos'} antes del ${esc(cumpleTexto(y.hasta.slice(8) + '/' + y.hasta.slice(5, 7)))}.` : lleva ? `Tienen que ser en ${meses(y.fd)}: los más viejos dejan de contar.` : `Tenés ${meses(y.fd)} para ${uno ? 'hacerlo' : 'hacerlos'}.`}</p>` + ganas('Beneficios', y.gana));
       };
       c.innerHTML = volver + `<div class="quien-es"><span class="ini" aria-hidden="true">${esc(x.n.trim().split(/\s+/).filter((_, i, l) => !i || i === l.length - 1).map(y => [...y][0]).join('').toUpperCase())}</span><div><h1>Hola, ${esc(x.n.trim().split(/\s+/)[0])}</h1><span class="s">${x.sube && x.sube.es ? 'Mi cuenta' : x.cat ? `Cliente <b class="cat">${nombreCat(x.cat, x.co, x.ni)}</b>${x.desc && x.desc.fijo ? `, ${Number(x.desc.fijo)}% de descuento en cada corte` : ''}` : x.desc && x.desc.fijo ? `Tenés ${Number(x.desc.fijo)}% de descuento en cada corte` : 'Mi cuenta'}</span></div></div>` +
         (g.length > 1 ? `<div class="gente" role="group" aria-label="De quién">${g.map((y, i) => `<button type="button" class="ghost chico${y === x ? ' on' : ''}" data-a="quien" data-v="${i}" aria-pressed="${y === x}">${esc(y.n)}</button>`).join('')}</div>` : '') + dice(ctaDice) +
@@ -1772,7 +1777,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
           (x.v ? `<div class="cifras">${cifra(Number(x.v), x.v === 1 ? 'visita' : 'visitas')}${cada ? cifra(cada, 'días entre visitas') : ''}${fechas[0] ? cifra(entre(fechas[0], ctaDatos.hoy), 'días desde la última') : ''}</div>` : '') +
           (x.sube ? subir(x.sube) : '') +
           (x.saldo ? `<div class="card"><h2>Saldo a favor</h2><p><b>Tenés ${plata(x.saldo.m)} para usar hasta el ${esc(corto(x.saldo.v))}.</b></p><p class="s">Se descuenta solo en tu próximo turno.</p></div>` : '') +
-          (x.premio ? `<div class="card"><h2>Premio</h2><p><b>${esc(x.premio.t)}</b></p><div class="barra" aria-hidden="true"><i style="width:${Number(x.premio.k)}%"></i></div><p>${esc(x.premio.d)}</p>${x.premio.chico ? `<p class="s">${esc(x.premio.chico)}</p>` : ''}</div>` : '') +
+          (x.premio ? premio(x.premio) : '') +
           (regalo || x.cum ? `<div class="card"><h2>🎂 Tu cumpleaños</h2><p>${x.cum ? esc(cumpleTexto(x.cum)) + '.' : ''} ${regalo && !Number(x.cumPct ?? regalo.desc) ? (x.cum ? '' : 'Decime qué día cumplís, así te saludo.') : regalo ? `${x.cum ? 'Tenés' : 'Decime qué día cumplís y tenés'} ${Number(x.cumPct ?? regalo.desc)}% de descuento${regalo.dias ? `, desde ${dias(regalo.dias)} antes hasta ${dias(regalo.dias)} después` : ' ese día'}.` : ''}</p>${x.cum ? '' : '<button type="button" class="ghost" data-a="datos">Poner mi cumpleaños</button>'}</div>` : '') +
           `<div class="card"><h2>Tus últimas visitas</h2>${x.hist.length ? `<ul>${x.hist.map(t => `<li><b>${esc(corto(t.f))}</b><span>${esc(t.s)}</span></li>`).join('')}</ul>` : '<p class="s">Acá vas a ver cada vez que vengas.</p>'}</div>` +
           (x.espera ? '<p class="s">Pediste un cambio en tus datos. Lo reviso y queda.</p>' : '')) +
@@ -1845,7 +1850,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     }
     miDesc = () => {
       const x = ctaPrendida && ctaPase && ctaDatos && ctaDatos.gente.find(g => g.desc && llano(g.n) === llano($('nombre').value + ' ' + $('apellido').value));
-      return x ? { ...x.desc, cat: x.cat, suma: ctaDatos.suma || {}, saldo: x.saldo } : null;
+      return x ? { ...x.desc, cat: x.cat, co: x.co, ni: x.ni, suma: ctaDatos.suma || {}, saldo: x.saldo } : null;
     };
     descAjeno = ya => {
       const n = $('nombre').value.trim(), a = $('apellido').value.trim();
