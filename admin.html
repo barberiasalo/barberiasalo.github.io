@@ -224,7 +224,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     x.turnos = E.turnos.map(function (t) { return { uid: t.uid, n: t.n, s: t.s, p: t.p, t: t.t, f: t.f, h: t.h, a: t.a, movido: t.movido }; });
     return JSON.stringify(x);
   }
-  function guardarCopia() { try { localStorage.setItem(GUARDA, JSON.stringify({ al: visto, e: copia() })); } catch (e) {} }
+  function guardarCopia() { alWidget(); try { localStorage.setItem(GUARDA, JSON.stringify({ al: visto, e: copia() })); } catch (e) {} }
+  function alWidget() { // los turnos, para el widget de la app
+    if (!APP || !APP.turnos || vieja) return;
+    function solo(l) { return (l || []).map(function (t) { return { uid: t.uid, n: t.n, s: t.s, f: t.f, h: t.h }; }); }
+    APP.turnos(JSON.stringify({ al: visto, turnos: solo(E.turnos), pasados: solo(E.pasados) }));
+  }
   function borrarCopia() { try { localStorage.removeItem(GUARDA); } catch (e) {} }
   function hoyAca() { return new Date(Date.now() - 108e5).toISOString().slice(0, 10); } // Argentina, sin importar la hora del aparato
   function aHora(f, h) { return Date.parse(f + 'T' + h + ':00-03:00'); }
@@ -383,7 +388,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var deClientes = DE_CLIENTES.indexOf(funcion) >= 0;
     if (vieja && !deClientes && funcion !== 'salir' && funcion !== 'guardarClave') {
       if (!trayendo) traer();
-      return avisar('Esperá unos segundos a que termine de actualizar y probá de nuevo.');
+      return avisar(navigator.onLine === false ? 'No hay internet. Por ahora solo podés mirar.' : 'Esperá unos segundos a que termine de actualizar y probá de nuevo.');
     }
     if (!deClientes && trayendo) { trayendo = 0; verEstado(); }
     ocupado = true;
@@ -2728,6 +2733,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     limpiar(); u.ver = 'agenda'; u.foco = ''; scrollTo(0, 0); pedido = uid; HACER.cargar();
   }
   if (PUEDE) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data) irDeAviso(e.data.turno); });
+  addEventListener('online', function () { if (E && (vieja || falloTraer) && !ocupado && !$('clave')) traer(); }); // volvió internet
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) mandarVino();
     if (!document.hidden && E && !$('clave') && !ocupado && (u.ver === 'agenda' || u.ver === 'libre' || (u.ver === 'caja' && !editando())) && !u.abiertas && !u.conf && Date.now() - visto > 120000) HACER.cargar();
