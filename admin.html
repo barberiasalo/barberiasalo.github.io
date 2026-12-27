@@ -150,10 +150,10 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
 <main id="m"><p class="s">Abriendo tu agenda…</p></main>
 <nav id="nav" aria-label="Secciones" hidden><div>
 <button type="button" data-a="ir" data-v="agenda"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg>Agenda</button>
-<button type="button" data-a="ir" data-v="libre"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>Disponibilidad</button>
+<button type="button" data-a="ir" data-v="libre"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>Horarios</button>
 <button type="button" data-a="ir" data-v="clientes"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c.8-4 4-6 8-6s7.2 2 8 6"/></svg>Clientes</button>
 <button type="button" data-a="ir" data-v="caja"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11.5" rx="2.5"/><circle cx="12" cy="12.2" r="2.6"/><path d="M6.3 12.2h.01M17.7 12.2h.01"/></svg>Caja</button>
-<button type="button" data-a="ir" data-v="web"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.8 20 17M8.5 16.2 20 7"/></svg>Mi web</button>
+<button type="button" data-a="ir" data-v="web"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="2.8"/><path stroke-linejoin="round" d="M10.4 5.6L10.7 3.1L13.3 3.1L13.6 5.6L15.4 6.4L17.3 4.8L19.2 6.7L17.6 8.6L18.4 10.4L20.9 10.7L20.9 13.3L18.4 13.6L17.6 15.4L19.2 17.3L17.3 19.2L15.4 17.6L13.6 18.4L13.3 20.9L10.7 20.9L10.4 18.4L8.6 17.6L6.7 19.2L4.8 17.3L6.4 15.4L5.6 13.6L3.1 13.3L3.1 10.7L5.6 10.4L6.4 8.6L4.8 6.7L6.7 4.8L8.6 6.4z"/></svg>Ajustes</button>
 </div></nav>
 <div id="aviso" role="status"></div>
 <script>
@@ -1319,7 +1319,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
 
   function vistaLibre() {
-    return '<h1>Disponibilidad</h1><div class="g"><div class="card col"><h2>Ampliar o anular horario</h2><div class="dos">' +
+    return '<h1>Horarios</h1><div class="g"><div class="card col"><h2>Ampliar o anular horario</h2><div class="dos">' +
       boton('uno', 'Un día', ' class="' + (u.uno ? 'on' : '') + '" aria-pressed="' + u.uno + '"') + boton('varios', 'Varios días', ' class="' + (u.uno ? '' : 'on') + '" aria-pressed="' + !u.uno + '"') + '</div>' +
       vistaMes() + '<div class="col" id="diaP">' + (u.uno ? vistaDia() : vistaVarios()) + '</div></div><div class="card col"><h2>Días con cambios</h2>' +
       (E.cerrados.length ? E.cerrados.map(function (c, i) {
@@ -1330,13 +1330,13 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
 
   var GRUPOS = [
-    ['Tu página', [['serv', 'Servicios', 'Nombres, precios y orden', 'servicios'], ['fotos', 'Fotos', 'Mis trabajos', 'fotos'], ['1', 'Carteles y fiestas', 'Avisos, Navidad y otras fechas', 'carteles'], ['datos', 'Datos y colores', 'Textos, contacto y preguntas', 'datos']]],
-    ['Tus clientes', [['premio', 'Categorías y premios', 'Quién entra y qué gana', 'regalo'], ['cuenta', 'Mi cuenta', 'Lo que ven tus clientes', 'ficha'], ['pago', 'Pagos', 'Cobrar antes, por transferencia', 'pagos'], ['espera', 'Lista de espera', 'Cuando se libera un turno', 'reloj']]],
-    ['Mensajes', [['msj', 'Mensajes a tus clientes', 'WhatsApp y mails', 'chat'], ['noti', 'Avisos en tu celular', 'Notificaciones y app', 'campana']]]
+    ['Página web', [['serv', 'Servicios', 'Nombres, precios y orden', 'servicios'], ['fotos', 'Fotos', 'Mis trabajos', 'fotos'], ['1', 'Carteles y fiestas', 'Avisos, Navidad y otras fechas', 'carteles'], ['datos', 'Datos y colores', 'Textos, contacto y preguntas', 'datos']]],
+    ['Tus clientes', [['premio', 'Categorías y premios', 'Quién entra y qué gana', 'regalo'], ['cuenta', 'Cuenta de clientes', 'Lo que ven en Mi cuenta', 'ficha'], ['pago', 'Pago anticipado', 'Cobrar antes, por transferencia', 'pagos'], ['espera', 'Lista de espera', 'Cuando se libera un turno', 'reloj']]],
+    ['Comunicación', [['msj', 'Textos para clientes', 'WhatsApp y mails', 'chat'], ['noti', 'Notificaciones', 'En tu celular', 'campana']]]
   ];
   var PARTES = GRUPOS.reduce(function (l, g) { return l.concat(g[1]); }, []);
   function parteDe(k) { return PARTES.filter(function (x) { return x[0] === k; })[0][1]; }
-  var SOLAPAS = [['agenda', 'Agenda'], ['libre', 'Disponibilidad'], ['clientes', 'Clientes'], ['caja', 'Caja'], ['web', 'Mi web']];
+  var SOLAPAS = [['agenda', 'Agenda'], ['libre', 'Horarios'], ['clientes', 'Clientes'], ['caja', 'Caja'], ['web', 'Ajustes']];
   function ordenDe(x) {
     x = x || {};
     var s = (x.s || []).filter(function (k) { return SOLAPAS.some(function (y) { return y[0] === k; }); }), puestos = [];
@@ -1356,11 +1356,11 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var o = u.orden, ult = o.g.length - 1;
     function flechas(v, t, prim, fin) { return '<span class="mueve" style="flex:none">' + boton('ordVa', '↑', ' data-v="' + v + ',-1" aria-label="Subir ' + t + '"' + (prim ? ' disabled' : '')) + boton('ordVa', '↓', ' data-v="' + v + ',1" aria-label="Bajar ' + t + '"' + (fin ? ' disabled' : '')) + '</span>'; }
     function fila(t, f) { return '<div class="r linea"><b style="min-width:0">' + t + '</b>' + f + '</div>'; }
-    return '<div>' + boton('ordFin', '‹ Mi web') + '</div><h1>Cambiar el orden</h1><p class="s">Un renglón puede pasar de un grupo a otro.</p>' + o.g.map(function (y, i) {
+    return '<div>' + boton('ordFin', '‹ Ajustes') + '</div><h1>Cambiar el orden</h1><p class="s">Un renglón puede pasar de un grupo a otro.</p>' + o.g.map(function (y, i) {
       var t = GRUPOS[y[0]][0];
       return '<div class="card col"><div class="r"><h2>' + t + '</h2>' + flechas('g,' + i, 'el grupo ' + t, !i, i === ult) + '</div>' + (y[1].map(function (k, j) {
         return fila(parteDe(k), flechas('r,' + i + ',' + j, parteDe(k), !i && !j, i === ult && j === y[1].length - 1));
-      }).join('') || '<p class="s">Vacío: no se ve en Mi web.</p>') + '</div>';
+      }).join('') || '<p class="s">Vacío: no se ve en Ajustes.</p>') + '</div>';
     }).join('') + '<div class="card col"><h2>Solapas de abajo</h2>' + o.s.map(function (k, i) {
       var t = SOLAPAS.filter(function (y) { return y[0] === k; })[0][1];
       return fila(t, flechas('s,' + i, 'la solapa ' + t, !i, i === o.s.length - 1));
@@ -1375,12 +1375,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
   function sinGuardar(k) { return k === 'serv' ? sucio() : k === '1' ? carSucio() : k === 'msj' ? msjSucio(1) || reglasSucias(k) : k === 'noti' ? msjSucio(2) : k === 'pago' ? pagoSucio() : conReglas(k) ? reglasSucias(k) : k === 'datos' ? datosSucios() : false; }
   function solapas() {
-    return '<div>' + boton('solapa', '‹ Mi web', ' data-v=""') + '</div><h1>' + parteDe(u.carteles) + '</h1>';
+    return '<div>' + boton('solapa', '‹ Ajustes', ' data-v=""') + '</div><h1>' + parteDe(u.carteles) + '</h1>';
   }
   function vistaMenu() {
     function fila(a, v, k, t, s, falta) { return '<button type="button" data-a="' + a + '" data-v="' + v + '">' + icono(k) + '<span><b>' + t + '</b>' + (falta ? '<span class="s falta">Tenés cambios sin guardar</span>' : '<span class="s">' + s + '</span>') + '</span>' + flecha('m3 6 6 6-6 6') + '</button>'; }
     if (u.orden) return vistaOrden();
-    return '<h1>Mi web</h1>' + ordenDe(E.orden).g.filter(function (g) { return g[1].length; }).map(function (g) { return '<h2 class="gt">' + GRUPOS[g[0]][0] + '</h2><div class="card menu">' + g[1].map(function (k) { var x = PARTES.filter(function (y) { return y[0] === k; })[0]; return fila('solapa', x[0], x[3], x[1], x[2], sinGuardar(x[0])); }).join('') + '</div>'; }).join('') + (E.orden === undefined ? '' : boton('ordena', 'Cambiar el orden')) +
+    return '<h1>Ajustes</h1>' + ordenDe(E.orden).g.filter(function (g) { return g[1].length; }).map(function (g) { return '<h2 class="gt">' + GRUPOS[g[0]][0] + '</h2><div class="card menu">' + g[1].map(function (k) { var x = PARTES.filter(function (y) { return y[0] === k; })[0]; return fila('solapa', x[0], x[3], x[1], x[2], sinGuardar(x[0])); }).join('') + '</div>'; }).join('') + (E.orden === undefined ? '' : boton('ordena', 'Cambiar el orden')) +
       (u.sale ? '<div class="ojo col"><p><b>¿Cerrar sesión en todos lados?</b></p><p class="s">Vas a tener que volver a entrar en cada celular y en la compu.</p><div class="dos">' + boton('saleNo', 'No') + boton('salir', 'Sí, cerrar', ' class="on"') + '</div></div>' : '<div class="card menu">' + fila('sale', '', 'salir', 'Cerrar sesión en todos lados', 'En cada celular y en la compu') + '</div>');
   }
   function carSucio() { return !!u.car && JSON.stringify(u.car) !== JSON.stringify(E.car); }
@@ -1435,7 +1435,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     x += '<div class="pie col" style="gap:8px">';
     if (i >= 0 && u.saca) x += '<div class="ojo col" style="margin:0"><p><b>¿Sacar la foto ' + (i + 1) + ' de tu web?</b></p><p class="s">Deja de verse, pero GitHub puede guardar una copia en su historial.</p><div class="dos">' + boton('sacaNo', 'No, dejarla') + boton('sacaSi', 'Sí, sacarla', ' class="on"') + '</div></div>';
     else if (i >= 0) x += '<div class="mueve">' + boton('fotoVa', '‹', ' data-v="-1" aria-label="Mover un lugar antes"' + (i ? '' : ' disabled')) + boton('fotoVa', '›', ' data-v="1" aria-label="Mover un lugar después"' + (i < l.length - 1 ? '' : ' disabled')) + boton('fotoVa', 'Primera', ' data-v="uno"' + (i ? '' : ' disabled')) + (u.ord ? '' : boton('saca', 'Sacar')) + '</div>';
-    if (u.ord) x += '<div class="dos">' + boton('ordNo', 'Descartar') + boton('ordSi', 'Guardar el orden', ' class="on"') + '</div>';
+    if (u.ord) x += '<div class="dos">' + boton('fotoOrdNo', 'Descartar') + boton('fotoOrdSi', 'Guardar el orden', ' class="on"') + '</div>';
     return x + '</div>';
   }
   function vistaPermiso() {
@@ -1543,7 +1543,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var g = u.pag;
     function num(k, titulo, max) { return '<label>' + titulo + '<input type="text" inputmode="numeric" maxlength="3" autocomplete="off" data-pg="' + k + '" value="' + g[k] + '"></label>'; }
     return solapas() + (E.webPago ? '' : '<div class="ojo"><p>Primero hay que subir la web nueva. Hasta entonces, tus clientes no lo ven.</p></div>') +
-      '<div class="g"><div class="card col"><div class="r"><h2>Pago anticipado</h2>' + llave('pagoOn', g.on, 'Ofrecer el pago anticipado') + '</div><p>' + (g.on ? 'Al reservar, el cliente puede pagarte por transferencia.' : 'Está apagado: en tu web no aparece.') + '</p>' +
+      '<div class="g"><div class="card col"><div class="r"><h2>Cobrar antes</h2>' + llave('pagoOn', g.on, 'Ofrecer el pago anticipado') + '</div><p>' + (g.on ? 'Al reservar, el cliente puede pagarte por transferencia.' : 'Está apagado: en tu web no aparece.') + '</p>' +
       '<p class="s">Transfiere a tu alias, toca "Ya transferí" y te manda el comprobante por WhatsApp. En la Agenda te aparece para marcar Recibido, y recién ahí entra en la Caja.</p>' +
       '<label>Tu alias, CBU o CVU<input type="text" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" data-pg="alias" value="' + esc(g.alias) + '"></label>' +
       '<label>A nombre de quién sale la cuenta<input type="text" maxlength="80" autocomplete="off" data-pg="titular" value="' + esc(g.titular) + '" placeholder="Opcional, para que sepa que es la tuya"></label>' + num('pct', 'Descuento por pagar antes, en %') +
@@ -1638,7 +1638,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!E.msj) return faltaGs();
     if (!u.msj) u.msj = clon(E.msj);
     var m = u.msj, todo = m.d === 0 && m.h === 24;
-    return solapas() + '<div class="g"><div class="card col"><h2>Notificaciones</h2><p class="s">Las que te llegan al celular.</p>' + NOTIS.map(function (x) {
+    return solapas() + '<div class="g"><div class="card col"><h2>Las que te llegan al celular</h2>' + NOTIS.map(function (x) {
       return '<div class="linea col"><div class="r"><div style="flex:1">' + abreMsj(x) + '</div>' + llave('msjNoti', m.no.indexOf(x[0]) < 0, 'Recibir: ' + x[1], ' data-v="' + x[0] + '"') + '</div>' + (u.edM === x[0] ? cambiarTexto(x[0], 2) : '') + '</div>';
     }).join('') + '<div class="r"><b>A cualquier hora</b>' + llave('msjHora', todo, 'Recibir a cualquier hora') + '</div>' + (todo ? '' : '<div class="dos"><label>Desde' + horasNoti('d', m.d, 0, 23) + '</label><label>Hasta' + horasNoti('h', m.h, 1, 24) + '</label></div>' + (m.d < m.h ? '<p class="s">Fuera de ese horario no suenan. Lo que haya pasado te llega cuando empieza.</p>' : '<p class="s falta">"Hasta" tiene que ser después de "desde".</p>')) + '</div>' +
       (!m.bo || !(APP || ((E.noti || {}).apps || []).length) ? '' : '<div class="card col"><h2>App de Android</h2><p class="s">Los botones que trae cada notificación. Abren WhatsApp con el mensaje ya escrito.</p>' +
@@ -1706,7 +1706,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return solapas() + faltaWeb() + '<div class="card lista cfs">' + renglon(-2, 'Cartel libre', l.t ? esc(l.t) : 'Un aviso arriba de todo', l.on, 'carOn', function () {
       return '<label>Qué dice<textarea rows="2" maxlength="160" data-w="t" placeholder="El 24 y el 31 atiendo de 8 a 14 hs.">' + esc(l.t) + '</textarea></label>' +
         '<div class="dos">' + campoFecha('Desde', 'd', l.d, 'Hoy') + campoFecha('Hasta', 'h', l.h, 'Sin fecha') + '</div>' + vistaDeco('l') +
-        '<p class="s">El aviso de un día que no atendés se pone en Disponibilidad.' + (avisos.length ? ' Ahora tenés ' + avisos.length + '.' : '') + '</p>';
+        '<p class="s">El aviso de un día que no atendés se pone en Horarios.' + (avisos.length ? ' Ahora tenés ' + avisos.length + '.' : '') + '</p>';
     }) + '</div><div class="card lista cfs">' + c.fiestas.map(function (f, i) {
       var v = ' data-v="' + i + '"', otra = tapa(f), cambio = f.s && (f.d !== f.s[0] || f.h !== f.s[1]);
       return renglon(i, f.n || 'Fiesta nueva', (f.d && f.h ? cerca(f.d, f.h) : 'Falta la fecha') + (otra ? '. <span class="falta">Del ' + cerca(otra.d, otra.h) + ' se ve ' + esc(otra.n) + '</span>' : ''), f.on, 'fOn', function () {
@@ -1851,7 +1851,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       return '<div class="r"><span>' + t + '</span><span class="paso">' + boton('paso', '−', ' data-v="' + [c, -d, min, max, de] + '" aria-label="Bajar: ' + t + '"') + '<b>' + ((c === 'fijo' || c === 'cum') && !v ? 'No' : v + (suf || '')) + '</b>' + boton('paso', '+', ' data-v="' + [c, d, min, max, de] + '" aria-label="Subir: ' + t + '"') + '</span></div>';
     }
     function premio() { return paso('cortes', 'Cortes', 1, 1, 50) + paso('meses', 'O meses en los que vino', 1, 1, 24) + paso('desc', 'Descuento en el próximo corte', 5, 5, 100, '%') + '<p class="s">' + preciosCorte((k || g).desc) + ' Se redondea a $1.000.</p>'; }
-    function cumple() { return g.cumOn ? paso('cum', 'Descuento de cumpleaños', 5, g.msjSin === undefined ? 5 : 0, 100, '%') + '<p class="s">' + ((k || g).cum ? preciosCorte((k || g).cum) : 'Sin descuento. Ese día recibe un saludo, que se cambia en Mensajes a tus clientes.') + '</p>' : '<p class="s">El regalo de cumpleaños está apagado.</p>'; }
+    function cumple() { return g.cumOn ? paso('cum', 'Descuento de cumpleaños', 5, g.msjSin === undefined ? 5 : 0, 100, '%') + '<p class="s">' + ((k || g).cum ? preciosCorte((k || g).cum) : 'Sin descuento. Ese día recibe un saludo, que se cambia en Textos para clientes.') + '</p>' : '<p class="s">El regalo de cumpleaños está apagado.</p>'; }
     function fiel() { return '<p class="s">Con cualquiera de las dos.</p>' + paso('fc', 'Cantidad de cortes', 1, 1, 30) + paso('fd', 'En cuántos meses', 1, 1, 12) + paso('fm', 'O meses en los que vino', 1, 1, 24); }
     function abre(v, t, ab, dice) { return boton('catVer', ab ? 'Listo' : dice || 'Cambiar', ' style="flex:none" data-v="' + v + '" aria-expanded="' + ab + '" aria-label="' + (ab ? 'Listo' : dice || 'Cambiar') + ': ' + t + '"'); }
     function renglon1(v, t, dice, x) {
@@ -1890,7 +1890,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         (g.cats ? '' : '<div class="card col"><h2>A quién contás como fiel</h2>' + fiel() + '</div>') :
       p[0] === 'cero' ? '<div class="card col"><p>Si pasa mucho sin venir, los cortes que juntó se pierden y empieza de nuevo.</p>' + paso('vuelve', 'Meses sin venir', 1, 1, 24) + '<label>Contar desde el día (vacío: todo lo que haya)<input type="date" data-g="desde" value="' + esc(g.desde) + '"></label></div>' :
       p[0] === 'suma' ? '<div class="card col">' + E.servicios.map(function (s) { return '<div class="r"><span>' + esc(s.n) + '</span>' + llave('suma', esCorte(s.n), s.n + ' suma como corte', ' data-v="' + esc(s.n) + '"') + '</div>'; }).join('') + '</div>' :
-      p[0] === 'regalo' ? '<div class="card col"><div class="r"><b>Dar el regalo</b>' + llave('cumOn', g.cumOn, 'Regalo de cumpleaños') + '</div>' + (g.cumOn ? '<p class="s">De cuánto es, lo elegís en cada categoría. El corte en que lo usa no suma para el premio.</p>' + paso('cv', 'Vale estos días antes y después', 1, 0, 30) : '') + '<p class="s">Lo que dice el saludo se cambia en Mensajes a tus clientes.</p></div>' :
+      p[0] === 'regalo' ? '<div class="card col"><div class="r"><b>Dar el regalo</b>' + llave('cumOn', g.cumOn, 'Regalo de cumpleaños') + '</div>' + (g.cumOn ? '<p class="s">De cuánto es, lo elegís en cada categoría. El corte en que lo usa no suma para el premio.</p>' + paso('cv', 'Vale estos días antes y después', 1, 0, 30) : '') + '<p class="s">Lo que dice el saludo se cambia en Textos para clientes.</p></div>' :
       p[0] === 'cumple' ? (g.cumOn ? '<div class="card">' + vistaMailCumple(g) + '</div>' : '') +
         '<div class="card col">' + (g.waOn === undefined || !g.cumOn ? '' : '<div class="r"><div><b>Avisarme para saludar</b><p class="s">Cuando empieza el regalo te llega una notificación con el botón para mandarle el WhatsApp.</p></div>' + llave('waOn', g.waOn, 'Avisarme para saludar por WhatsApp') + '</div>') + '<label>Saludo por WhatsApp<textarea rows="8" maxlength="1000" data-g="msj">' + esc(g.msj) + '</textarea></label><p class="s">Lo que está entre llaves se completa solo. ' + (g.cumOn ? '' : 'Con el regalo apagado, no sale lo del descuento.') + '</p></div>' + vistaSin(g) :
       p[0] === 'gracias' ? vistaGracias(g) : p[0] === 'espera' ? vistaEsperaSola(g) :
@@ -2196,8 +2196,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       l.splice(i, 1); l.splice(j, 0, u.foto);
       u.ord = l.join('/') === G.lista.join('/') ? null : l;
     },
-    ordNo: function () { u.ord = null; u.foto = ''; },
-    ordSi: function () { return pedirFotos('ordenarFotos', [u.ord], function () { u.ord = null; u.foto = ''; avisar('Orden guardado. Ya se ve así en tu web.'); }); },
+    fotoOrdNo: function () { u.ord = null; u.foto = ''; },
+    fotoOrdSi: function () { return pedirFotos('ordenarFotos', [u.ord], function () { u.ord = null; u.foto = ''; avisar('Orden guardado. Ya se ve así en tu web.'); }); },
     saca: function () { u.saca = true; },
     sacaNo: function () { u.saca = false; },
     sacaSi: function () { return pedirFotos('sacarFoto', [u.foto], function () { u.ord = null; u.foto = ''; u.saca = false; avisar('Foto sacada. En tu web puede tardar un minuto.'); }); },
