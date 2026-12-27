@@ -1753,7 +1753,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
       const van = (n, uno, varios) => `${Number(n)} ${Number(n) === 1 ? uno : varios}`, cortes = n => van(n, 'corte', 'cortes'), meses = n => van(n, 'mes', 'meses');
       const parte = (t, dentro) => `<p class="gana"><b>${t}</b></p>${dentro}`;
       const ganas = (t, y) => {
-        const l = [y.fijo ? `✂️ ${Number(y.fijo)}% de descuento en cada corte` : '', y.premio ? `${y.fijo ? '🎁' : '✂️'} Cada ${cortes(y.premio.c)}, ${y.premio.d === 100 ? 'el siguiente corte gratis' : `${Number(y.premio.d)}% de descuento en el siguiente corte`}` : '', y.todo && (y.fijo || y.premio) ? '💈 El descuento es sobre todo lo que te hagas ese día, no solo el corte' : '', y.cum ? `🎂 ${y.cum === 100 ? 'Turno gratis' : Number(y.cum) + '% de descuento'} en tu cumpleaños` : ''].filter(Boolean);
+        const l = [y.fijo ? `✂️ Tenés ${Number(y.fijo)}% de descuento en cada corte` : '', y.premio ? `${y.fijo ? '🎁' : '✂️'} Cada ${cortes(y.premio.c)}, tenés ${y.premio.d === 100 ? 'el siguiente corte gratis' : `${Number(y.premio.d)}% de descuento en el siguiente corte`}` : '', y.todo && (y.fijo || y.premio) ? '💈 El descuento es sobre todo lo que te hagas ese día, no solo el corte' : '', y.cum ? `🎂 Tenés ${y.cum === 100 ? 'turno gratis' : Number(y.cum) + '% de descuento'} en tu cumpleaños` : ''].filter(Boolean);
         return l.length ? parte(t, l.map(q => `<p>${q}</p>`).join('')) : '';
       };
       const subir = y => {
