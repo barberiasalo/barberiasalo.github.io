@@ -227,8 +227,16 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function guardarCopia() { alWidget(); try { localStorage.setItem(GUARDA, JSON.stringify({ al: visto, e: copia() })); } catch (e) {} }
   function alWidget() { // los turnos, para el widget de la app
     if (!APP || !APP.turnos || vieja) return;
-    function solo(l) { return (l || []).map(function (t) { return { uid: t.uid, n: t.n, s: t.s, f: t.f, h: t.h }; }); }
-    APP.turnos(JSON.stringify({ al: visto, turnos: solo(E.turnos), pasados: solo(E.pasados) }));
+    var dias = {}, marcas = {}, top = C && ((C.reglas && C.reglas.cats) || [])[0]; // la primera categoría es la más alta: lleva la estrella
+    function solo(l, van) { return (l || []).map(function (t) { return { uid: t.uid, n: t.n, s: t.s, f: t.f, h: t.h, a: t.a, t: t.t, w: van && E.wa[t.uid] && faltan1(t) ? 1 : 0 }; }); }
+    E.turnos.forEach(function (t) {
+      var c = fichaDe(t.uid), d = descDe(t.uid);
+      if (E.dias && E.dias[t.f]) dias[t.f] = E.dias[t.f];
+      if (c) marcas[t.uid] = { v: top && c.cat === top.id ? 1 : 0, c: d && d.por === 'cumple' ? 1 : 0, d: c.debe || 0 };
+    });
+    var x = { al: visto, turnos: solo(E.turnos, true), pasados: solo(E.pasados), dias: dias, dura: E.dura, puntuales: puntuales().map(function (p) { return { f: p.f, h: p.h }; }) };
+    if (C) x.marcas = marcas;
+    APP.turnos(JSON.stringify(x));
   }
   function borrarCopia() { try { localStorage.removeItem(GUARDA); } catch (e) {} }
   function hoyAca() { return new Date(Date.now() - 108e5).toISOString().slice(0, 10); } // Argentina, sin importar la hora del aparato
@@ -792,6 +800,14 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   window.saloTurno = function (uid) { // tocó un aviso con la app abierta
     if (!E) { pedido = uid; return; }
     irDeAviso(uid);
+  };
+  var vaA = ''; // acceso rápido del ícono que espera a que lleguen los turnos
+  window.saloIr = function (que) {
+    if (!E || $('nav').hidden) { vaA = que; return; }
+    if (ocupado || $('clave') || u.anota || u.punt || u.mueve) return;
+    var v = que === 'anotar' ? 'agenda' : que;
+    if (u.ver !== v) $('nav').querySelector('[data-v=' + v + ']').click(); // si hay una ficha sin guardar, pregunta y se queda ahí
+    if (que === 'anotar' && u.ver === 'agenda' && E.modo === 'real') { HACER.anotar(); dibujar(); }
   };
   window.saloAtras = function () { // el botón de volver del celular. false: no hay nada que cerrar
     if (!E || $('nav').hidden || ocupado) return false;
@@ -1600,6 +1616,13 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var l = document.querySelectorAll('[data-son]'), s = l.length ? sonidos() : {};
     [].forEach.call(l, function (x) { x.textContent = s[x.getAttribute('data-son')] || ''; });
   }
+  function vistaFondoW() {
+    if (!APP.fondo) return '';
+    return '<div class="linea col" style="gap:10px"><div><b>Transparencia del widget</b><p class="s">Cuánto se ve la foto de tu pantalla de atrás. Cambia al tocar.</p></div><div class="dos tres">' + ['Nada', 'Media', 'Mucha'].map(function (t, i) {
+      var va = (st.fondo || 0) === i;
+      return boton('appFondo', t, ' data-v="' + i + '" aria-pressed="' + va + '" style="padding-left:4px;padding-right:4px"' + (va ? ' class="on"' : ''));
+    }).join('') + '</div></div>';
+  }
   function vistaMensajes() {
     if (!E.msj) return faltaGs();
     if (!u.msj) u.msj = clon(E.msj);
@@ -1621,7 +1644,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       (!m.bo || !(APP || ((E.noti || {}).apps || []).length) ? '' : '<div class="card col"><h2>App de Android</h2><p class="s">Los botones que trae cada notificación. Abren WhatsApp con el mensaje ya escrito.</p>' +
         '<div class="r"><b>Recordatorio</b>' + llave('msjBo', m.bo.indexOf('r') >= 0, 'Botón Recordatorio', ' data-v="r"') + '</div><div class="r"><b>Confirmación</b>' + llave('msjBo', m.bo.indexOf('c') >= 0, 'Botón Confirmación', ' data-v="c"') + '</div>' +
         (E.noti && E.noti.baja && APP ? '<p class="s">Último corte: ' + esc(E.noti.baja) + '</p>' : '') +
-        '<div class="r"><div><b>Avisar también en el navegador</b><p class="s">Te llegarían dos veces.</p></div>' + llave('msjNav', m.nav, 'Avisar también en el navegador') + '</div>' + (APP ? vistaSonidos() + '<div class="dos">' + (APP.sonidoDe ? '' : boton('appSonido', 'Sonido y vibración')) + boton('appProbar', 'Mandar uno de prueba', APP.sonidoDe ? ' style="grid-column:1/-1"' : '') + '</div><p class="s">El de prueba tarda unos 10 segundos, así llegás a bloquear el celular.</p><p class="s" id="appPasos" aria-live="polite">' + pasos.map(esc).join('<br>') + '</p>' : '') + '</div>') + '</div>' + guardarPie('guardarM', 'msjNo', 'msjSi', msjSucio());
+        '<div class="r"><div><b>Avisar también en el navegador</b><p class="s">Te llegarían dos veces.</p></div>' + llave('msjNav', m.nav, 'Avisar también en el navegador') + '</div>' + (APP ? vistaFondoW() + vistaSonidos() + '<div class="dos">' + (APP.sonidoDe ? '' : boton('appSonido', 'Sonido y vibración')) + boton('appProbar', 'Mandar uno de prueba', APP.sonidoDe ? ' style="grid-column:1/-1"' : '') + '</div><p class="s">El de prueba tarda unos 10 segundos, así llegás a bloquear el celular.</p><p class="s" id="appPasos" aria-live="polite">' + pasos.map(esc).join('<br>') + '</p>' : '') + '</div>') + '</div>' + guardarPie('guardarM', 'msjNo', 'msjSi', msjSucio());
   }
 
   var DATOS = {
@@ -2120,7 +2143,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var HACER = {
     cargar: function () {
       if (E) { traer(); return true; }
-      pedir('cargar', [], function () { avisar(''); if (pedido) { var va = pedido; pedido = ''; irPedido(va); } setTimeout(revisarAvisos); setTimeout(traerFichas, 300); });
+      pedir('cargar', [], function () { avisar(''); if (pedido) { var va = pedido; pedido = ''; irPedido(va); } setTimeout(revisarAvisos); setTimeout(traerFichas, 300); if (vaA) setTimeout(function () { var v = vaA; vaA = ''; saloIr(v); }); });
     },
     aviso: function (i) { abrirAviso(i); },
     avisoNo: function () { u.av = u.verAv = null; },
@@ -2347,6 +2370,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     },
     appBajar: function () { APP.bajar(); return true; },
     appSonido: function (k) { if (APP.sonidoDe) APP.sonidoDe(k); else APP.sonido(); return true; },
+    appFondo: function (i) { APP.fondo(Number(i)); verApp(); },
     msjBo: function (k) { var l = u.msj.bo, i = l.indexOf(k); if (i < 0) l.push(k); else l.splice(i, 1); },
     msjNav: function () { u.msj.nav = !u.msj.nav; },
     avisosDespues: function () { elegido('no'); avisar('Las podés activar cuando quieras, al final de la Agenda.'); },
