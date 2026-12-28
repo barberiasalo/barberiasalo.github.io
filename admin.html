@@ -170,7 +170,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (nuevo) localStorage.setItem('salo_admin', nuevo[1]);
     pase = localStorage.getItem('salo_admin');
   } catch (e) { pase = nuevo && nuevo[1]; }
-  var pedido = (location.hash.match(/^#turno=([\w-]{1,64})$/) || [])[1] || ''; // viene de tocar una notificación
+  var pedido = ((location.hash.match(/^#turno=([\w-]{1,64})$/) || [])[1] || '').replace(/-d$/, ''); // viene de tocar una notificación
   var paraApp = false;
   try {
     if (!APP && location.hash === '#app') localStorage.setItem('salo_app', Date.now());
@@ -233,6 +233,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       var c = fichaDe(t.uid), d = descDe(t.uid);
       if (E.dias && E.dias[t.f]) dias[t.f] = E.dias[t.f];
       if (c) marcas[t.uid] = { v: top && c.cat === top.id ? 1 : 0, c: d && d.por === 'cumple' ? 1 : 0, d: c.debe || 0 };
+      if (c && d) { marcas[t.uid].p = d.pct; marcas[t.uid].x = Math.max(0, d.a - (c.cub[t.uid] || 0)); marcas[t.uid].y = c.cub[t.uid] ? 1 : 0; } // qué descuento tiene, cuánto cobrarle y si ya había algo pago
     });
     var x = { al: visto, turnos: solo(E.turnos, true), pasados: solo(E.pasados), dias: dias, dura: E.dura, puntuales: puntuales().map(function (p) { return { f: p.f, h: p.h }; }) };
     if (C) x.marcas = marcas;
@@ -798,7 +799,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
   function elegidoAuto(v) { try { if (v) localStorage.setItem('salo_auto', v); return localStorage.getItem('salo_auto'); } catch (e) { return 'si'; } }
   window.saloTurno = function (uid) { // tocó un aviso con la app abierta
-    if (!E) { pedido = uid; return; }
+    if (!E) { pedido = uid.replace(/-d$/, ''); return; }
     irDeAviso(uid);
   };
   var vaA = ''; // acceso rápido del ícono que espera a que lleguen los turnos
@@ -1603,12 +1604,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
   function abreMsj(x) { return '<button type="button" class="ir" style="min-height:44px" data-a="msjAbre" data-v="' + x[0] + '" aria-expanded="' + (u.edM === x[0]) + '"><b>' + x[1] + '</b>' + flecha(u.edM === x[0] ? 'm1 14 5-5 5 5' : 'm1 10 5 5 5-5') + '</button>'; }
   function horasNoti(k, v, desde, hasta) { var l = ''; for (var n = desde; n <= hasta; n++) l += '<option value="' + n + '"' + (n === v ? ' selected' : '') + '>' + (n === 24 ? 'las 24' : n === 1 ? 'la 1' : 'las ' + n) + '</option>'; return '<select data-mh="' + k + '">' + l + '</select>'; }
-  var SONIDOS = [['nuevo', 'Turno nuevo'], ['movido', 'Reprogramado'], ['cancelado', 'Cancelado'], ['pago', 'Ya transferí']];
+  var SONIDOS = [['nuevo', 'Turno nuevo'], ['movido', 'Reprogramado'], ['cancelado', 'Cancelado'], ['pago', 'Ya transferí'], ['desc', 'Cobrar con descuento']];
   function sonidos() { try { return JSON.parse(APP.sonidos()); } catch (e) { return {}; } }
   function vistaSonidos() {
     if (!APP.sonidoDe) return '';
     var s = sonidos();
-    return '<div class="linea col"><b>Sonido de cada aviso</b><p class="s">Tocá uno para elegir su sonido o dejarlo en silencio.</p>' + SONIDOS.map(function (x) {
+    return '<div class="linea col"><b>Sonido de cada aviso</b><p class="s">Tocá uno para elegir su sonido o dejarlo en silencio.</p>' + SONIDOS.filter(function (x) { return x[0] !== 'desc' || s.desc; }).map(function (x) {
       return '<button type="button" class="ir" style="min-height:44px" data-a="appSonido" data-v="' + x[0] + '"><span style="flex:1;min-width:0;text-align:left">' + x[1] + '<br><span class="s" data-son="' + x[0] + '">' + esc(s[x[0]] || '') + '</span></span>' + flecha('m3 6 6 6-6 6') + '</button>';
     }).join('') + '</div>';
   }
@@ -1640,7 +1641,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var m = u.msj, todo = m.d === 0 && m.h === 24;
     return solapas() + '<div class="g"><div class="card col"><h2>Las que te llegan al celular</h2>' + NOTIS.map(function (x) {
       return '<div class="linea col"><div class="r"><div style="flex:1">' + abreMsj(x) + '</div>' + llave('msjNoti', m.no.indexOf(x[0]) < 0, 'Recibir: ' + x[1], ' data-v="' + x[0] + '"') + '</div>' + (u.edM === x[0] ? cambiarTexto(x[0], 2) : '') + '</div>';
-    }).join('') + '<div class="r"><b>A cualquier hora</b>' + llave('msjHora', todo, 'Recibir a cualquier hora') + '</div>' + (todo ? '' : '<div class="dos"><label>Desde' + horasNoti('d', m.d, 0, 23) + '</label><label>Hasta' + horasNoti('h', m.h, 1, 24) + '</label></div>' + (m.d < m.h ? '<p class="s">Fuera de ese horario no suenan. Lo que haya pasado te llega cuando empieza.</p>' : '<p class="s falta">"Hasta" tiene que ser después de "desde".</p>')) + '</div>' +
+    }).join('') + (m.desc ? '<div class="linea r"><div><b>Cobrar con descuento</b><p class="s">Unos 15 minutos antes de cada turno con descuento, cuánto cobrarle.</p></div>' + llave('msjNoti', m.no.indexOf('desc') < 0, 'Recibir: Cobrar con descuento', ' data-v="desc"') + '</div>' : '') + '<div class="r"><b>A cualquier hora</b>' + llave('msjHora', todo, 'Recibir a cualquier hora') + '</div>' + (todo ? '' : '<div class="dos"><label>Desde' + horasNoti('d', m.d, 0, 23) + '</label><label>Hasta' + horasNoti('h', m.h, 1, 24) + '</label></div>' + (m.d < m.h ? '<p class="s">Fuera de ese horario no suenan. Lo que haya pasado te llega cuando empieza.</p>' : '<p class="s falta">"Hasta" tiene que ser después de "desde".</p>')) + '</div>' +
       (!m.bo || !(APP || ((E.noti || {}).apps || []).length) ? '' : '<div class="card col"><h2>App de Android</h2><p class="s">Los botones que trae cada notificación. Abren WhatsApp con el mensaje ya escrito.</p>' +
         '<div class="r"><b>Recordatorio</b>' + llave('msjBo', m.bo.indexOf('r') >= 0, 'Botón Recordatorio', ' data-v="r"') + '</div><div class="r"><b>Confirmación</b>' + llave('msjBo', m.bo.indexOf('c') >= 0, 'Botón Confirmación', ' data-v="c"') + '</div>' +
         (E.noti && E.noti.baja && APP ? '<p class="s">Último corte: ' + esc(E.noti.baja) + '</p>' : '') +
@@ -2753,6 +2754,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
   function irDeAviso(uid) {
     if (typeof uid !== 'string' || !E || ocupado || $('clave') || u.anota || u.punt || u.mueve || (u.ver === 'clientes' && fichaSucia())) return;
+    uid = uid.replace(/-d$/, ''); // la de "Cobrar con descuento"
     if (!uid.indexOf('cumple-')) return irPedido(uid);
     limpiar(); u.ver = 'agenda'; u.foco = ''; scrollTo(0, 0); pedido = uid; HACER.cargar();
   }
