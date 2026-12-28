@@ -408,6 +408,32 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
 .liviano *,.liviano ::before,.liviano ::after{animation:none!important;transition:none!important}
 .liviano :is(#nieve,#fuegos,.estela,.papelitos){display:none!important}
 .liviano .cap-nieve{filter:none}.liviano :is(.card,.wa,nav.fijo){box-shadow:none}
+#guiame{display:flex;align-items:center;width:max-content;min-height:44px;margin:0 0 20px;padding:0 18px;border:0;border-radius:22px;background:#fff;color:#161616;font:700 15px "DM Sans",sans-serif;cursor:pointer}
+#guiame[hidden],body:has(#puntual:not([hidden])) #guiame,.guiando .wa{display:none}
+@media(max-width:820px){#guiame{margin:14px auto 16px}}
+.guiando .pie{position:static}
+.guia-hueco{position:absolute;z-index:900;border-radius:16px;box-shadow:0 0 0 3px #f2c14e,0 0 0 9999px rgba(0,0,0,.72);pointer-events:none;transition:left .4s,top .4s,width .4s,height .4s}
+.guia-hueco.sin{box-shadow:0 0 0 9999px rgba(0,0,0,.72)}.guia-hueco.nada{display:none}
+.guia{position:absolute;z-index:910;width:350px;max-width:calc(100vw - 24px);min-height:136px;padding:14px 16px 14px 134px;border-radius:16px;background:#fff;color:#161616;font:15px/1.4 "DM Sans",sans-serif;box-shadow:0 12px 34px #000a;outline:0;animation:guia .3s ease-out}
+@keyframes guia{from{opacity:0;transform:scale(.92)}}
+.guia em{display:block;font-style:normal;font-size:13px;font-weight:700;color:#6b6762}.guia b{display:block;margin:2px 0 4px;font-size:18px;line-height:1.3}.guia p{margin:0;color:#45413c}.guia p.falta{color:#b3261e;font-weight:700}
+.guia div{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.guia button{flex:none;width:auto;margin:0;min-height:44px;border:0;border-radius:10px;font:700 15px "DM Sans",sans-serif;cursor:pointer}.guia .sale{padding:0 6px 0 0;background:none;color:#6b6762;text-decoration:underline;text-underline-offset:3px}.guia .va{margin-left:auto;padding:0 16px;background:#161616;color:#fff}
+.guia button:focus-visible{outline:3px solid #c9a24e;outline-offset:2px}
+.guia::after{content:"";position:absolute;border:11px solid transparent;display:none}.guia:is(.arriba,.abajo,.lado)::after{display:block}
+.guia.arriba::after{top:100%;left:var(--cola);margin-left:-11px;border-top-color:#fff;border-bottom:0}
+.guia.abajo::after{bottom:100%;left:var(--cola);margin-left:-11px;border-bottom-color:#fff;border-top:0}
+.guia.lado::after{left:100%;top:60px;border-left-color:#fff;border-right:0}
+.barbero{position:absolute;left:13px;bottom:0;width:116px;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;--h:-36deg;--c:32deg;--m:44deg}
+.barbero.saluda{--h:-128deg;--c:-41deg;--m:-67deg}.barbero.festeja{--h:-52deg;--c:-50deg;--m:-42deg}.lado .barbero.senala{--h:-20deg;--c:-75deg;--m:-66deg}
+.barbero .bi .r1{transform:rotate(48deg)}.barbero .bi .r2{transform:rotate(112deg)}.barbero .bd .r1{transform:rotate(var(--h))}
+.barbero .bd .r2{transform:rotate(var(--c));animation:guia-mano 1.2s ease-in-out infinite}.barbero.saluda .bd .r2{animation-duration:.7s}
+.barbero .cabeza{transform-origin:60px 84px;animation:guia-cabeza 3s ease-in-out infinite}.barbero .ojos{transform-origin:60px 48px;animation:guia-ojos 3.1s infinite}
+.barbero :is(.palma,.pulgar,.indice){display:none}.barbero.saluda .palma,.barbero.senala .indice,.barbero.festeja .pulgar{display:block}
+@keyframes guia-mano{50%{transform:rotate(var(--m))}}
+@keyframes guia-cabeza{25%{transform:rotate(2.2deg)}75%{transform:rotate(-2.2deg)}}
+@keyframes guia-ojos{0%,93%,100%{transform:none}96.5%{transform:scaleY(.1)}}
+@media(max-width:374px){.guia{padding-left:104px}.barbero{left:9px;width:90px}}
 </style>
 <script>
   {
@@ -424,8 +450,8 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
 <nav>
   <a class="logo" href="#" aria-label="Barbería Salo"><span class="marca"></span></a>
 </nav>
-<!-- datos-en-vivo: textos, contacto, preguntas y colores se cambian desde la admin (Mi web > Datos y colores) -->
-<!-- pago-en-vivo: pago anticipado por transferencia, se prende desde la admin (Mi web > Pagos) -->
+<!-- datos-en-vivo: textos, contacto, preguntas y colores se cambian desde la admin (Ajustes > Datos y colores) -->
+<!-- pago-en-vivo: pago anticipado por transferencia, se prende desde la admin (Ajustes > Pago anticipado) -->
 <!-- mi-cuenta-en-vivo: se prende y se apaga desde la admin -->
 <!-- link-turno-en-vivo: ?t=CLAVE abre el turno con Reprogramar y Cancelar -->
 <!-- link-puntual-en-vivo: ?r=CLAVE reserva justo ese día y esa hora -->
@@ -439,6 +465,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     <p class="lead" data-dato="lead">Completá tus datos, elegí día y horario.</p>
     <a id="irCuenta" href="#mi-cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Mi cuenta</a>
     <p class="aviso-cta" id="avisoCta" hidden></p>
+    <button type="button" id="guiame" hidden>¿Primera vez? Te guío</button>
     <p class="fiestas" id="fiestas" hidden>🎅 ¡Feliz Navidad! Gracias por elegirme 🎄</p>
   </section>
 
@@ -908,7 +935,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
   const RESENA_URL = 'https://g.page/r/CeMNmjzsf5iFEBM/review';
   if (RESENA_URL) { $('resena').href = RESENA_URL; $('resena').hidden = false; }
 
-  // decoracion-en-vivo y carteles-en-vivo: los carteles y saludos se manejan desde la admin (Mi web > Carteles y Disponibilidad).
+  // decoracion-en-vivo y carteles-en-vivo: los carteles y saludos se manejan desde la admin (Ajustes > Carteles y Horarios).
   function leerCarteles() {
     const raiz = document.documentElement, chip = $('fiestas'), logo = document.querySelector('.logo-col');
     const antes = { dudas: $('dudas').innerHTML };
@@ -1173,7 +1200,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
   $('yo').addEventListener('click', e => {
     if (e.target.id !== 'noSoy') return;
     try { localStorage.removeItem('salo_cliente'); } catch {}
-    $('paso1').reset(); $('yo').hidden = true; $('cumple').open = false; verPrecio(); verCumple(); $('nombre').focus();
+    $('paso1').reset(); $('yo').hidden = true; verGuia(); $('cumple').open = false; verPrecio(); verCumple(); $('nombre').focus();
   });
   cargarCliente();
 
@@ -1202,6 +1229,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     if (!ok) {
       if (['nombre', 'apellido', 'whatsapp', 'email'].some(k => $('e-' + k).textContent)) verDatos(true);
       document.querySelector('.err:not(:empty)')?.closest('label,fieldset')?.querySelector('input')?.focus();
+      guia.falla();
       return;
     }
 
@@ -1228,6 +1256,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     $('s1').className = ''; $('s2').className = 'on';
     mostrarAgenda(datos);
     alPaso2();
+    guia.sigue();
   });
 
   var llenos, llenosAl, cola = {}, puestos = {}, esperaMail = false, esperaMin = 15, horasDe = {}, esperaSolo = false;
@@ -1550,6 +1579,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
   function fin(titulo, texto, d) {
     $('agenda').innerHTML = `<div class="gracias">${window.FIESTAS && d && d.startTime ? `<div class="santa" aria-hidden="true">${window.FIESTAS}</div>` : ''}<h3>${titulo}</h3><p>${texto}</p>${d && d.startTime ? agregarCal(d) : ''}<div class="fin"><button type="button" id="otro">Reservar otro turno</button><button type="button" class="ghost" id="inicio">Volver al inicio</button></div></div>`;
     $('volver').hidden = true; $('espera').hidden = true; llenos = null; llenosAl = 0;
+    guia.fin(titulo === '¡Turno reservado!' ? d : null);
   }
 
   const CLAVE = 'salo_turnos';
@@ -1630,6 +1660,112 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     if (/^[A-Za-z0-9_-]{6,}$/.test(uid) && (acc === 'reprogramar' || acc === 'cancelar')) gestionar(uid, acc);
   }
 
+  function verGuia() {
+    let pase = null;
+    try { pase = localStorage.getItem('salo_cuenta'); } catch {}
+    $('guiame').hidden = !!(guardado().nombre || pase || turnos().length);
+  }
+  {
+    const BARBERO = pose => `<svg class="barbero ${pose}" viewBox="0 0 130 150" aria-hidden="true"><g class="cuerpo"><g class="bi" transform="translate(33 103)"><g class="r1"><path d="M0 0v24" stroke="#c3cedb" stroke-width="17"/><g transform="translate(0 25)"><g class="r2"><path d="M0 0v18" stroke="#e9b48f" stroke-width="11"/><g transform="translate(0 23)"><g fill="none" stroke="#8d949c" stroke-width="3.4"><path d="M-1 2 5 28M3 2-5 28"/><circle cx="-4" cy="-4" r="4.6" stroke="#c8392f"/><circle cx="6" cy="-4" r="4.6" stroke="#c8392f"/></g><circle r="7.5" fill="#e9b48f"/></g></g></g></g></g><path d="M22 150v-38c0-13 9-19 20-20h36c11 1 20 7 20 20v38z" fill="#d5deea"/><path d="M52 80h16v14c0 8-16 8-16 0z" fill="#d79c76"/><path d="M36 150v-32c8 4 40 4 48 0v32z" fill="#23272c"/><path d="M42 93l-4 28M78 93l4 28" stroke="#23272c" stroke-width="5"/><path d="M47 132h26v18H47z" fill="#31363d"/><path d="M53 126v14M58 126v14" stroke="#f2c14e" stroke-width="3"/><path d="M60 99 47 92v14zM60 99l13-7v14z" fill="#c8392f"/><circle cx="60" cy="99" r="3.4" fill="#a52c24"/></g><g class="cabeza"><circle cx="35" cy="54" r="6.5" fill="#dda37d"/><circle cx="85" cy="54" r="6.5" fill="#dda37d"/><path d="M36 42c0-20 48-20 48 0v18c0 34-48 34-48 0z" fill="#efbd99"/><path d="M36 50c3 10 7 12 12 11 5-3 19-3 24 0 5 1 9-1 12-11v14c0 36-48 36-48 0z" fill="#4a2c1b"/><path d="M34 47c-3-18 1-26 10-28 3-9 29-14 41-5 7 5 5 12 1 15 2 6 1 12-1 18l-4-9c-1-6-4-8-8-8-11 2-22 2-28-2-4 3-6 5-7 10z" fill="#4a2c1b"/><path d="M46 20c8-8 24-9 34-3" stroke="#6d4630" stroke-width="3"/><g class="ojos" fill="#1d1510"><ellipse cx="50" cy="48" rx="3.2" ry="4"/><ellipse cx="70" cy="48" rx="3.2" ry="4"/><circle cx="51.2" cy="46.6" r="1.1" fill="#fff"/><circle cx="71.2" cy="46.6" r="1.1" fill="#fff"/></g><path class="cejas" d="M44 40q6-4 11-1M65 39q6-3 11 1" stroke="#4a2c1b" stroke-width="3"/><path d="M60 50c4 5 4 8 0 8s-3-1-3-2" stroke="#cf9068" stroke-width="2.4"/><path d="M60 63c-5-5-13-2-17 2 6 4 13 3 17 0 4 3 11 4 17 0-4-4-12-7-17-2z" fill="#5d3a25"/><path class="boca" d="M51 69c5 3 13 3 18 0-1 10-17 10-18 0z" fill="#fff"/></g><g class="bd" transform="translate(88 103)"><g class="r1"><path d="M0 0v24" stroke="#d5deea" stroke-width="17"/><path d="M-8.5 21h17" stroke="#b9c4d0" stroke-width="3"/><g transform="translate(0 25)"><g class="r2"><path d="M0 0v18" stroke="#efbd99" stroke-width="11"/><g transform="translate(0 23)"><path class="indice" d="M0 2v14" stroke="#efbd99" stroke-width="5.5"/><path class="palma" d="M-6 3l-3 10M-2 4l-1 13M3 4l1 12M7 0l6 5" stroke="#efbd99" stroke-width="4.6"/><path class="pulgar" d="M3-3 16-2" stroke="#efbd99" stroke-width="6"/><circle r="8.3" fill="#efbd99"/></g></g></g></g></g></svg>`;
+    const PASOS = [
+      { pose: 'saluda', t: '¡Hola! Te ayudo a reservar', x: 'Son 4 pasos cortos. Vamos juntos.', no: 'Ahora no', si: 'Dale' },
+      { en: ['nombre', 'email'], t: 'Empezá por tus datos', x: 'La próxima vez ya aparecen cargados en este aparato.', si: 'Siguiente' },
+      { en: ['tServicio', 'svcs'], t: 'Elegí qué te hacés', x: 'Podés marcar más de uno. Al tocarlo ves el precio.', si: 'Siguiente' },
+      { en: ['seguir'], t: 'Tocá acá para ver los días', x: 'Ahí elegís cuándo venir.' },
+      { en: ['agenda'], t: 'Elegí el día y la hora', x: 'Los días en gris no tienen lugar. Para terminar, tocá Confirmar.', si: 'Entendido' },
+      { en: ['agenda'], pose: 'festeja', t: '¡Listo, nos vemos!', si: 'Cerrar' }
+    ];
+    let n = -1, globo, hueco, usada = false, ancho = 0;
+    const mira = new ResizeObserver(() => ubicar());
+    const caja = () => {
+      const l = PASOS[n].en.map(id => ($(id).closest('label') || $(id)).getBoundingClientRect());
+      return { x: Math.min(...l.map(r => r.left)) + scrollX - 9, y: Math.min(...l.map(r => r.top)) + scrollY - 9, r: Math.max(...l.map(r => r.right)) + scrollX + 9, b: Math.max(...l.map(r => r.bottom)) + scrollY + 9 };
+    };
+    function ubicar() {
+      if (n < 0) return;
+      const w = globo.offsetWidth, h = globo.offsetHeight, W = document.documentElement.clientWidth;
+      const pon = (x, y, como, cola) => { globo.className = 'guia ' + como; globo.style.left = x + 'px'; globo.style.top = y + 'px'; if (cola) globo.style.setProperty('--cola', cola + 'px'); };
+      if (!PASOS[n].en) {
+        Object.assign(hueco.style, { left: '0', top: '0', width: '0', height: '0' });
+        if (ancho !== W) { ancho = W; pon((W - w) / 2, scrollY + Math.max(12, (innerHeight - h) / 2), ''); }
+        return;
+      }
+      if (n > 3) $('agenda').style.marginTop = h + 36 + 'px'; // lugar propio: no tapa la lista de espera
+      const c = caja(), x = Math.max(3, c.x), r = Math.min(W - 3, c.r);
+      Object.assign(hueco.style, { left: x + 'px', top: c.y + 'px', width: r - x + 'px', height: c.b - c.y + 'px' });
+      const gx = Math.max(12, Math.min(W - w - 12, (x + r - w) / 2)), cola = Math.max(26, Math.min(w - 26, (x + r) / 2 - gx));
+      if (n < 4 && x > w + 34) pon(x - w - 22, Math.max(12, Math.min(c.y, c.b - h)), 'lado');
+      else if (c.y > h + 24) pon(gx, c.y - h - 16, n === 5 ? '' : 'arriba', cola);
+      else pon(gx, c.b + 16, 'abajo', cola);
+    }
+    function llevar() {
+      const g = globo.getBoundingClientRect(), c = caja(), y = scrollY;
+      const a = Math.min(g.top + y, c.y), b = Math.max(g.bottom + y, c.b), medio = (innerHeight - (b - a)) / 2;
+      scrollTo({ top: Math.max(0, a - (n === 3 || globo.classList.contains('lado') ? Math.max(12, medio) : 12)), behavior: liviana() ? 'instant' : 'smooth' });
+    }
+    function paso(i, falta, texto) {
+      const p = PASOS[i];
+      if (n < 0) {
+        globo = document.createElement('div'); hueco = document.createElement('div');
+        globo.className = 'guia'; globo.tabIndex = -1;
+        globo.setAttribute('role', 'dialog'); globo.setAttribute('aria-live', 'polite'); globo.setAttribute('aria-label', 'Guía para reservar');
+        globo.addEventListener('click', tocar);
+        document.body.append(hueco, globo);
+        document.documentElement.classList.add('guiando');
+        mira.observe(document.body); mira.observe($('agenda'));
+      }
+      n = i; ancho = 0;
+      hueco.className = 'guia-hueco' + (i === 0 ? ' sin' : i === 5 ? ' nada' : '');
+      globo.innerHTML = BARBERO(p.pose || 'senala') + (i > 0 && i < 5 ? `<em>Paso ${i} de 4</em>` : '') + `<b>${p.t}</b><p${falta ? ' class="falta"' : ''}>${esc(falta || texto || p.x)}</p><div>${i < 4 ? `<button type="button" class="sale">${p.no || 'Salir'}</button>` : ''}${p.si ? `<button type="button" class="va">${p.si}</button>` : ''}</div>`;
+      globo.style.animation = 'none'; ubicar(); void globo.offsetWidth; globo.style.animation = '';
+      if (p.en) llevar();
+      if (!falta) globo.focus({ preventScroll: true });
+    }
+    function salir() {
+      if (n < 0) return;
+      n = -1; mira.disconnect(); globo.remove(); hueco.remove();
+      $('agenda').style.marginTop = '';
+      document.documentElement.classList.remove('guiando');
+    }
+    function faltaDato() {
+      const tel = $('whatsapp').value.replace(/\D/g, '').replace(/^0/, '').replace(/^(\d{2,4})15(\d{6,8})$/, '$1$2');
+      const mail = $('email').value.trim();
+      if (!$('nombre').value.trim()) return ['nombre', 'Te falta escribir tu nombre.'];
+      if (!$('apellido').value.trim()) return ['apellido', 'Te falta escribir tu apellido.'];
+      const t = tel.length === 10 ? dudoso('tel', tel, CELULAR.test('9' + tel), 'Revisá el número, parece que no existe.') : 'El WhatsApp lleva 10 números, por ejemplo 3562 123456.';
+      if (t) return ['whatsapp', t];
+      const m = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) ? dudoso('mail', mail, MAIL.test(mail), 'Revisá el mail, parece mal escrito.') : 'Revisá el mail.';
+      return m && ['email', m];
+    }
+    function tocar(e) {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.className === 'sale' || n > 3) return salir();
+      if (n === 1) {
+        const f = faltaDato();
+        if (f) { paso(1, f[1]); return $(f[0]).focus({ preventScroll: true }); }
+      }
+      if (n === 2 && !elegidos().length) return paso(2, 'Tocá al menos un servicio.');
+      paso(n === 1 && elegidos().length ? 3 : n + 1);
+    }
+    $('guiame').addEventListener('click', () => { usada = true; verDatos(true); paso(0); });
+    addEventListener('keydown', e => { if (e.key === 'Escape') salir(); });
+    addEventListener('hashchange', salir);
+    addEventListener('resize', ubicar);
+    var guia = {
+      salir,
+      sigue() { if (n >= 0) paso(4); },
+      falla() {
+        if (n < 0) return;
+        const k = ['nombre', 'apellido', 'whatsapp', 'email'].find(k => $('e-' + k).textContent);
+        paso(k ? 1 : 2, $('e-' + (k || 'servicio')).textContent);
+        if (k) $(k).focus({ preventScroll: true });
+      },
+      fin(d) { salir(); if (usada && d && d.startTime) { usada = false; paso(5, '', 'Te espero el ' + fecha(d.startTime).toLowerCase() + '.'); } }
+    };
+  }
+  verGuia();
+
   function mostrarAgenda(datos, link = CAL_LINK) {
     cargarCal();
     $('agenda').innerHTML = '';
@@ -1651,9 +1787,10 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
   }
 
   function irAlInicio(limpiar) {
+    guia.salir();
     if (limpiar === 'todo') $('paso1').reset();
     if (limpiar) { $('cumDia').value = $('cumMes').value = ''; $('cumple').open = false; }
-    cargarCliente();
+    cargarCliente(); verGuia();
     if (limpiar === 'servicio' || (!limpiar && modo === 'nuevo')) verDatos(true);
     cambioCorte = '';
     if (limpiar) document.querySelectorAll('input[name=servicio]').forEach(r => r.checked = false);
