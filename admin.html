@@ -173,7 +173,10 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var pedido = ((location.hash.match(/^#turno=([\w-]{1,64})$/) || [])[1] || '').replace(/-d$/, ''); // viene de tocar una notificación
   var paraApp = false;
   try {
-    if (!APP && location.hash === '#app') localStorage.setItem('salo_app', Date.now());
+    if (!APP && (location.hash === '#app' || location.hash === '#platita')) {
+      localStorage.setItem('salo_app', Date.now());
+      localStorage.setItem('salo_para', location.hash.slice(1)); // a cuál de las dos apps va el pase
+    }
     paraApp = !APP && Date.now() - localStorage.getItem('salo_app') < 9e5;
   } catch (e) {}
   if (location.hash) history.replaceState(null, '', location.pathname);
@@ -2106,10 +2109,13 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
   ANCHA.addEventListener('change', function () { if (E && !ocupado && !$('clave') && !editando()) dibujar(); });
   function vistaParaApp() {
+    var platita = false;
+    try { platita = localStorage.getItem('salo_para') === 'platita'; } catch (e) {}
     $('nav').hidden = true;
-    $('m').innerHTML = '<div class="col" style="max-width:420px;margin:12vh auto 0"><h1>Tu app</h1>' + (vieja ? '<p class="s">Un segundo…</p>' :
+    $('m').innerHTML = '<div class="col" style="max-width:420px;margin:12vh auto 0"><h1>' + (platita ? 'Platita' : 'Tu app') + '</h1>' + (vieja ? '<p class="s">Un segundo…</p>' : platita ?
+      '<p>Va a ver tus turnos y cuánto cobraste. No cambia nada acá.</p><a class="pri" id="aLaApp" href="intent://pase/' + pase + '?p=' + PUERTA.split('/')[5] + '#Intent;scheme=platita;package=ar.platita.app;end">Conectar con Platita</a>' :
       '<a class="pri" id="aLaApp" href="intent://pase/' + pase + '#Intent;scheme=barberiasalo;package=' + PAQUETE + ';end">Entrar en la app</a>') + '<button type="button" class="lk" id="sinApp">Seguir en el navegador</button></div>';
-    function listo() { paraApp = false; try { localStorage.removeItem('salo_app'); } catch (e) {} }
+    function listo() { paraApp = false; try { localStorage.removeItem('salo_app'); localStorage.removeItem('salo_para'); } catch (e) {} }
     if ($('aLaApp')) $('aLaApp').onclick = function () { setTimeout(function () { listo(); dibujar(); }, 3000); };
     $('sinApp').onclick = function () { listo(); dibujar(); };
   }
