@@ -1222,7 +1222,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var monto = t.id ? '<b>' + (p.m < 0 ? '− ' : '') + precio(Math.abs(p.m)) + '</b>' : fi && !p.m ? '<b class="deb">' + pesos(fi) + '</b>'
       : '<label class="monto"><input type="text" inputmode="numeric" maxlength="11" autocomplete="off" enterkeyhint="done" data-pm="' + uid + '" value="' + precio(p.m) + '" aria-label="Cuánto te pagó ' + esc(t.n) + '"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5l3 3L8 19z"/></svg></label>';
     return '<div class="col linea" style="gap:10px"><div class="r"><div><b>' + esc(t.n) + '</b><p class="s">' + (t.id ? (t.an === 2 ? 'Le devolviste un pago' : t.an ? 'Pago anticipado, por transferencia' : 'Pagó lo fiado') : (mano ? '' : t.h + ', ') + esc(t.s)) + '</p>' + (fi && p.m ? '<p class="deb">Y ' + pesos(fi) + ' al fiado</p>' : '') + (!t.id && cubierto(t) ? '<p class="s">' + (pagoAnt(t.uid) ? 'El resto ya lo había pagado por transferencia.' : 'Usó ' + pesos(cubierto(t)) + ' que tenía a favor.') + '</p>' : '') + '</div>' + monto + '</div>' +
-      (t.id ? '' : '<div class="dos">' + boton('cajaEf', 'Efectivo', v + ' class="' + (fi ? '' : 'on') + '" aria-pressed="' + !fi + '" aria-label="Efectivo, ' + esc(t.n) + '"') + boton('cajaFia', 'Al fiado', v + ' class="' + (fi ? 'fi' : '') + '" aria-pressed="' + !!fi + '" aria-label="Al fiado, ' + esc(t.n) + '"') + '</div>') + '</div>';
+      (t.id ? '' : '<div class="dos">' + boton('cajaEf', 'Pagado', v + ' class="' + (fi ? '' : 'on') + '" aria-pressed="' + !fi + '" aria-label="Pagado, ' + esc(t.n) + '"') + boton('cajaFia', 'Al fiado', v + ' class="' + (fi ? 'fi' : '') + '" aria-pressed="' + !!fi + '" aria-label="Al fiado, ' + esc(t.n) + '"') + '</div>') + '</div>';
   }
   function vistaCajaDia() {
     var f = u.caja || E.hoy, x = deCaja(f), otro = function (n) { return new Date(Date.parse(f) + n * 864e5).toISOString().slice(0, 10); }, limite = new Date(Date.parse(E.hoy) - 14 * 864e5).toISOString().slice(0, 10);
@@ -2286,7 +2286,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       var x = enCaja(uid);
       if (!x || !x.fi) return true;
       if (!x.fid) return avisar('Para esto falta pegar el .gs nuevo.');
-      pedir('sacarFiado', [x.c, x.fid], function () { delete PG[uid]; avisar('Listo, quedó en efectivo.'); });
+      pedir('sacarFiado', [x.c, x.fid], function () { delete PG[uid]; avisar('Listo, quedó como pagado.'); });
     },
     cajaFia: function (uid) {
       if (fiado1({ uid: uid })) return true;
