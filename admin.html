@@ -1950,15 +1950,16 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!cats() || !cats().length) return '';
     var k = catDe(c), solas = cats().some(function (x) { return x.solo; });
     return '<div class="card col"><h2>Categoría</h2><div class="fila" style="gap:8px">' + cats().map(function (x) { return [x.id, esc(x.n), x === k]; }).concat([['-', 'Ninguna', !k]]).map(function (x) { return boton('catFicha', x[1], ' data-v="' + x[0] + '" class="' + (x[2] ? 'on' : '') + '" aria-pressed="' + x[2] + '"'); }).join('') + '</div>' +
-      '<p class="s">' + (c.ca === '-' ? 'La sacaste vos.' : k ? (c.ca === k.id ? 'La elegiste vos.' : 'Entró solo, por sus visitas.') + (k.fijo ? ' Tiene ' + k.fijo + '% en todos sus cortes.' : '') : C.reglas.otros === false ? 'Sin categoría, no gana premios.' : 'Sin categoría. Gana ' + C.reglas.desc + '% cada ' + pl(C.reglas.cortes, 'corte', 'cortes') + '.') + '</p>' + (c.ca && solas ? boton('catFicha', 'Que se elija sola', ' data-v=""') : '') + '</div>';
+      (k ? '<p>' + [k.fijo ? k.fijo + '% en todos sus cortes' : '', k.desc + '% cada ' + pl(k.cortes, 'corte', 'cortes'), C.reglas.cumOn && k.cum ? k.cum + '% en su cumpleaños' : ''].filter(Boolean).join('<br>') + '</p>' : '') +
+      '<p class="s">' + (c.ca === '-' ? 'La sacaste vos.' + (solas ? ' No entra sola en ninguna.' : '') : k ? (c.ca === k.id ? 'La elegiste vos.' + (solas ? ' No sube ni baja sola.' : '') : 'Entró solo, por sus visitas.') : C.reglas.otros === false ? 'Sin categoría, no gana premios.' : 'Sin categoría. Gana ' + C.reglas.desc + '% cada ' + pl(C.reglas.cortes, 'corte', 'cortes') + '.') + '</p>' + (c.ca && solas ? boton('catFicha', 'Que cambie sola, según sus visitas', ' data-v=""') : '') + '</div>';
   }
 
   function vistaPremio(c) {
     var p = c.premio, g = reglasDe(c);
     if (!g.desc) return '';
     var k = Math.min(100, Math.round(100 * Math.max(p.c / g.cortes, g.meses < g.cortes ? p.m / g.meses : 0)));
-    return '<div class="card col"><h2>Premio</h2><div class="bar" aria-hidden="true"><div style="width:' + k + '%"></div></div><p>' + pl(p.c, 'corte', 'cortes') + ' en ' + pl(p.m, 'mes', 'meses') + ' que vino</p>' +
-      '<p class="s">' + (p.listo ? 'Le toca el premio 🎁' : p.frio ? 'Pasaron más de ' + pl(g.vuelve, 'mes', 'meses') + ' sin venir. La cuenta arranca de nuevo.' : (g.meses < g.cortes ? 'Le falta venir ' + pl(g.meses - p.m, 'mes', 'meses') + ' más, o ' : 'Le falta' + (g.cortes - p.c > 1 ? 'n ' : ' ')) + pl(g.cortes - p.c, 'corte', 'cortes') + '.') + (p.ult ? ' Último premio: ' + dia(p.ult) + ' de ' + p.ult.slice(0, 4) + '.' : '') + '</p>' +
+    return '<div class="card col"><h2>Próximo descuento</h2><p><b>' + (p.listo ? 'Le toca ' + g.desc + '% en el próximo corte 🎁' : 'Le falta' + (g.cortes - p.c > 1 ? 'n ' : ' ') + pl(g.cortes - p.c, 'corte', 'cortes') + ' para tener ' + g.desc + '% de descuento en el siguiente') + '</b></p><div class="bar" aria-hidden="true"><div style="width:' + k + '%"></div></div>' +
+      '<p class="s">' + (p.frio ? 'Pasaron más de ' + pl(g.vuelve, 'mes', 'meses') + ' sin venir. La cuenta arranca de nuevo.' : 'Lleva ' + p.c + ' de ' + g.cortes + '.' + (!p.listo && g.meses < g.cortes ? ' También lo gana si viene en ' + pl(g.meses, 'mes', 'meses distintos') + ': lleva ' + p.m + '.' : '')) + (p.ult ? ' Último premio: ' + dia(p.ult) + ' de ' + p.ult.slice(0, 4) + '.' : '') + '</p>' +
       (p.listo ? '<p><b>' + preciosCorte(g.desc) + '</b></p>' + boton('dar', 'Entregar ' + g.desc + '% en el próximo corte', ' class="pri"') : '') + '</div>';
   }
 
