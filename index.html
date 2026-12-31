@@ -1774,7 +1774,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
 
     function verEspera() {
       const n = 'Lista de espera', hasta = Date.now() + 8000;
-      const DOS = { en: ['espera'], n: n + ' · 2 de 2', no: '', si: 'Entendido', ...(esperaSolo ? { t: 'Si se libera un lugar, te anoto', x: 'Voy por orden y te llega un mail. Fijate también en correo no deseado. Para salir de la lista, tocá Salirme.' }
+      const DOS = { en: ['espera'], n: n + ' · 2 de 2', no: '', si: 'Entendido', ...(esperaSolo ? { t: 'Si se libera un lugar, te anoto', x: `Voy por orden y te llega un mail.${conFranjas ? ' Si ya tenés turno ese día, te lo cambio por el nuevo.' : ''} Fijate también en correo no deseado. Para salir de la lista, tocá Salirme.` }
         : { t: 'Si se libera un lugar, te aviso', x: (esperaMail ? `Te llega un mail y tenés ${esperaMin} minutos para confirmar.` : 'Te escribo por WhatsApp.') + ' Para salir de la lista, tocá Salirme.' }) };
       if (seVe('espera')) return paso(libresEspera() ? { en: ['espera'], n: n + ' · 1 de 2', t: partidos().length ? 'Elegí el día y la hora' : 'Tocá el día que querés', x: partidos().length ? `${libresEspera() > 1 ? 'Tocá un día completo, o el último botón si lo ocupado es solo la hora.' : 'Tocá el botón y elegí el día.'} Después poné entre qué horas podés venir y tocá Anotarme en la lista.` : esperaSolo ? 'Después elegí entre qué horas podés venir y tocá Anotarme en la lista.' : 'Con eso ya quedás en la lista.', si: 'Siguiente', va: () => paso(DOS) }
         : { en: ['espera'], n, t: 'Ya estás en la lista', x: 'Acá ves tu lugar. Si cambiás de idea, tocá Salirme.', no: '', si: 'Entendido' });
@@ -1865,6 +1865,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     }
 
     function menu(algoMas) {
+      if (!enLugar()) traerLlenos(); // así ya sabe si se puede anotar también por horario
       const cuenta = ctaPrendida && !enLugar();
       paso({
         pose: 'saluda', t: algoMas === true ? '¿Algo más?' : '¿En qué te ayudo?', x: algoMas === true ? 'Si no encontraste la respuesta, escribime.' : 'Tocá una opción y te muestro.',
@@ -1911,7 +1912,8 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
       espera() {
         if (!$('paso2').hidden && modo === 'nuevo' && !$('volver').hidden && !enCuenta()) { traerLlenos(); return verEspera(); }
         traerLlenos();
-        paso({ n: 'Lista de espera', t: '¿Tu día está completo?', x: 'Anotate en la lista: si alguien cancela, el lugar puede ser tuyo. Te muestro cómo.', si: 'Dale', va: () => llenos && !llenos.length && !Object.keys(franjas).length
+        const hora = conFranjas && partidos().length;
+        paso({ n: 'Lista de espera', t: hora ? '¿Tu día o tu hora están ocupados?' : '¿Tu día está completo?', x: `Anotate en la lista${hora ? ', aunque ese día queden otros horarios' : ''}: si alguien cancela, el lugar puede ser tuyo. Te muestro cómo.`, si: 'Dale', va: () => llenos && !llenos.length && !Object.keys(franjas).length
           ? paso({ n: 'Lista de espera', t: 'Ahora no hay días completos', x: 'Podés reservar el día que quieras. Si se llena, vas a ver la lista de espera arriba del calendario.', si: 'Reservar', va: () => GUIAS.reservar() })
           : GUIAS.reservar('espera') });
       },
