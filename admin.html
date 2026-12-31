@@ -1138,16 +1138,18 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return q ? '<p class="desc">💚 Tenía ' + pesos(q) + ' a favor. ' + (vale(t) ? 'Cobrale <b>' + pesos(vale(t)) + '</b>' : '<b>No le cobres</b>') + '</p>' : '';
   }
   function cuandoP(uf) { return sem(uf.slice(0, 10)) + ' ' + dia(uf.slice(0, 10)) + ', ' + uf.slice(11); }
+  function pagoInventado() { var x = E.pagoPrueba; return { id: 'prueba', uid: x.k, n: x.n, m: x.m, uf: x.uf }; }
+  function lineaPago(x) {
+    var d = descDe(x.uid), v = ' data-v="' + esc(x.id) + '" aria-label="', n = esc(x.n);
+    return '<div class="linea col" style="gap:10px"><div><p><b>' + n + '</b> dice que te transfirió <b>' + pesos(x.m) + '</b></p><p class="s">Turno del ' + cuandoP(x.uf) + '.' + (x.k ? ' Lo canceló' + (x.k.t ? ' con tiempo' : ' tarde') + '.' : '') + (d && !x.k && x.m > d.a ? ' Ojo: tiene un descuento y su precio era ' + pesos(d.a) + '.' : '') + (x.id === 'prueba' ? ' Es una prueba: no suma en la Caja.' : ' Fijate en tu cuenta que la plata haya entrado, no solo en el comprobante.') + '</p></div>' +
+      (u.saca1 === x.id ? '<p>¿Seguro que no te llegó? Se borra el aviso, y puede volver a avisarte.</p><div class="dos">' + boton('pagoNada', 'Volver') + boton('pagoNo', 'Sí, borrar', v + 'Sí, borrar el aviso de ' + n + '" class="on"') + '</div>'
+        : '<div class="dos">' + boton('pagoNo', 'No me llegó', v + 'No me llegó, ' + n + '"') + boton('pagoSi', 'Recibido', v + 'Recibido, ' + n + '" class="on"') + '</div>') + '</div>';
+  }
   function vistaPagos() {
-    var l = E.pagos || [], dev = [];
+    var x = E.pagoPrueba, l = (x && x.e === 'dice' ? [pagoInventado()] : []).concat(E.pagos || []), dev = [];
     if (C) C.clientes.forEach(function (c) { c.an.forEach(function (p) { if (p.e === 'devolver') dev.push({ c: c, p: p }); }); });
     if (!l.length && !dev.length) return '';
-    return '<div class="card col" id="pagosA"><h2>Pagos por transferencia</h2>' + l.map(function (x) {
-      var d = descDe(x.uid), v = ' data-v="' + esc(x.id) + '" aria-label="', n = esc(x.n);
-      return '<div class="linea col" style="gap:10px"><div><p><b>' + n + '</b> dice que te transfirió <b>' + pesos(x.m) + '</b></p><p class="s">Turno del ' + cuandoP(x.uf) + '.' + (x.k ? ' Lo canceló' + (x.k.t ? ' con tiempo' : ' tarde') + '.' : '') + (d && !x.k && x.m > d.a ? ' Ojo: tiene un descuento y su precio era ' + pesos(d.a) + '.' : '') + ' Fijate en tu cuenta que la plata haya entrado, no solo en el comprobante.</p></div>' +
-        (u.saca1 === x.id ? '<p>¿Seguro que no te llegó? Se borra el aviso, y puede volver a avisarte.</p><div class="dos">' + boton('pagoNada', 'Volver') + boton('pagoNo', 'Sí, borrar', v + 'Sí, borrar el aviso de ' + n + '" class="on"') + '</div>'
-          : '<div class="dos">' + boton('pagoNo', 'No me llegó', v + 'No me llegó, ' + n + '"') + boton('pagoSi', 'Recibido', v + 'Recibido, ' + n + '" class="on"') + '</div>') + '</div>';
-    }).join('') + dev.map(function (y) {
+    return '<div class="card col" id="pagosA"><h2>Pagos por transferencia</h2>' + l.map(lineaPago).join('') + dev.map(function (y) {
       var v = ' data-v="' + esc(y.c.id + ' ' + y.p.id) + '"';
       return '<div class="linea col" style="gap:10px"><div><p>Devolvele <b>' + pesos(y.p.m) + '</b> a <b>' + esc(y.c.n) + '</b></p><p class="s">Había pagado el turno del ' + cuandoP(y.p.uf) + ' y se canceló con tiempo.</p></div><div class="dos">' + boton('pagoFavor', 'Dejárselo a favor', v) + boton('pagoDev', 'Ya se lo devolví', v + ' class="on"') + '</div>' + (y.c.t ? '<a class="bot" target="_blank" rel="noopener" href="https://wa.me/549' + esc(y.c.t) + '">Escribirle por WhatsApp</a>' : '') + '</div>';
     }).join('') + '</div>';
@@ -1541,13 +1543,35 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return '<b>Lo que ve al reservar un corte de $18.000</b><br>' + (g.pct ? 'Pagá ahora por transferencia y tenés ' + g.pct + '% de descuento: ' : 'Podés pagar ahora por transferencia: ') + monto + '<br>Alias: ' + esc(g.alias || 'tu.alias') + (g.titular ? '<br>A nombre de ' + esc(g.titular) : '') + '<br>' +
       esc(llenar(g.txt || E.pagoDe.txt, { nombre: ' ', antes: rato(g.antes).replace(/ antes$/, ''), dias: pl(g.dias, 'día', 'días') })) + '<br><br><b>El WhatsApp que te manda</b><br>' + esc(llenar(g.wa || E.pagoDe.wa, { nombre: 'Martín Pérez', monto: monto, fecha: sem(f) + ' ' + dia(f), hora: '18:00' }));
   }
+  function vistaProbarPago() {
+    var x = E.pagoPrueba, t = '<div class="card col" id="probarP"><h2>Probarlo sin tus clientes</h2>';
+    if (x === undefined) return t + '<p class="s">Para usarlo falta pegar el código nuevo en Google.</p></div>';
+    if (!x) return t + '<p>Hacé de cuenta que sos un cliente: ves lo mismo que él, tocás "Ya transferí" y después marcás acá si te llegó o no.</p><p class="s">Tus clientes no ven nada y no se le escribe a nadie. El turno es inventado y no suma en la Caja.</p>' +
+      (E.pago.alias ? boton('probarP', 'Empezar una prueba', ' data-v="empezar" class="pri"') : '<p><b>Primero poné tu alias en "Cobrar antes" y tocá Guardar.</b> Podés dejarlo apagado.</p>') + '</div>';
+    var m = '<b>' + pesos(x.m || 0) + '</b>', ir = '<a class="bot" target="_blank" rel="noopener" href="./#probar-pago=' + esc(x.k) + '">';
+    function op(v, texto, mas) { return boton('probarP', texto, ' data-v="' + v + '"' + (mas || '')); }
+    var abrir = ir + 'Abrir la web como cliente</a><p class="s">Ahí tocá "Ya transferí". No hace falta que transfieras de verdad: se abre WhatsApp con un mensaje para tu propio número, y no tenés que mandarlo. Después volvé acá.</p>';
+    var ver = ir + 'Ver qué ve el cliente</a>', dias = pl(E.pago.dias, 'día', 'días');
+    var paso = {
+      espera: abrir,
+      no: '<p><b>No te llegó.</b> Se borró el aviso: el turno sigue sin pagar y no entró nada en la Caja. El cliente puede volver a avisarte.</p>' + abrir,
+      dice: '<p class="s">Esto mismo te aparece arriba en la Agenda.</p>' + (x.e === 'dice' ? lineaPago(pagoInventado()) : ''),
+      si: '<p><b>✔ Recibido.</b> Con un cliente de verdad, el turno queda pago y ' + m + ' entran en la Caja de hoy.</p>' + ver + '<p>¿Y si después…?</p>' + op('tiempo', 'Cancela con tiempo') + op('tarde', 'Cancela tarde') + op('falta', 'No viene'),
+      devolver: '<p>Canceló con tiempo. En la Agenda te aparece: Devolvele ' + m + '.</p><div class="dos">' + op('favor', 'Dejárselo a favor') + op('devuelto', 'Ya se lo devolví', ' class="on"') + '</div>' + ver,
+      devuelto: '<p><b>Se lo devolviste.</b> Con un cliente de verdad, ' + m + ' se descuentan de la Caja de hoy.</p>' + ver,
+      favor: '<p><b>Se lo dejaste a favor.</b> Le quedan ' + m + ' por ' + dias + ', y se descuentan solos en su próximo turno.</p>' + ver,
+      tarde: '<p><b>Canceló tarde.</b> No hay que devolverle: le quedan ' + m + ' a favor por ' + dias + ', y se descuentan solos en su próximo turno.</p>' + ver,
+      falta: '<p><b>No vino.</b> Cuando lo marcás en la Agenda, le quedan ' + m + ' a favor por ' + dias + ', y se descuentan solos en su próximo turno.</p>' + ver
+    }[x.e];
+    return t + paso + (x.e === 'espera' ? '' : op('empezar', 'Empezar de nuevo')) + op('borrar', 'Terminar la prueba', ' class="lk"') + '</div>';
+  }
   function vistaPagar() {
     if (!E.pago) return faltaGs();
     if (!u.pag) u.pag = clon(E.pago);
     var g = u.pag;
     function num(k, titulo, max) { return '<label>' + titulo + '<input type="text" inputmode="numeric" maxlength="3" autocomplete="off" data-pg="' + k + '" value="' + g[k] + '"></label>'; }
     return solapas() + (E.webPago ? '' : '<div class="ojo"><p>Primero hay que subir la web nueva. Hasta entonces, tus clientes no lo ven.</p></div>') +
-      '<div class="g"><div class="card col"><div class="r"><h2>Cobrar antes</h2>' + llave('pagoOn', g.on, 'Ofrecer el pago anticipado') + '</div><p>' + (g.on ? 'Al reservar, el cliente puede pagarte por transferencia.' : 'Está apagado: en tu web no aparece.') + '</p>' +
+      '<div class="g">' + (E.pago.on && !E.pagoPrueba ? '' : vistaProbarPago()) + '<div class="card col"><div class="r"><h2>Cobrar antes</h2>' + llave('pagoOn', g.on, 'Ofrecer el pago anticipado') + '</div><p>' + (g.on ? 'Al reservar, el cliente puede pagarte por transferencia.' : 'Está apagado: en tu web no aparece.') + '</p>' +
       '<p class="s">Transfiere a tu alias, toca "Ya transferí" y te manda el comprobante por WhatsApp. En la Agenda te aparece para marcar Recibido, y recién ahí entra en la Caja.</p>' +
       '<label>Tu alias, CBU o CVU<input type="text" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" data-pg="alias" value="' + esc(g.alias) + '"></label>' +
       '<label>A nombre de quién sale la cuenta<input type="text" maxlength="80" autocomplete="off" data-pg="titular" value="' + esc(g.titular) + '" placeholder="Opcional, para que sepa que es la tuya"></label>' + num('pct', 'Descuento por pagar antes, en %') +
@@ -1555,7 +1579,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       '<div class="card col"><h2>Si cancela o no viene</h2><label>Cancelar con tiempo es, como mínimo' + ratos('antes', g.antes) + '</label><p class="s">Si cancela con tiempo, te aviso para que le devuelvas todo. Si no, le queda a favor y se descuenta solo en su próximo turno.</p>' + num('dias', 'Días que dura lo que queda a favor') +
       '<label>Lo que lee antes de pagar<textarea rows="4" maxlength="400" data-pg="txt">' + esc(g.txt) + '</textarea></label><p class="s">Se completa solo: {antes} {dias}</p>' +
       '<label>El mensaje que te manda por WhatsApp<textarea rows="4" maxlength="500" data-pg="wa">' + esc(g.wa) + '</textarea></label><p class="s">Se completa solo: {nombre} {monto} {fecha} {hora}</p>' + boton('pagoTextos', 'Volver a los textos de siempre', ' class="lk" style="align-self:flex-start"') + '</div>' +
-      '<div class="card col"><h2>Así queda</h2><div class="prev" id="prevP">' + ejemploPago() + '</div></div></div>' + guardarPie('guardarP', 'pagNo', 'pagSi', pagoSucio());
+      '<div class="card col"><h2>Así queda</h2><div class="prev" id="prevP">' + ejemploPago() + '</div></div>' + (E.pago.on && !E.pagoPrueba ? vistaProbarPago() : '') + '</div>' + guardarPie('guardarP', 'pagNo', 'pagSi', pagoSucio());
   }
 
   function vistaCorreo() {
@@ -2183,8 +2207,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     pagoTextos: function () { u.pag.txt = E.pagoDe.txt; u.pag.wa = E.pagoDe.wa; },
     pagNo: function () { u.pag = null; },
     pagSi: function () { pedir('guardarPago', [u.pag], function () { u.pag = null; avisar('Listo, quedó guardado.' + (E.pago.on ? ' En tu web puede tardar un minuto.' : '')); }); },
-    pagoSi: function (id) { var x = E.pagos.filter(function (y) { return y.id === id; })[0]; pedir('pagoSi', [id], function () { avisar('Listo: ' + pesos(x.m) + ' de ' + x.n + ', en la Caja de hoy.'); }); },
-    pagoNo: function (id) { if (u.saca1 !== id) { u.saca1 = id; return; } pedir('pagoNo', [id], function () { u.saca1 = ''; avisar('Listo, borré el aviso.'); }); },
+    probarP: function (que) {
+      if (que === 'empezar' && pagoSucio()) return avisar('Primero guardá los cambios de abajo.');
+      pedir('pagoPrueba', [que], function () { u.saca1 = ''; avisar(que === 'borrar' ? 'Listo, terminó la prueba.' : ''); });
+    },
+    pagoSi: function (id) { if (id === 'prueba') return pedir('pagoPrueba', ['si'], function () { avisar('Listo. Era la prueba: no sumó en la Caja.'); }); var x = E.pagos.filter(function (y) { return y.id === id; })[0]; pedir('pagoSi', [id], function () { avisar('Listo: ' + pesos(x.m) + ' de ' + x.n + ', en la Caja de hoy.'); }); },
+    pagoNo: function (id) { if (u.saca1 !== id) { u.saca1 = id; return; } if (id === 'prueba') return pedir('pagoPrueba', ['no'], function () { u.saca1 = ''; avisar('Listo, borré el aviso de la prueba.'); }); pedir('pagoNo', [id], function () { u.saca1 = ''; avisar('Listo, borré el aviso.'); }); },
     pagoNada: function () { u.saca1 = ''; },
     pagoCambia: function (id) { u.saca1 = id; },
     pagoDev: function (v) { pedir('pagoDevuelto', v.split(' '), function () { u.saca1 = ''; avisar('Listo, quedó como devuelto y se descontó de la Caja de hoy.'); }); },

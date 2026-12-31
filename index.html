@@ -1385,7 +1385,24 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
       cartel('¡Turno reservado!', `<p class="cuando">${cuando(t)}</p><p>${esc(t.s)}</p><p>Te llega la confirmación por mail. Si no podés venir, cancelá o reprogramá desde esta misma web.</p><div data-pago></div>${inicio}`);
       if (pagoPct !== null && t.uid) mostrarPago(caja.querySelector('[data-pago]'), t.uid);
     };
+    const probando = () => (location.hash.match(/^#probar-pago=(prueba-\w+)$/) || [])[1];
+    const mostrarPrueba = async () => {
+      const k = probando();
+      document.body.classList.add('en-lugar');
+      caja.hidden = false;
+      scrollTo(0, 0);
+      cartel('Un segundo', '<p>Abriendo la prueba…</p>');
+      const r = await pedirPago('ver', k), t = r.prueba;
+      if (probando() !== k) return;
+      if (!t) return cartel('No pude abrir la prueba', `<p>${esc(r.error || 'Empezá otra desde la admin.')}</p>${inicio}`);
+      cartel('¡Turno reservado!', `<p class="s"><b>Es una prueba.</b> Solo la ves vos: este turno no existe.</p><p class="cuando">${cuando(t)}</p><p>${esc(t.s)}</p><div data-pago></div>
+        <button type="button" class="ghost" data-prueba style="margin-top:16px">Ver cómo quedó</button><p class="s" style="margin:10px 0 0">Después de marcar en la admin si te llegó o no, tocá acá.</p>`);
+      const pago = caja.querySelector('[data-pago]');
+      caja.querySelector('[data-prueba]').addEventListener('click', () => mostrarPago(pago, k));
+      mostrarPago(pago, k);
+    };
     const mostrarLugar = async () => {
+      if (probando()) { clearInterval(reloj); return mostrarPrueba(); }
       const si = !!clave();
       document.body.classList.toggle('en-lugar', si);
       caja.hidden = !si;
@@ -1504,7 +1521,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
       };
     };
     caja.addEventListener('click', e => { if (e.target.dataset.r) mostrarPuntual(); });
-    if (clave()) setTimeout(mostrarLugar); else if (claveT) setTimeout(mostrarTurno); else if (claveR) setTimeout(mostrarPuntual);
+    if (clave() || probando()) setTimeout(mostrarLugar); else if (claveT) setTimeout(mostrarTurno); else if (claveR) setTimeout(mostrarPuntual);
   }
 
   let calListo = false;
@@ -1561,6 +1578,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     if (r.error && caja.isConnected) { await new Promise(x => setTimeout(x, 4000)); r = await pedirPago('ver', uid); } // recién reservado, puede tardar en aparecer
     if (!caja.isConnected) return;
     const cierra = t => { caja.innerHTML = t ? `<div class="pagar"><p role="status">${t}</p></div>` : ''; };
+    if (r.dice) return cierra(esc(r.dice)); // solo en la prueba
     if (r.ya === 'si') return cierra('✔ Este turno ya está pago.');
     if (r.ya === 'dice') return cierra('Ya me avisaste que transferiste. Cuando vea la plata en mi cuenta, queda confirmado.');
     if (r.ya === 'gratis') return cierra('🎁 Este turno va de regalo. No tenés que pagar nada.');
