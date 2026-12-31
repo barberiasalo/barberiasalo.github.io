@@ -337,8 +337,8 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
 .pagar .monto{font-size:26px;font-weight:700}.pagar .monto s{font-size:17px;font-weight:400;color:var(--soft)}
 .pagar .alias{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--field);margin:0 0 10px}
 .pagar .alias b{overflow-wrap:anywhere}.pagar .alias button{width:auto;margin:0;min-height:44px;padding:0 14px;font-size:14px;flex:none}
-.pagar a.ya{display:flex;align-items:center;justify-content:center;min-height:50px;padding:0 16px;border-radius:12px;background:var(--acc);color:var(--btnink);font-weight:700;text-decoration:none}
-.pagar a.ya:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.pagar a.ya,#cuenta .prox a.ya{display:flex;align-items:center;justify-content:center;min-height:50px;padding:0 16px;border-radius:12px;background:var(--acc);color:var(--btnink);font-weight:700;text-decoration:none}
+.pagar a.ya:focus-visible,#cuenta .prox a.ya:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #cuenta .turno-c .alias b{font-size:16px;text-transform:none}#cuenta .turno-c .alias b::first-letter{text-transform:none}
 .aviso-cta{margin:-12px 0 20px;font-size:14px;color:var(--soft)}.aviso-cta[hidden]{display:none}
 @media(max-width:820px){.aviso-cta{margin:-6px 0 12px;text-align:center}}
@@ -1572,21 +1572,23 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
       return await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', keepalive: true, body: JSON.stringify({ espera: que, pago: uid, mia: ctaPrendida && ctaPase || '' }) })).json();
     } catch { return { error: 'No me pude conectar. Probá de nuevo.' }; }
   }
+  const linkPago = r => `https://wa.me/549${encodeURIComponent(r.wa)}?text=${encodeURIComponent(r.msj)}`;
+  function comprobante(r) { return r.msj && r.wa ? `<a class="ya" href="${linkPago(r)}" target="_blank" rel="noopener">Mandar el comprobante</a>` : ''; }
   async function mostrarPago(caja, uid, alAvisar) {
     caja.innerHTML = '<div class="pagar"><p class="s" role="status">Buscando los datos para pagar…</p></div>';
     let r = await pedirPago('ver', uid);
     if (r.error && caja.isConnected) { await new Promise(x => setTimeout(x, 4000)); r = await pedirPago('ver', uid); } // recién reservado, puede tardar en aparecer
     if (!caja.isConnected) return;
-    const cierra = t => { caja.innerHTML = t ? `<div class="pagar"><p role="status">${t}</p></div>` : ''; };
+    const cierra = (t, mas = '') => { caja.innerHTML = t ? `<div class="pagar"><p role="status">${t}</p>${mas}</div>` : ''; };
     if (r.dice) return cierra(esc(r.dice)); // solo en la prueba
     if (r.ya === 'si') return cierra('✔ Este turno ya está pago.');
-    if (r.ya === 'dice') return cierra('Ya me avisaste que transferiste. Cuando vea la plata en mi cuenta, queda confirmado.');
+    if (r.ya === 'dice') return cierra('Ya me avisaste que transferiste. Cuando vea la plata en mi cuenta, queda confirmado.', comprobante(r));
     if (r.ya === 'gratis') return cierra('🎁 Este turno va de regalo. No tenés que pagar nada.');
     if (r.ya === 'saldo') return cierra('✔ Tu saldo a favor alcanza para este turno. No tenés que pagar nada.');
     if (r.tarde) return cierra('Falta poco para tu turno, así que ya no se puede pagar por adelantado. Pagás en la barbería, como siempre.');
     if (r.error) return cierra(esc(r.error));
     if (!r.alias) return cierra('');
-    const wa = `https://wa.me/549${encodeURIComponent(r.wa)}?text=${encodeURIComponent(r.msj)}`, antes = r.de - r.saldo;
+    const wa = linkPago(r), antes = r.de - r.saldo;
     caja.innerHTML = `<div class="pagar"><h3>${r.pct ? `Pagá ahora y tenés ${Number(r.pct)}% de descuento` : 'Podés pagar ahora'}</h3>
       <p class="monto">${r.m < antes ? `<s>${plata(antes)}</s> ` : ''}${plata(r.m)}</p>${r.saldo ? `<p class="s">Ya descontados ${plata(r.saldo)} de tu saldo a favor.</p>` : ''}
       <p>Transferí a este alias:</p><div class="alias"><b>${esc(r.alias)}</b><button type="button" class="ghost">Copiar</button></div>${r.titular ? `<p class="s">A nombre de ${esc(r.titular)}</p>` : ''}
@@ -1603,7 +1605,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
       if (!caja.isConnected) return;
       const bien = x.ya || x.tarde;
       caja.innerHTML = `<div class="pagar"><h3>${bien ? '¡Gracias!' : 'Mandame el comprobante'}</h3><p role="status">${bien ? 'Cuando vea la plata en mi cuenta, tu turno queda pago. No te olvides de mandarme el comprobante.' : 'No pude guardar tu aviso, pero con el comprobante por WhatsApp alcanza.'}</p>${otra}</div>`;
-      if (x.ya && alAvisar) alAvisar();
+      if (x.ya && alAvisar) alAvisar(r);
     });
   }
   function ofrecerPago(uid) {
@@ -2061,7 +2063,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
       };
       c.innerHTML = volver + `<div class="quien-es"><span class="ini" aria-hidden="true">${esc(x.n.trim().split(/\s+/).filter((_, i, l) => !i || i === l.length - 1).map(y => [...y][0]).join('').toUpperCase())}</span><div><h1>Hola, ${esc(x.n.trim().split(/\s+/)[0])}</h1><span class="s">${x.sube && x.sube.es && !x.sube.todas ? 'Mi cuenta' : x.cat ? `Cliente <b class="cat">${nombreCat(x.cat, x.co, x.ni)}</b>${x.desc && x.desc.fijo ? `, ${Number(x.desc.fijo)}% de descuento en cada corte` : ''}` : x.desc && x.desc.fijo ? `Tenés ${Number(x.desc.fijo)}% de descuento en cada corte` : 'Mi cuenta'}</span></div></div>` +
         (g.length > 1 ? `<div class="gente" role="group" aria-label="De quién">${g.map((y, i) => `<button type="button" class="ghost chico${y === x ? ' on' : ''}" data-a="quien" data-v="${i}" aria-pressed="${y === x}">${esc(y.n)}</button>`).join('')}</div>` : '') + dice(ctaDice) +
-        (x.prox.map((t, i) => `<div class="card prox"><p class="pr">${i ? 'Después' : 'Próximo turno'}, ${cuando(t)}</p><b class="dia">${esc(dia(t.f))}, <span style="white-space:nowrap">${esc(t.h)} hs</span></b><span class="s">${esc(t.s)}</span>${t.pago === 'si' ? '<p class="ok">✓ Ya está pago</p>' : t.pago === 'dice' ? '<p class="s">Me avisaste que transferiste. Cuando vea la plata, queda confirmado.</p>' : ''}<div data-pago="${i}">${t.pago === 'puede' ? `<button type="button" data-a="pagar" data-v="${i}">${ctaDatos.pct ? `Pagar ahora con ${Number(ctaDatos.pct)}% de descuento` : 'Pagar ahora por transferencia'}</button>` : ''}</div><div class="acc"><button type="button" data-a="reprogramar" data-v="${i}">${icono('mueve')}Reprogramar</button><button type="button" class="x" data-a="cancelar" data-v="${i}">${icono('cancela')}Cancelar</button></div></div>`).join('') || '<div class="card"><p class="s">No tenés turnos reservados.</p><button type="button" data-a="cerrar">Reservar un turno</button></div>') +
+        (x.prox.map((t, i) => `<div class="card prox"><p class="pr">${i ? 'Después' : 'Próximo turno'}, ${cuando(t)}</p><b class="dia">${esc(dia(t.f))}, <span style="white-space:nowrap">${esc(t.h)} hs</span></b><span class="s">${esc(t.s)}</span>${t.pago === 'si' ? '<p class="ok">✓ Ya está pago</p>' : t.pago === 'parte' ? `<p class="ok">✓ Me transferiste ${plata(t.parte)}. El resto lo pagás en la barbería.</p>` : t.pago === 'dice' ? '<p class="s">Me avisaste que transferiste. Cuando vea la plata, queda confirmado.</p>' + comprobante(t) : ''}<div data-pago="${i}">${t.pago === 'puede' ? `<button type="button" data-a="pagar" data-v="${i}">${ctaDatos.pct ? `Pagar ahora con ${Number(ctaDatos.pct)}% de descuento` : 'Pagar ahora por transferencia'}</button>` : ''}</div><div class="acc"><button type="button" data-a="reprogramar" data-v="${i}">${icono('mueve')}Reprogramar</button><button type="button" class="x" data-a="cancelar" data-v="${i}">${icono('cancela')}Cancelar</button></div></div>`).join('') || '<div class="card"><p class="s">No tenés turnos reservados.</p><button type="button" data-a="cerrar">Reservar un turno</button></div>') +
         (x.suelto ? '<p class="s">Con este mail veo solo este turno. Si antes reservaste con otro mail, entrá con ese. También puedo unirlos yo.</p>' :
           (x.v ? `<div class="cifras">${cifra(Number(x.v), x.v === 1 ? 'visita' : 'visitas')}${cada ? cifra(cada, 'días entre visitas') : ''}${fechas[0] ? cifra(entre(fechas[0], ctaDatos.hoy), 'días desde la última') : ''}</div>` : '') +
           (x.saldo ? `<div class="card"><h2>Saldo a favor</h2><p><b>Tenés ${plata(x.saldo.m)} para usar hasta el ${esc(corto(x.saldo.v))}.</b></p><p class="s">Se descuenta solo en tu próximo turno.</p></div>` : '') +
@@ -2116,7 +2118,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
       if (a === 'datosNo') ctaPaso = '';
       if (a === 'salir') { guardarPase(''); ctaDatos = null; ctaPaso = ctaMail = ''; }
       if (a === 'traer') { traer(); return; }
-      if (a === 'pagar') { const t = ctaDatos.gente[ctaQuien || 0].prox[b.dataset.v]; mostrarPago(b.parentNode, t.uid, () => { t.pago = 'dice'; }); return; }
+      if (a === 'pagar') { const t = ctaDatos.gente[ctaQuien || 0].prox[b.dataset.v]; mostrarPago(b.parentNode, t.uid, r => { Object.assign(t, { pago: 'dice', wa: r.wa, msj: r.msj }); }); return; }
       if (a === 'reprogramar' || a === 'cancelar') {
         const t = ctaDatos.gente[ctaQuien || 0].prox[b.dataset.v];
         ctaDatos = null; // al volver, se pide de nuevo

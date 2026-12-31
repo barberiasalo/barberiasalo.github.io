@@ -191,7 +191,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   var hechas = {}; // marcas de WhatsApp recién guardadas
   var C = null, leido = 0; // lo mismo, de los clientes
   var PG = {}; // pagos recién marcados
-  var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'crearCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'anotarVisita', 'sacarVisita', 'fiar', 'cobrar', 'sacarFiado', 'darPremio', 'sacarPremio', 'guardarReglas', 'ponerCategoria', 'pedidoCliente', 'probarMailCumple', 'cumpleAvisado', 'volverACopia', 'eliminarCliente', 'pagoSi', 'pagoNo', 'pagoDevuelto', 'pagoFavor', 'pagoQuitar', 'pagoBorrar'];
+  var DE_CLIENTES = ['cargarClientes', 'guardarCliente', 'crearCliente', 'unirClientes', 'separarClientes', 'sonDistintos', 'noVino', 'anotarVisita', 'sacarVisita', 'fiar', 'cobrar', 'sacarFiado', 'darPremio', 'sacarPremio', 'guardarReglas', 'ponerCategoria', 'pedidoCliente', 'probarMailCumple', 'cumpleAvisado', 'volverACopia', 'eliminarCliente', 'pagoSi', 'pagoNo', 'pagoAnotar', 'pagoDevuelto', 'pagoFavor', 'pagoQuitar', 'pagoBorrar'];
   var u = { ver: 'agenda', uno: true, d: '', desde: '', hasta: '', abiertas: null, conf: null, real: false, serv: null, ed: -1, id: '', ficha: null, caja: '', cv: '', pre: null, punt: null, borra: false, salir: false, bq: '', filtro: 0, reglas: null, rg: '', cq: '', marcas: {}, catBorra: false, catVer: '', catOrd: false, dia: '', anota: null, mueve: null, sube: [], ord: null, foto: '', saca: false, permiso: false, amp: null, sem: null, semVer: false, falta: false, abierto: '', camb: false, pas: false, de: '', tocados: {}, vistos: {}, foco: '', irFoco: false, cancela: '', carteles: '', car: null, edF: -1, av: null };
   var reloj, deshacer = null, ocupado = false;
 
@@ -242,7 +242,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (C) x.marcas = marcas;
     APP.turnos(JSON.stringify(x));
   }
-  function borrarCopia() { try { localStorage.removeItem(GUARDA); } catch (e) {} }
+  function borrarCopia() { try { localStorage.removeItem('salo_avpago'); localStorage.removeItem(GUARDA); } catch (e) {} }
   function hoyAca() { return new Date(Date.now() - 108e5).toISOString().slice(0, 10); } // Argentina, sin importar la hora del aparato
   function aHora(f, h) { return Date.parse(f + 'T' + h + ':00-03:00'); }
   function leerCopia() {
@@ -1134,7 +1134,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function vistaPago(t) {
     var x = diceQue(t.uid), p = pagoAnt(t.uid), q = cubierto(t);
     if (x) return '<p class="desc">💸 Dice que te transfirió <b>' + pesos(x.m) + '</b></p>';
-    if (p) return '<p class="desc">✔ Ya está pago: te transfirió <b>' + pesos(p.m) + '</b>' + (vale(t) ? '. Falta cobrarle <b>' + pesos(vale(t)) + '</b>' : '') + '</p>';
+    if (p) return '<p class="desc">✔ ' + (vale(t) ? 'Te' : 'Ya está pago: te') + ' transfirió <b>' + pesos(p.m) + '</b>' + (vale(t) ? '. Falta cobrarle <b>' + pesos(vale(t)) + '</b>' : '') + '</p>';
     return q ? '<p class="desc">💚 Tenía ' + pesos(q) + ' a favor. ' + (vale(t) ? 'Cobrale <b>' + pesos(vale(t)) + '</b>' : '<b>No le cobres</b>') + '</p>' : '';
   }
   function cuandoP(uf) { return sem(uf.slice(0, 10)) + ' ' + dia(uf.slice(0, 10)) + ', ' + uf.slice(11); }
@@ -1145,11 +1145,33 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       (u.saca1 === x.id ? '<p>¿Seguro que no te llegó? Se borra el aviso, y puede volver a avisarte.</p><div class="dos">' + boton('pagoNada', 'Volver') + boton('pagoNo', 'Sí, borrar', v + 'Sí, borrar el aviso de ' + n + '" class="on"') + '</div>'
         : '<div class="dos">' + boton('pagoNo', 'No me llegó', v + 'No me llegó, ' + n + '"') + boton('pagoSi', 'Recibido', v + 'Recibido, ' + n + '" class="on"') + '</div>') + '</div>';
   }
+  var PAGO_MSJ = { msjSi: 'Hola {nombre}, me llegó tu transferencia de {monto}. Tu turno del {fecha} a las {hora} ya está pago. ¡Gracias!', msjNo: 'Hola {nombre}, todavía no me figura tu transferencia de {monto} por el turno del {fecha} a las {hora}. ¿Me pasás el comprobante?' };
+  function avisarles(l) {
+    try {
+      if (l) localStorage.setItem('salo_avpago', JSON.stringify(l));
+      return JSON.parse(localStorage.getItem('salo_avpago') || '[]').filter(function (x) { return Date.now() - x.d < 1728e5; });
+    } catch (e) { return l || []; }
+  }
+  function sinAvisarle(id) { return avisarles().filter(function (x) { return x.id !== id; }); }
+  function textoPago(k, x, g) {
+    return llenar((g || E.pago || {})[k] || PAGO_MSJ[k], { nombre: x.n.trim().split(/\s+/)[0], monto: pesos(x.m), fecha: sem(x.uf.slice(0, 10)) + ' ' + dia(x.uf.slice(0, 10)), hora: x.uf.slice(11) });
+  }
+  function paraAvisarle(k, x) {
+    var t = E.turnos.filter(function (y) { return y.uid === x.uid; })[0], c = fichaDe(x.uid) || (C ? C.clientes.filter(function (y) { return y.id === x.c; })[0] : null);
+    var tel = x.id === 'prueba' ? E.pagoPrueba.wa : (t && t.t) || (c && c.t);
+    if (!tel || (k === 'msjSi' && x.k)) return; // si canceló, no se le dice que su turno está pago
+    avisarles(sinAvisarle(x.id).concat([{ id: x.id, n: x.n, t: tel, k: k, m: (x.id === 'prueba' ? 'PRUEBA. ' : '') + textoPago(k, x), d: Date.now() }]));
+  }
+  function lineaAvisarle(x, i, l, corto) {
+    var v = ' data-v="' + esc(x.id) + '"';
+    return '<div class="linea col avisale" style="gap:10px"><div><p>' + (corto ? '' : '<b>' + (x.k === 'msjSi' ? '✔ Recibido.' : 'No te llegó.') + '</b> ') + '¿Le avisás por WhatsApp a ' + esc(x.n) + '?</p><p class="s">"' + esc(x.m) + '"' + (x.id === 'prueba' ? ' En la prueba se abre tu propio número.' : '') + '</p></div><div class="dos">' + boton('avPagoNo', 'No hace falta', v) +
+      '<a class="bot on"' + (/Android/i.test(navigator.userAgent) ? '' : ' target="_blank"') + ' rel="noopener noreferrer" data-a="avPagoSi"' + v + ' aria-label="Avisarle a ' + esc(x.n) + ' por WhatsApp" href="' + esc(chat(x.t, encodeURIComponent(x.m))) + '">Avisarle</a></div></div>';
+  }
   function vistaPagos() {
-    var x = E.pagoPrueba, l = (x && x.e === 'dice' ? [pagoInventado()] : []).concat(E.pagos || []), dev = [];
+    var x = E.pagoPrueba, l = (x && x.e === 'dice' ? [pagoInventado()] : []).concat(E.pagos || []), dev = [], av = avisarles();
     if (C) C.clientes.forEach(function (c) { c.an.forEach(function (p) { if (p.e === 'devolver') dev.push({ c: c, p: p }); }); });
-    if (!l.length && !dev.length) return '';
-    return '<div class="card col" id="pagosA"><h2>Pagos por transferencia</h2>' + l.map(lineaPago).join('') + dev.map(function (y) {
+    if (!l.length && !dev.length && !av.length) return '';
+    return '<div class="card col" id="pagosA"><h2>Pagos por transferencia</h2>' + av.map(lineaAvisarle).join('') + l.map(lineaPago).join('') + dev.map(function (y) {
       var v = ' data-v="' + esc(y.c.id + ' ' + y.p.id) + '"';
       return '<div class="linea col" style="gap:10px"><div><p>Devolvele <b>' + pesos(y.p.m) + '</b> a <b>' + esc(y.c.n) + '</b></p><p class="s">Había pagado el turno del ' + cuandoP(y.p.uf) + ' y se canceló con tiempo.</p></div><div class="dos">' + boton('pagoFavor', 'Dejárselo a favor', v) + boton('pagoDev', 'Ya se lo devolví', v + ' class="on"') + '</div>' + (y.c.t ? '<a class="bot" target="_blank" rel="noopener" href="https://wa.me/549' + esc(y.c.t) + '">Escribirle por WhatsApp</a>' : '') + '</div>';
     }).join('') + '</div>';
@@ -1175,12 +1197,21 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function botonesFiado(t) {
     var c = fichaDe(t.uid);
     if (E.modo !== 'real' || u.fia) return '';
-    return (aHora(t.f, t.h) <= Date.now() && !noVino(t) && !fiadoDe(c, t.uid) && !pagoDe(t) && vale(t) ? boton('fia', 'Al fiado', ' data-v="' + esc(t.uid) + '"') : '') + (c && c.debe ? boton('cobra', 'Cobrarle', ' data-v="' + esc(t.uid) + '"') : '');
+    return (puedeTransferir(t) ? boton('trans', 'Ya me transfirió', ' data-v="' + esc(t.uid) + '"') : '') + (aHora(t.f, t.h) <= Date.now() && !noVino(t) && !fiadoDe(c, t.uid) && !pagoDe(t) && vale(t) ? boton('fia', 'Al fiado', ' data-v="' + esc(t.uid) + '"') : '') + (c && c.debe ? boton('cobra', 'Cobrarle', ' data-v="' + esc(t.uid) + '"') : '');
   }
   function idFiado() { return 'f' + (Math.random().toString(16) + '00000000').slice(2, 10); }
+  function puedeTransferir(t) { return !!C && !!E.pago && E.pago.msjSi !== undefined && aHora(t.f, t.h) > Date.now() && !!fichaDe(t.uid) && !pagoAnt(t.uid) && !diceQue(t.uid) && vale(t) > 0; }
+  function restaTrans() { var x = u.fia; return x.m < x.de ? 'Cuando venga le cobrás ' + pesos(x.de - x.m) + '.' : 'Con ese monto ya queda todo pago.'; }
+  function vistaTrans(x) {
+    return '<div class="ojo col" id="cancela" style="gap:10px"><label>Cuánto te transfirió<input type="text" inputmode="numeric" maxlength="11" autocomplete="off" data-tr="m" value="' + (x.m ? pesos(x.m) : '') + '"></label>' +
+      '<p class="s">' + (E.pago.pct ? 'Son ' + pesos(x.de) + ', y con el ' + E.pago.pct + '% por pagar antes queda en ' + pesos(x.con) + '. Podés cambiarlo.' : 'Podés cambiarlo si te mandó otro monto.') + '</p>' +
+      '<div class="r"><b>Con eso queda todo pago</b>' + llave('transTodo', x.todo, 'Con eso queda todo pago') + '</div>' + (x.todo ? '' : '<p class="s" id="trResta">' + restaTrans() + '</p>') +
+      '<p class="s">Fijate en tu cuenta que la plata haya entrado. Suma en la Caja de hoy.</p><div class="dos">' + boton('fiaNo', 'Cancelar') + boton('transSi', 'Guardar', ' class="on"') + '</div></div>';
+  }
   function vistaFia(en) {
     var x = u.fia;
     if (!x || x.en !== en) return '';
+    if (x.k === 't') return vistaTrans(x);
     var l = x.elige ? paraFiar(cliente()) : [];
     return '<div class="ojo col" id="cancela" style="gap:10px">' + (l.length ? '<label>Qué visita<select data-fi="uid">' + l.map(function (t) { return '<option value="' + esc(t.uid) + '"' + (t.uid === x.uid ? ' selected' : '') + '>' + rango(t.f, t.f) + ', ' + esc(t.s) + '</option>'; }).join('') + '</select></label>' : '') +
       '<label>' + (x.k === 'f' ? 'Cuánto te queda debiendo' : 'Cuánto te pagó') + '<input type="text" inputmode="numeric" maxlength="11" autocomplete="off" data-fi="m" value="' + (x.m ? pesos(x.m) : '') + '"></label>' + (x.k === 'p' ? '<p class="s">Te debe ' + pesos(x.debe) + '. Si te paga una parte, cambiá el monto.</p>' : '') +
@@ -1541,7 +1572,8 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function ejemploPago() {
     var g = u.pag, f = new Date(Date.parse(E.hoy) + 864e5).toISOString().slice(0, 10), monto = pesos(Math.round(18000 * (100 - g.pct) / 100));
     return '<b>Lo que ve al reservar un corte de $18.000</b><br>' + (g.pct ? 'Pagá ahora por transferencia y tenés ' + g.pct + '% de descuento: ' : 'Podés pagar ahora por transferencia: ') + monto + '<br>Alias: ' + esc(g.alias || 'tu.alias') + (g.titular ? '<br>A nombre de ' + esc(g.titular) : '') + '<br>' +
-      esc(llenar(g.txt || E.pagoDe.txt, { nombre: ' ', antes: rato(g.antes).replace(/ antes$/, ''), dias: pl(g.dias, 'día', 'días') })) + '<br><br><b>El WhatsApp que te manda</b><br>' + esc(llenar(g.wa || E.pagoDe.wa, { nombre: 'Martín Pérez', monto: monto, fecha: sem(f) + ' ' + dia(f), hora: '18:00' }));
+      esc(llenar(g.txt || E.pagoDe.txt, { nombre: ' ', antes: rato(g.antes).replace(/ antes$/, ''), dias: pl(g.dias, 'día', 'días') })) + '<br><br><b>El WhatsApp que te manda</b><br>' + esc(llenar(g.wa || E.pagoDe.wa, { nombre: 'Martín Pérez', monto: monto, fecha: sem(f) + ' ' + dia(f), hora: '18:00' })) +
+      (g.msjSi === undefined ? '' : ['msjSi', 'msjNo'].map(function (k) { return '<br><br><b>Le mandás vos, si ' + (k === 'msjSi' ? '' : 'no ') + 'te llegó</b><br>' + esc(llenar(g[k] || E.pagoDe[k], { nombre: 'Martín', monto: monto, fecha: sem(f) + ' ' + dia(f), hora: '18:00' })); }).join(''));
   }
   function vistaProbarPago() {
     var x = E.pagoPrueba, t = '<div class="card col" id="probarP"><h2>Probarlo sin tus clientes</h2>';
@@ -1550,13 +1582,14 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       (E.pago.alias ? boton('probarP', 'Empezar una prueba', ' data-v="empezar" class="pri"') : '<p><b>Primero poné tu alias en "Cobrar antes" y tocá Guardar.</b> Podés dejarlo apagado.</p>') + '</div>';
     var m = '<b>' + pesos(x.m || 0) + '</b>', ir = '<a class="bot" target="_blank" rel="noopener" href="./#probar-pago=' + esc(x.k) + '">';
     function op(v, texto, mas) { return boton('probarP', texto, ' data-v="' + v + '"' + (mas || '')); }
-    var abrir = ir + 'Abrir la web como cliente</a><p class="s">Ahí tocá "Ya transferí". No hace falta que transfieras de verdad: se abre WhatsApp con un mensaje para tu propio número, y no tenés que mandarlo. Después volvé acá.</p>';
+    var abrir = ir + 'Abrir la web como cliente</a><p class="s">Ahí tocá "Ya transferí". No hace falta que transfieras de verdad: se abre WhatsApp con un mensaje para tu propio número, y no tenés que mandarlo. Después volvé acá.</p>' + boton('probarVer', 'Ya toqué "Ya transferí"');
+    var av = avisarles().filter(function (y) { return y.id === 'prueba'; }).map(function (y) { return lineaAvisarle(y, 0, 0, true); }).join('');
     var ver = ir + 'Ver qué ve el cliente</a>', dias = pl(E.pago.dias, 'día', 'días');
     var paso = {
       espera: abrir,
-      no: '<p><b>No te llegó.</b> Se borró el aviso: el turno sigue sin pagar y no entró nada en la Caja. El cliente puede volver a avisarte.</p>' + abrir,
+      no: '<p><b>No te llegó.</b> Se borró el aviso: el turno sigue sin pagar y no entró nada en la Caja. El cliente puede volver a avisarte.</p>' + av + abrir,
       dice: '<p class="s">Esto mismo te aparece arriba en la Agenda.</p>' + (x.e === 'dice' ? lineaPago(pagoInventado()) : ''),
-      si: '<p><b>✔ Recibido.</b> Con un cliente de verdad, el turno queda pago y ' + m + ' entran en la Caja de hoy.</p>' + ver + '<p>¿Y si después…?</p>' + op('tiempo', 'Cancela con tiempo') + op('tarde', 'Cancela tarde') + op('falta', 'No viene'),
+      si: '<p><b>✔ Recibido.</b> Con un cliente de verdad, el turno queda pago y ' + m + ' entran en la Caja de hoy.</p>' + av + ver + '<p>¿Y si después…?</p>' + op('tiempo', 'Cancela con tiempo') + op('tarde', 'Cancela tarde') + op('falta', 'No viene'),
       devolver: '<p>Canceló con tiempo. En la Agenda te aparece: Devolvele ' + m + '.</p><div class="dos">' + op('favor', 'Dejárselo a favor') + op('devuelto', 'Ya se lo devolví', ' class="on"') + '</div>' + ver,
       devuelto: '<p><b>Se lo devolviste.</b> Con un cliente de verdad, ' + m + ' se descuentan de la Caja de hoy.</p>' + ver,
       favor: '<p><b>Se lo dejaste a favor.</b> Le quedan ' + m + ' por ' + dias + ', y se descuentan solos en su próximo turno.</p>' + ver,
@@ -1575,10 +1608,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       '<p class="s">Transfiere a tu alias, toca "Ya transferí" y te manda el comprobante por WhatsApp. En la Agenda te aparece para marcar Recibido, y recién ahí entra en la Caja.</p>' +
       '<label>Tu alias, CBU o CVU<input type="text" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" data-pg="alias" value="' + esc(g.alias) + '"></label>' +
       '<label>A nombre de quién sale la cuenta<input type="text" maxlength="80" autocomplete="off" data-pg="titular" value="' + esc(g.titular) + '" placeholder="Opcional, para que sepa que es la tuya"></label>' + num('pct', 'Descuento por pagar antes, en %') +
-      '<label>Puede pagar con descuento<span class="s"> hasta</span>' + ratos('hasta', g.hasta) + '</label><div class="r"><b>Avisarme con una notificación</b>' + llave('pagoNoti', g.noti, 'Avisarme con una notificación') + '</div></div>' +
+      '<label>Puede pagar con descuento<span class="s"> hasta</span>' + ratos('hasta', g.hasta) + '</label><div class="r"><b>Avisarme con una notificación</b>' + llave('pagoNoti', g.noti, 'Avisarme con una notificación') + '</div>' + (g.bot === undefined || !g.noti ? '' : '<div class="r"><b>Con los botones Recibido y No me llegó</b>' + llave('pagoBot', g.bot, 'Con los botones Recibido y No me llegó') + '</div><p class="s">En la app de Android, desde la versión 1.7.</p>') + '</div>' +
       '<div class="card col"><h2>Si cancela o no viene</h2><label>Cancelar con tiempo es, como mínimo' + ratos('antes', g.antes) + '</label><p class="s">Si cancela con tiempo, te aviso para que le devuelvas todo. Si no, le queda a favor y se descuenta solo en su próximo turno.</p>' + num('dias', 'Días que dura lo que queda a favor') +
       '<label>Lo que lee antes de pagar<textarea rows="4" maxlength="400" data-pg="txt">' + esc(g.txt) + '</textarea></label><p class="s">Se completa solo: {antes} {dias}</p>' +
-      '<label>El mensaje que te manda por WhatsApp<textarea rows="4" maxlength="500" data-pg="wa">' + esc(g.wa) + '</textarea></label><p class="s">Se completa solo: {nombre} {monto} {fecha} {hora}</p>' + boton('pagoTextos', 'Volver a los textos de siempre', ' class="lk" style="align-self:flex-start"') + '</div>' +
+      '<label>El mensaje que te manda por WhatsApp<textarea rows="4" maxlength="500" data-pg="wa">' + esc(g.wa) + '</textarea></label><p class="s">Se completa solo: {nombre} {monto} {fecha} {hora}</p>' + (g.msjSi === undefined ? '' :
+        '<label>Lo que le mandás si te llegó<textarea rows="4" maxlength="500" data-pg="msjSi">' + esc(g.msjSi) + '</textarea></label><label>Lo que le mandás si no te llegó<textarea rows="4" maxlength="500" data-pg="msjNo">' + esc(g.msjNo) + '</textarea></label><p class="s">Aparecen después de tocar Recibido o No me llegó, y vos elegís si los mandás. Se completan igual que el de arriba.</p>') +
+      boton('pagoTextos', 'Volver a los textos de siempre', ' class="lk" style="align-self:flex-start"') + '</div>' +
       '<div class="card col"><h2>Así queda</h2><div class="prev" id="prevP">' + ejemploPago() + '</div></div>' + (E.pago.on && !E.pagoPrueba ? vistaProbarPago() : '') + '</div>' + guardarPie('guardarP', 'pagNo', 'pagSi', pagoSucio());
   }
 
@@ -2203,16 +2238,20 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     },
     avisoCta: function () { pedir('guardarAvisoCuenta', [$('avCuenta').value], function () { u.avc = null; avisar('Listo, quedó guardado.'); }); },
     pagoOn: function () { u.pag.on = !u.pag.on; },
+    pagoBot: function () { u.pag.bot = !u.pag.bot; },
     pagoNoti: function () { u.pag.noti = !u.pag.noti; },
-    pagoTextos: function () { u.pag.txt = E.pagoDe.txt; u.pag.wa = E.pagoDe.wa; },
+    pagoTextos: function () { u.pag.txt = E.pagoDe.txt; u.pag.wa = E.pagoDe.wa; if (E.pagoDe.msjSi) { u.pag.msjSi = E.pagoDe.msjSi; u.pag.msjNo = E.pagoDe.msjNo; } },
+    avPagoNo: function (id) { avisarles(sinAvisarle(id)); },
+    avPagoSi: function (id) { setTimeout(function () { avisarles(sinAvisarle(id)); dibujar(); }, 400); return true; },
+    probarVer: function () { traer(); },
     pagNo: function () { u.pag = null; },
     pagSi: function () { pedir('guardarPago', [u.pag], function () { u.pag = null; avisar('Listo, quedó guardado.' + (E.pago.on ? ' En tu web puede tardar un minuto.' : '')); }); },
     probarP: function (que) {
       if (que === 'empezar' && pagoSucio()) return avisar('Primero guardá los cambios de abajo.');
-      pedir('pagoPrueba', [que], function () { u.saca1 = ''; avisar(que === 'borrar' ? 'Listo, terminó la prueba.' : ''); });
+      pedir('pagoPrueba', [que], function () { u.saca1 = ''; avisarles(sinAvisarle('prueba')); avisar(que === 'borrar' ? 'Listo, terminó la prueba.' : ''); });
     },
-    pagoSi: function (id) { if (id === 'prueba') return pedir('pagoPrueba', ['si'], function () { avisar('Listo. Era la prueba: no sumó en la Caja.'); }); var x = E.pagos.filter(function (y) { return y.id === id; })[0]; pedir('pagoSi', [id], function () { avisar('Listo: ' + pesos(x.m) + ' de ' + x.n + ', en la Caja de hoy.'); }); },
-    pagoNo: function (id) { if (u.saca1 !== id) { u.saca1 = id; return; } if (id === 'prueba') return pedir('pagoPrueba', ['no'], function () { u.saca1 = ''; avisar('Listo, borré el aviso de la prueba.'); }); pedir('pagoNo', [id], function () { u.saca1 = ''; avisar('Listo, borré el aviso.'); }); },
+    pagoSi: function (id) { if (id === 'prueba') { var y = pagoInventado(); return pedir('pagoPrueba', ['si'], function () { paraAvisarle('msjSi', y); avisar('Listo. Era la prueba: no sumó en la Caja.'); }); } var x = E.pagos.filter(function (y) { return y.id === id; })[0]; pedir('pagoSi', [id], function () { paraAvisarle('msjSi', x); avisar('Listo: ' + pesos(x.m) + ' de ' + x.n + ', en la Caja de hoy.'); }); },
+    pagoNo: function (id) { if (u.saca1 !== id) { u.saca1 = id; return; } var x = id === 'prueba' ? pagoInventado() : E.pagos.filter(function (y) { return y.id === id; })[0]; if (id === 'prueba') return pedir('pagoPrueba', ['no'], function () { u.saca1 = ''; paraAvisarle('msjNo', x); avisar('Listo, borré el aviso de la prueba.'); }); pedir('pagoNo', [id], function () { u.saca1 = ''; if (x) paraAvisarle('msjNo', x); avisar('Listo, borré el aviso.'); }); },
     pagoNada: function () { u.saca1 = ''; },
     pagoCambia: function (id) { u.saca1 = id; },
     pagoDev: function (v) { pedir('pagoDevuelto', v.split(' '), function () { u.saca1 = ''; avisar('Listo, quedó como devuelto y se descontó de la Caja de hoy.'); }); },
@@ -2305,6 +2344,20 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
         delete E.fichas; // no va a la copia de la agenda
         ponerClientes(fichas);
         avisar(r.puesto !== undefined ? 'Listo. En la Caja quedó el monto que habías puesto: ' + precio(r.puesto) + '.' : r.revisa ? 'Listo. Fijate cuánto le quedó al fiado: eso no lo cambié.' : 'Listo. Ahora son ' + precio(vale(turnoCaja(uid))) + '.');
+      });
+    },
+    trans: function (uid) {
+      var t = E.turnos.filter(function (x) { return x.uid === uid; })[0], de = vale(t), con = Math.round(de * (100 - E.pago.pct) / 100);
+      limpiar(); u.fia = { k: 't', en: uid, uid: uid, de: de, con: con, m: con, todo: true };
+    },
+    transTodo: function () { u.fia.todo = !u.fia.todo; },
+    transSi: function () {
+      var x = u.fia, t = E.turnos.filter(function (y) { return y.uid === x.uid; })[0], todo = x.todo || x.m >= x.de;
+      if (!x.m) return avisar('Poné cuánto te transfirió.');
+      pedir('pagoAnotar', [x.uid, x.m, todo], function () {
+        u.fia = null;
+        if (todo) paraAvisarle('msjSi', { id: 'a' + x.uid, uid: x.uid, n: t.n, m: x.m, uf: t.f + ' ' + t.h });
+        avisar('Listo: ' + pesos(x.m) + ' de ' + t.n + ', en la Caja de hoy.');
       });
     },
     fiaNo: function () { u.fia = null; },
@@ -2770,6 +2823,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (e.target.dataset.pu) { u.punt[e.target.dataset.pu] = v; if (e.target.type === 'date') e.target.parentNode.classList.toggle('v', !v); return verPuntual(); }
     if (e.target.dataset.pf) { u.pre.f = v; return; }
     if (e.target.dataset.pp) { u.pre.l[e.target.dataset.pp].p = v.replace(/\D/g, ''); return; }
+    if (e.target.dataset.tr) { u.fia.m = Number(v.replace(/\D/g, '')); if ($('trResta')) $('trResta').textContent = restaTrans(); return; }
     if (e.target.dataset.fi === 'm') { u.fia.m = Number(v.replace(/\D/g, '')); return; }
     if (u.alta && e.target.dataset.al) {
       u.alta[e.target.dataset.al] = v;
@@ -2797,6 +2851,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   addEventListener('online', function () { if (E && (vieja || falloTraer) && !ocupado && !$('clave')) traer(); }); // volvió internet
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) mandarVino();
+    else if (E && E.pagoPrueba && /^(espera|no)$/.test(E.pagoPrueba.e) && !ocupado && !$('clave') && (u.carteles === 'pago' || u.ver === 'agenda') && !pagoSucio()) return void traer();
     if (!document.hidden && E && !$('clave') && !ocupado && (u.ver === 'agenda' || u.ver === 'libre' || (u.ver === 'caja' && !editando())) && !u.abiertas && !u.conf && Date.now() - visto > 120000) HACER.cargar();
   });
   setInterval(function () {
