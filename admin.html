@@ -1314,7 +1314,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function vistaPasados() {
     var l = (E.pasados || []).slice().sort(function (a, b) { return a.h < b.h ? 1 : -1; });
     if (!l.length || u.falta) return '';
-    var ab = u.pas, titulo = '<button type="button" class="camb pasaron" data-a="pas" aria-expanded="' + ab + '"><span>Ya pasaron hoy: ' + l.length + '</span>' + flecha(ab ? 'm1 14 5-5 5 5' : 'm1 10 5 5 5-5') + '</button>';
+    var no = l.filter(noVino).length, ab = u.pas, titulo = '<button type="button" class="camb pasaron" data-a="pas" aria-expanded="' + ab + '"><span>Ya pasaron hoy: ' + (l.length - no) + (no ? ' · ' + no + (no > 1 ? ' no vinieron' : ' no vino') : '') + '</span>' + flecha(ab ? 'm1 14 5-5 5 5' : 'm1 10 5 5 5-5') + '</button>';
     if (!ab) return titulo;
     return '<section>' + titulo + '<div class="card lista" style="margin-top:10px">' + l.map(function (t) {
       var ab = u.abierto === t.uid;
