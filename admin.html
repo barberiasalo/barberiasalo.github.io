@@ -1040,7 +1040,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   }
   function elegirHora(a, l, titulo) {
     var hs = a.f ? libres(a.f, !!a.uid) : [];
-    return '<div class="card col"><h2>' + titulo + '</h2>' + (l.length ? '<div class="tira fila1" id="tiraA">' + l.map(function (f) {
+    return '<div class="card col"><h2>' + titulo + '</h2>' + (a.uid || !E.msj ? '' : boton('yaMismo', 'Ahora mismo')) + (l.length ? '<div class="tira fila1" id="tiraA">' + l.map(function (f) {
       var n = libres(f, !!a.uid).length;
       return '<button type="button" data-a="anotaDia" data-v="' + f + '" class="' + (f === a.f ? 'on' : '') + '" aria-pressed="' + (f === a.f) + '" aria-label="' + tituloDia(f) + ', ' + pl(n, 'libre', 'libres') + '"><span class="d">' + (f === E.hoy ? 'Hoy' : mayus(sem(f).slice(0, 3))) + '</span><b>' + Number(f.slice(8)) + '</b><span class="n">' + pl(n, 'libre', 'libres') + '</span></button>';
     }).join('') + '</div><b>' + tituloDia(a.f) + '</b><div class="horas">' + hs.map(function (h) { return '<button type="button" data-a="anotaHora" data-v="' + h + '" class="' + (h === a.h ? 'on' : '') + '" aria-pressed="' + (h === a.h) + '">' + h + (aHora(a.f, h) <= Date.now() ? ' (ahora)' : '') + '</button>'; }).join('') + '</div>' : '<p class="s">No te quedan horarios libres en los próximos 40 días.</p>') + (a.uid || !E.msj ? '' : boton('otroH', 'Otro horario')) + '</div>';
@@ -1050,7 +1050,16 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     var l = encima(a);
     return l.length ? '<b class="deb">Se superpone con ' + l.map(function (t) { return esc(t.n) + ', de ' + t.h + ' a ' + t.a; }).join(' y con ') + '.</b>' : a.f && a.h ? mayus(sem(a.f)) + ' ' + dia(a.f) + ', ' + esc(a.h) + '. No se superpone con ningún turno.' : 'Elegí cualquiera, aunque ese día no atiendas. Tus horarios en la web no cambian.';
   }
+  function ahoraMismo(a) {
+    a.f = E.hoy; a.h = new Date(Date.now() - 108e5).toISOString().slice(11, 16);
+    var l = encima(a);
+    return l.length ? 'Se superpone con ' + l.map(function (t) { return esc(t.n) + ', de ' + t.h + ' a ' + t.a; }).join(' y con ') + '.' : '';
+  }
   function otroHorario(a) {
+    if (a.ya) {
+      var pisa = ahoraMismo(a);
+      return '<div class="card col"><h2>Ahora mismo</h2><p>Queda anotado en el momento, en tu Agenda, tu Caja y la ficha.</p>' + (pisa ? '<p class="deb">' + pisa + '</p>' : '') + '<p class="s">No pasa por cal.com: no le llega el mail de confirmación y el horario no se bloquea en tu web.</p>' + boton('yaNo', 'Elegir otra hora') + '</div>';
+    }
     return '<div class="card col"><h2>Otro horario</h2><div class="dos" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><label>Día<span class="fecha' + (a.f ? '' : ' v') + '"><input type="date" id="of" data-n="f" min="' + E.hoy + '" max="' + E.hasta + '" value="' + esc(a.f) + '"><i>Elegir</i></span></label><label>Hora<input type="time" id="oh" data-n="h" value="' + esc(a.h) + '"></label></div><p class="s" id="od" role="status">' + diceOtro(a) + '</p>' + boton('otroH', 'Ver los libres') + '</div>';
   }
   function vistaMover() {
@@ -1068,7 +1077,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function vistaAnotar() {
     var a = u.anota, l = acomodarHora(a);
     var x = modosAnotar() + '<div class="card col"><h2>Cliente</h2>';
-    if (a.c) x += '<div class="r"><div><b>' + esc(a.c.n) + '</b><p class="s">' + (a.c.t ? 'WhatsApp ' + esc(a.c.t) : 'Sin celular') + '</p></div>' + boton('otroC', 'Cambiar') + '</div>' + (a.c.m ? '<p class="s">Le llega el mail de confirmación, como cuando reserva en tu web.</p>' : '');
+    if (a.c) x += '<div class="r"><div><b>' + esc(a.c.n) + '</b><p class="s">' + (a.c.t ? 'WhatsApp ' + esc(a.c.t) : 'Sin celular') + '</p></div>' + boton('otroC', 'Cambiar') + '</div>' + (a.c.m && !a.ya ? '<p class="s">Le llega el mail de confirmación, como cuando reserva en tu web.</p>' : '');
     else if (a.nuevo) x += '<label>Nombre y apellido<input type="text" id="an" maxlength="80" autocomplete="off" autocapitalize="words" data-n="n" value="' + esc(a.n) + '"></label>' +
       '<label>WhatsApp (opcional)<input type="tel" id="at" autocomplete="off" placeholder="3562 123456" data-n="t" value="' + esc(a.t) + '"></label>' +
       '<label>Mail (opcional)<input type="email" id="am" autocomplete="off" data-n="m" value="' + esc(a.m) + '"></label>' + boton('otroC', 'Buscar en mis clientes', ' class="lk" style="align-self:flex-start"');
@@ -1085,7 +1094,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
   function faltaDato() { var a = u.anota; return !a.c && !(a.nuevo && a.n.trim()) ? 'el cliente' : !a.f ? 'el día' : !a.h ? 'la hora' : ''; }
   function textoAnotar() {
     var a = u.anota, f = faltaDato();
-    return f ? 'Falta elegir ' + f : a.mio ? 'Anotar con mi mail' : 'Anotar ' + (encima(a).length ? 'igual ' : '') + 'a ' + esc((a.c ? a.c.n : a.n).trim().split(/\s+/)[0]) + ', ' + sem(a.f) + ' ' + Number(a.f.slice(8)) + ', ' + a.h;
+    return f ? 'Falta elegir ' + f : a.mio ? 'Anotar con mi mail' : 'Anotar ' + (!a.ya && encima(a).length ? 'igual ' : '') + 'a ' + esc((a.c ? a.c.n : a.n).trim().split(/\s+/)[0]) + (a.ya ? ', ahora' : ', ' + sem(a.f) + ' ' + Number(a.f.slice(8)) + ', ' + a.h);
   }
   function verAnotar() { if ($('od')) $('od').innerHTML = diceOtro(u.anota); $('ya').innerHTML = textoAnotar(); $('ya').disabled = !!faltaDato(); }
 
@@ -1309,7 +1318,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     if (!ab) return titulo;
     return '<section>' + titulo + '<div class="card lista" style="margin-top:10px">' + l.map(function (t) {
       var ab = u.abierto === t.uid;
-      return '<div class="tur"><button type="button" class="pas' + (noVino(t) ? ' no' : '') + '" data-a="abrir" data-v="' + esc(t.uid) + '" aria-expanded="' + ab + '"><span class="h">' + (t.mano ? '✔' : t.h) + '</span><span><b>' + esc(t.n) + '</b><span class="s">' + (noVino(t) ? 'No vino' : esc(t.s) + (t.mano ? '. Anotado a mano' : '')) + '</span></span></button>' + vistaPago(t) + vistaDebe(t) + (ab ? '<div class="det">' + boton('turno', 'Ver su ficha', ' data-v="' + esc(t.uid) + '"') + (t.mano ? '' : vistaNoVino(t)) + (u.ser ? '' : botonesFiado(t) + (u.fia ? '' : botonServ(t))) + vistaFia(t.uid) + vistaServ(t) + '</div>' : '') + '</div>';
+      return '<div class="tur' + (t.uid === u.foco ? ' foco' : '') + '"><button type="button" class="pas' + (noVino(t) ? ' no' : '') + '" data-a="abrir" data-v="' + esc(t.uid) + '" aria-expanded="' + ab + '"><span class="h">' + (t.mano ? '✔' : t.h) + '</span><span><b>' + esc(t.n) + '</b><span class="s">' + (noVino(t) ? 'No vino' : esc(t.s) + (t.mano ? '. Anotado a mano' : '')) + '</span></span></button>' + vistaPago(t) + vistaDebe(t) + (ab ? '<div class="det">' + boton('turno', 'Ver su ficha', ' data-v="' + esc(t.uid) + '"') + (t.mano ? '' : vistaNoVino(t)) + (u.ser ? '' : botonesFiado(t) + (u.fia ? '' : botonServ(t))) + vistaFia(t.uid) + vistaServ(t) + '</div>' : '') + '</div>';
     }).join('') + '</div></section>';
   }
   function botonServ(t) { return E.cambia && E.modo === 'real' && !noVino(t) ? boton('serv', 'Cambiar servicios', ' data-v="' + esc(t.uid) + '"') : ''; }
@@ -2507,12 +2516,19 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     },
     otroC: function () { u.anota.c = null; u.anota.nuevo = ''; dibujar(); $('aq').focus(); return true; },
     anotaDia: function (f) { var a = u.anota || u.mueve; a.f = u.tiraA = f; a.h = ''; },
+    yaMismo: function () { var a = u.anota; a.otro = a.ya = true; a.mio = ''; a.v = 'visita-' + idNuevo().slice(1); },
+    yaNo: function () { var a = u.anota; a.otro = a.ya = false; a.h = ''; },
     otroH: function () { var a = u.anota; a.otro = !a.otro; a.h = ''; },
     anotaHora: function (h) { (u.anota || u.mueve).h = h; },
     anotarSi: function () {
       var a = u.anota, c = a.c || { id: a.nuevo, n: a.n, t: a.t, m: a.m };
       if (faltaDato()) return;
       if (!a.c && a.t.trim() && !/^[1-9]\d{9}$/.test(a.t.replace(/\D/g, ''))) return avisar('Revisá el WhatsApp: son 10 números, sin 0 ni 15.');
+      if (a.ya) return pedir('anotarYa', [{ v: a.v, c: c.id, nuevo: !a.c, n: c.n, t: c.t, m: c.m, s: a.s, mas: a.mas }], function () {
+        C = null;
+        limpiar(); u.ver = 'agenda'; u.falta = false; u.anota = u.mueve = null; u.dia = E.hoy; u.pas = true; u.foco = u.abierto = a.v; u.irFoco = true;
+        avisar('Anotado: ' + c.n.trim() + ', ahora.');
+      });
       pedir('anotarTurno', [{ f: a.f, h: a.h, s: a.s, mas: a.mas, c: c.id, n: c.n, t: c.t, m: c.m, mio: !!a.mio, otro: !!a.otro, encima: encima(a).map(function (t) { return t.uid; }) }], function (r) {
         if (r.seSuperpone) return avisar('Mientras tanto se ocupó ese horario. Fijate y confirmá.');
         if (r.pideMail) { a.mio = r.pideMail; u.irMail = true; avisar(''); return; }
