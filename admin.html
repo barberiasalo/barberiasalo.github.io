@@ -238,7 +238,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       if (c) marcas[t.uid] = { v: top && c.cat === top.id ? 1 : 0, c: d && d.por === 'cumple' ? 1 : 0, d: c.debe || 0 };
       if (c && d) { marcas[t.uid].p = d.pct; marcas[t.uid].x = Math.max(0, d.a - (c.cub[t.uid] || 0)); marcas[t.uid].y = c.cub[t.uid] ? 1 : 0; } // qué descuento tiene, cuánto cobrarle y si ya había algo pago
     });
-    var x = { al: visto, turnos: solo(E.turnos, true), pasados: solo(E.pasados), dias: dias, dura: E.dura, puntuales: puntuales().map(function (p) { return { f: p.f, h: p.h }; }) };
+    var x = { al: visto, turnos: solo(E.turnos.filter(function (t) { return !porVenir || porVenir.t.uid !== t.uid; }), true), pasados: solo(E.pasados), dias: dias, dura: E.dura, puntuales: puntuales().map(function (p) { return { f: p.f, h: p.h }; }) };
     if (C) x.marcas = marcas;
     APP.turnos(JSON.stringify(x));
   }
@@ -410,6 +410,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     function fin() { ocupado = false; document.body.className = ''; }
     function mal(texto, clave) {
       fin();
+      if (E && funcion === 'yaVino') alWidget(); // no se pudo: vuelve al widget
       if (clave) { avisar(''); return pedirClave(texto); }
       if (E || $('clave')) { avisar(texto); if ((u.ver === 'clientes' || u.ver === 'caja') && !C) dibujar(); return; }
       $('m').innerHTML = '<div class="col"><h1>No pude abrir tu agenda</h1><p>' + esc(texto) + '</p>' + boton('cargar', 'Probar de nuevo', ' class="pri"') + '</div>';
@@ -2404,11 +2405,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       if (porVenir) return mandarVino(function () { HACER.vinoSi(); dibujar(); });
       if (vieja) return pedir('yaVino'); // todavía no se puede: avisa que esperes
       porVenir = { t: t, f: v.f, reloj: setTimeout(mandarVino, 8000) };
+      alWidget(); // sale del widget ya, sin esperar los 8 segundos
       u.vino = null; u.foco = u.abierto = '';
       avisar(t.n + ' ya vino. Se anota en unos segundos.', function () {
         if (!porVenir) return;
         clearTimeout(porVenir.reloj);
-        porVenir = null; u.abierto = t.uid;
+        porVenir = null; u.abierto = t.uid; alWidget();
         avisar('Listo, el turno de ' + t.n + ' quedó como estaba.');
       });
     },
@@ -2651,7 +2653,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     },
     noVino: function (uid) {
       var si = E.faltos.indexOf(uid) < 0;
-      function poner(x) { E.faltos = E.faltos.filter(function (y) { return y !== uid; }).concat(x ? [uid] : []); redibujar(); }
+      function poner(x) { E.faltos = E.faltos.filter(function (y) { return y !== uid; }).concat(x ? [uid] : []); redibujar(); alWidget(); }
       setTimeout(function () { poner(si); }); // cambia en el momento y se guarda por detrás
       mandar('noVinoHoy', [uid, si], true).then(function () { leido = 0; guardarCopia(); avisar(si ? 'Listo, esa visita no cuenta.' : 'Listo, la visita cuenta.'); }, function (e) { poner(!si); avisar(e.message); });
       return true;
