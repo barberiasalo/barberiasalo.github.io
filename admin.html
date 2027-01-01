@@ -1414,7 +1414,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     }).join('') + '</div>' + (JSON.stringify(o) === JSON.stringify(ordenDe()) ? '' : '<div style="text-align:center">' + boton('ordDe', 'Volver al orden de siempre') + '</div>') + guardarPie('guardarO', 'ordNo', 'ordSi', ordenSucio());
   }
   function conReglas(k) { return k === 'premio' || k === 'espera' || k === 'msj'; }
-  var DE_REGLAS = { espera: ['esOn', 'esMin', 'esFr', 'esHs'], msj: ['msj', 'msjMail', 'msjSin', 'msjGr', 'waOn', 'mailOn', 'grOn'] };
+  var DE_REGLAS = { espera: ['esOn', 'esMin'], msj: ['msj', 'msjMail', 'msjSin', 'msjGr', 'waOn', 'mailOn', 'grOn'] };
   function reglasSucias(k) {
     if (!sucias()) return false;
     var otras = DE_REGLAS.espera.concat(DE_REGLAS.msj);
@@ -1899,9 +1899,9 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     return '<div class="card col"><div class="r"><h2>Mail de agradecimiento</h2>' + llave('grOn', g.grOn, 'Mail de agradecimiento') + '</div><p class="s">Sale solo, una hora después del turno. Si viene varias veces en el mes, le llega uno solo. No le llega a quien canceló ni a quien marques como "No vino".</p>' + (g.grOn ?
       '<label>Qué dice el mail<textarea rows="12" maxlength="1500" data-g="msjGr">' + esc(g.msjGr) + '</textarea></label><p class="s">Donde dice {nombre} va el nombre del cliente.</p>' + boton('mailPrueba', 'Mandarme uno de prueba', ' data-v="gracias"') : '') + '</div>';
   }
-  function vistaEsperaSola(g, paso) {
-    return '<div class="card col"><div class="r"><b>Anotar solo al primero</b>' + llave('esOn', g.esOn, 'Lista de espera automática') + '</div><p class="s">Cuando se libera un lugar, anoto solo al primero de la lista que pueda a esa hora. Le llega un mail con el turno y un link para cancelar: si cancela, pasa al que sigue.</p>' + (g.esOn ?
-      '<p class="s">El mail sale a cualquier hora, si faltan 30 minutos o más para el turno. A los que se anotaron sin elegir horario les pregunto antes, y tienen ' + g.esMin + ' minutos para confirmar.</p>' + boton('mailPrueba', 'Mandarme uno de prueba', ' data-v="espera"') : '') + '</div>' + (g.esOn && g.esFr !== undefined ? '<div class="card col"><div class="r"><b>También por horario</b>' + llave('esFr', g.esFr, 'Lista de espera por horario') + '</div><p class="s">El cliente puede anotarse en un día que todavía tiene lugar, para una hora que ya está ocupada. Si ese día ya tiene otro turno, se lo cambio solo y le aviso por mail.</p>' + (g.esFr ? paso('esHs', 'Horas antes, como mínimo, para cambiar un turno', 1, 1, 24) + '<p class="s">Si falta menos para el turno que tiene o para el nuevo, no se lo cambio.</p>' : '') + '</div>' : '');
+  function vistaEsperaSola(g) {
+    return '<div class="card col"><div class="r"><b>Anotar solo al primero</b>' + llave('esOn', g.esOn, 'Lista de espera automática') + '</div><p class="s">Cuando se libera un lugar en un día completo, anoto solo al primero de la lista que pueda a esa hora. Le llega un mail con el turno y un link para cancelar: si cancela, pasa al que sigue.</p>' + (g.esOn ?
+      '<p class="s">El mail sale a cualquier hora, si faltan 30 minutos o más para el turno. A los que se anotaron sin elegir horario les pregunto antes, y tienen ' + g.esMin + ' minutos para confirmar.</p>' + boton('mailPrueba', 'Mandarme uno de prueba', ' data-v="espera"') : '') + '</div>';
   }
   function vistaPorAvisar() {
     var l = porAvisar();
@@ -1966,7 +1966,7 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
       p[0] === 'regalo' ? '<div class="card col"><div class="r"><b>Dar el regalo</b>' + llave('cumOn', g.cumOn, 'Regalo de cumpleaños') + '</div>' + (g.cumOn ? '<p class="s">De cuánto es, lo elegís en cada categoría. El corte en que lo usa no suma para el premio.</p>' + paso('cv', 'Vale estos días antes y después', 1, 0, 30) : '') + '<p class="s">Lo que dice el saludo se cambia en Textos para clientes.</p></div>' :
       p[0] === 'cumple' ? (g.cumOn ? '<div class="card">' + vistaMailCumple(g) + '</div>' : '') +
         '<div class="card col">' + (g.waOn === undefined || !g.cumOn ? '' : '<div class="r"><div><b>Avisarme para saludar</b><p class="s">Cuando empieza el regalo te llega una notificación con el botón para mandarle el WhatsApp.</p></div>' + llave('waOn', g.waOn, 'Avisarme para saludar por WhatsApp') + '</div>') + '<label>Saludo por WhatsApp<textarea rows="8" maxlength="1000" data-g="msj">' + esc(g.msj) + '</textarea></label><p class="s">Lo que está entre llaves se completa solo. ' + (g.cumOn ? '' : 'Con el regalo apagado, no sale lo del descuento.') + '</p></div>' + vistaSin(g) :
-      p[0] === 'gracias' ? vistaGracias(g) : p[0] === 'espera' ? vistaEsperaSola(g, paso) :
+      p[0] === 'gracias' ? vistaGracias(g) : p[0] === 'espera' ? vistaEsperaSola(g) :
       p[0] === 'cat' ? vistaCat() :
       vistaCats(g) + (u.catOrd ? '' : '<div class="card col">' + (g.cats ? '<h2>Para todos</h2>' : '') + '<div class="menu lisa">' + (g.cats ? '' : filaRg('todos', 'Premio', g.desc + '% cada ' + pl(g.cortes, 'corte', 'cortes'))) +
         filaRg('suma', '¿Qué suma como corte?', E.servicios.filter(function (s) { return esCorte(s.n); }).map(function (s) { return esc(s.n); }).join(', ') || 'Ninguno') +
@@ -2639,7 +2639,6 @@ svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-l
     waOn: function () { u.reglas.waOn = !u.reglas.waOn; },
     mailOn: function () { u.reglas.mailOn = !u.reglas.mailOn; },
     esOn: function () { u.reglas.esOn = !u.reglas.esOn; },
-    esFr: function () { u.reglas.esFr = !u.reglas.esFr; },
     grOn: function () { u.reglas.grOn = !u.reglas.grOn; },
     mailPrueba: function (cual) { pedir('probarMailCumple', [u.reglas, cual], function () { avisar('Listo, fijate en tu mail. Si no está, mirá en correo no deseado.'); }); },
     avisado: function (id) { // sigue aunque se abra WhatsApp

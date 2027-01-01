@@ -55,10 +55,10 @@ legend{font-weight:700;font-size:14px;margin-bottom:8px}
 .cumple[hidden]{display:none}
 .dudas{min-width:0}
 @media(min-width:821px){main:not(.agenda){grid-template-rows:auto 1fr;row-gap:22px;align-items:start}main:not(.agenda)>.card{grid-area:1/2/3/3}main:not(.agenda)>.dudas{grid-area:2/1/3/2}}
-.dudas h2{margin:0 0 6px}
+.dudas h2{margin:0}.dudas .todas>summary{min-height:64px}#preguntas{padding-left:14px}#preguntas details:last-of-type{border-bottom:0}
 .dudas details{border-top:1px solid var(--line)}.dudas details[hidden]{display:none}.dudas details:last-of-type{border-bottom:1px solid var(--line)}
 .dudas summary{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:52px;padding:8px 2px;font-weight:700;cursor:pointer;list-style:none}.dudas summary::-webkit-details-marker{display:none}
-.dudas summary::after{content:"";flex:none;width:8px;height:8px;margin:-4px 4px 0 0;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}.dudas details[open] summary::after{margin-top:4px;transform:rotate(-135deg)}
+.dudas summary::after{content:"";flex:none;width:8px;height:8px;margin:-4px 4px 0 0;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg)}.dudas details[open]>summary::after{margin-top:4px;transform:rotate(-135deg)}
 .dudas summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
 .dudas p{margin:0;padding:0 2px 16px;color:var(--soft);max-width:65ch}
 .cumple{margin:-6px 0 18px}.cumple[open]{margin-bottom:28px}
@@ -327,7 +327,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
 #espera{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--field)}#espera[hidden]{display:none}
 #espera{padding:14px}#espera h3{margin:0 0 6px;font:700 16px/1.35 "DM Sans",sans-serif;color:var(--ink)}#espera .mis-i{margin:0 0 10px}#espera p{margin:0 0 10px;font-size:14px;color:var(--soft)}#espera p:last-child{margin:0}
 #espDice{overflow-wrap:anywhere}#espera p#espDice{color:var(--ink)}#espComo{overflow-wrap:anywhere}
-#espera .dias [aria-pressed=true]{border-color:var(--ink)}#espHora{margin:0 0 12px;color:var(--ink)}#espera .desde{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}#espera .desde.uno{grid-template-columns:1fr;margin-bottom:0}#espera .desde label{margin:0;font-size:14px}#espera .desde select{width:100%;min-width:0;margin-top:6px;font:16px "DM Sans",sans-serif;padding:9px 12px;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}#espera #espHora p{margin:0 0 10px}
+#espera .dias [aria-pressed=true]{border-color:var(--ink)}#espHora{margin:0 0 12px;color:var(--ink)}#espera .desde{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}#espera .desde label{margin:0;font-size:14px}#espera .desde select{width:100%;min-width:0;margin-top:6px;font:16px "DM Sans",sans-serif;padding:9px 12px;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}#espera #espHora p{margin:0 0 10px}
 #espera .dias{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}#espera .dias button{width:auto;min-height:44px;margin:0;padding:0 14px;font-size:15px}
 @media(max-width:820px){#agenda iframe{margin-bottom:0!important}}
 @media(max-width:820px){html:has(#paso2:not([hidden]) #agenda iframe){scroll-padding-top:230px}}
@@ -539,7 +539,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
   </section>
 
   <section class="dudas" id="dudas">
-    <h2>Preguntas frecuentes</h2>
+    <details class="todas"><summary><h2>Preguntas frecuentes</h2></summary><div id="preguntas">
     <details><summary>¿Cuánto sale cada servicio?</summary><p>Tocá el servicio en el formulario y te aparece el precio. Si elegís más de uno, ves el total antes de reservar.</p></details>
     <details><summary>¿Puedo ir sin turno?</summary><p>Atiendo solo y con turno previo, así no tenés que esperar. Reservá acá y venís a la hora justa.</p></details>
     <details><summary>¿Puedo reservar para otra persona?</summary><p>Sí. Cada turno es para una sola persona: reservá uno para cada una y poné su nombre y apellido.</p></details>
@@ -549,6 +549,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     <details><summary>¿Cómo se paga?</summary><p>En efectivo o por transferencia.</p></details>
     <details><summary>¿Hay descuentos?</summary><p>Sí, por venir seguido<span data-cumple> y por tu cumpleaños</span>.<span data-cuenta hidden> En Mi cuenta ves los tuyos y cuánto te falta.</span></p></details>
     <details data-cuenta hidden><summary>¿Qué es Mi cuenta?</summary><p>Es donde ves tus turnos, tus visitas y tus descuentos. Entrás con el mail que usás para reservar y un código que te llega ahí. No hace falta contraseña.</p></details>
+    </div></details>
   </section>
 </main>
 
@@ -962,7 +963,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
   // decoracion-en-vivo y carteles-en-vivo: los carteles y saludos se manejan desde la admin (Ajustes > Carteles y Horarios).
   function leerCarteles() {
     const raiz = document.documentElement, chip = $('fiestas'), logo = document.querySelector('.logo-col');
-    const antes = { dudas: $('dudas').innerHTML };
+    const antes = { dudas: $('preguntas').innerHTML };
     const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
     // semana-en-vivo: el horario de "Dónde y cuándo" sale de la agenda. Si no llega, queda el que está escrito.
     function ponerSemana(l) {
@@ -1096,20 +1097,20 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
       va(['--gold', '--gold2', '--btnink'], b);
       document.querySelector('meta[name=theme-color]').content = f ? f[0] : '#161616';
 
-      const caja = $('dudas');
+      const caja = $('dudas'), lista = $('preguntas');
       if (Array.isArray(d.dudas)) {
         if (caja.dataset.son === JSON.stringify(d.dudas)) return;
         caja.dataset.son = JSON.stringify(d.dudas);
-        caja.querySelectorAll('details').forEach(x => x.remove());
+        lista.textContent = '';
         d.dudas.filter(x => x && typeof x.p === 'string' && typeof x.r === 'string').forEach(x => {
           const e = document.createElement('details'), s = document.createElement('summary'), p = document.createElement('p');
           s.textContent = x.p; p.textContent = x.r; p.style.whiteSpace = 'pre-line';
           if (x.e) { e.dataset.espera = ''; e.hidden = true; }
-          e.append(s, p); caja.append(e);
+          e.append(s, p); lista.append(e);
         });
-        caja.hidden = !caja.querySelector('details');
+        caja.hidden = !lista.children.length;
       } else if (caja.dataset.son) {
-        delete caja.dataset.son; caja.innerHTML = antes.dudas; caja.hidden = false;
+        delete caja.dataset.son; lista.innerHTML = antes.dudas; caja.hidden = false;
       }
     }
 
@@ -1283,7 +1284,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     guia.sigue();
   });
 
-  var llenos, llenosAl, cola = {}, puestos = {}, esperaMail = false, esperaMin = 15, horasDe = {}, esperaSolo = false, franjas = {}, conFranjas = false;
+  var llenos, llenosAl, cola = {}, puestos = {}, esperaMail = false, esperaMin = 15, horasDe = {}, esperaSolo = false;
   const correrEspera = uid => { fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', keepalive: true, body: JSON.stringify({ espera: 'corre', uid }) }).catch(() => {}); };
   async function traerLlenos() {
     if (llenosAl && Date.now() - llenosAl < 120000) return;
@@ -1291,10 +1292,10 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     try {
       const r = await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: 'dias', mias: mias().map(x => x.id) }) })).json();
       if (r.mias) { puestos = r.mias; if (mias().some(x => !puestos[x.id])) grabarMias(mias().filter(x => puestos[x.id])); else pintarMis(); }
-      cola = r.cola || {}; esperaMail = r.mail === true; esperaMin = Number(r.min) || 15; horasDe = r.horas || {}; esperaSolo = esperaMail && r.solo === true; conFranjas = esperaSolo && !!r.franjas; franjas = conFranjas ? r.franjas : {};
+      cola = r.cola || {}; esperaMail = r.mail === true; esperaMin = Number(r.min) || 15; horasDe = r.horas || {}; esperaSolo = esperaMail && r.solo === true;
       llenos = (Array.isArray(r.dias) ? r.dias : []).filter(f => /^\d{4}-\d\d-\d\d$/.test(f));
     } catch { llenosAl = 0; }
-    if (!$('paso2').hidden && modo !== 'cancelar' && $('espera').hidden && !$('volver').hidden) pintarEspera();
+    if (!$('paso2').hidden && modo === 'nuevo' && $('espera').hidden && !$('volver').hidden) pintarEspera();
   }
   const diaEspera = f => new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'numeric' }).format(new Date(f + 'T12:00:00Z')).replace(',', '').replace('-', '/');
   const CLAVE_ESPERA = 'salo_espera';
@@ -1303,7 +1304,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     try { return (JSON.parse(localStorage.getItem(CLAVE_ESPERA)) || []).filter(x => x && x.id && x.f >= hoy); } catch { return []; }
   }
   function grabarMias(l) { try { localStorage.setItem(CLAVE_ESPERA, JSON.stringify(l)); } catch {} pintarMis(); }
-  const filaEspera = x => `<div class="mis-i"><div><b>${esc(diaEspera(x.f))}</b><span>${x.n && mias().some(y => y.f === x.f && y.n !== x.n) ? esc(x.n.split(' ')[0]) + '. ' : ''}${puestos[x.id] ? `Sos el ${puestos[x.id]}.º en la lista de espera` : 'En lista de espera'}${x.d ? (x.d === x.u ? ', a las ' + esc(x.d) : ', de ' + esc(x.d) + ' a ' + esc(x.u)) : ''}</span></div><div class="mis-b"><button type="button" class="ghost" data-sale="${esc(x.id)}" aria-label="Salirme de la lista de espera del ${esc(diaEspera(x.f))}">Salirme</button></div></div>`;
+  const filaEspera = x => `<div class="mis-i"><div><b>${esc(diaEspera(x.f))}</b><span>${x.n && mias().some(y => y.f === x.f && y.n !== x.n) ? esc(x.n.split(' ')[0]) + '. ' : ''}${puestos[x.id] ? `Sos el ${puestos[x.id]}.º en la lista de espera` : 'En lista de espera'}</span></div><div class="mis-b"><button type="button" class="ghost" data-sale="${esc(x.id)}" aria-label="Salirme de la lista de espera del ${esc(diaEspera(x.f))}">Salirme</button></div></div>`;
   async function salirme(b) {
     const id = b.dataset.sale, x = mias().find(y => y.id === id);
     b.disabled = true; b.textContent = 'Un segundo…';
@@ -1314,86 +1315,55 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     grabarMias(mias().filter(y => y.id !== id));
     if (!$('espera').hidden) { pintarEspera(); if (x) $('espDice').textContent = 'Listo, ya no estás en la lista del ' + diaEspera(x.f) + '.'; }
   }
-  const diaTurno = () => { const t = turnos().find(x => x.uid === actual); return t ? new Date(new Date(t.start) - 108e5).toISOString().slice(0, 10) : ''; };
-  const moviendo = () => modo === 'reprogramar';
-  const partidos = () => Object.keys(franjas).filter(f => !mias().some(x => x.f === f && (moviendo() || !x.n || x.n === ultimo.name))).sort();
-  const lista = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || '';
   const libresEspera = () => $('espDias').children.length;
   function pintarEspera() {
-    const mueve = moviendo(), dia = mueve ? diaTurno() : '';
-    const l = mias(), libres = (llenos || []).filter(f => (!mueve || f === dia) && !l.some(x => x.f === f && (mueve || !x.n || x.n === ultimo.name)));
-    const otros = partidos().filter(f => !mueve || f === dia), suyas = l.filter(x => mueve ? x.f === dia : (llenos && llenos.includes(x.f)) || franjas[x.f]);
-    $('espera').hidden = mueve ? !conFranjas || !(libres.length + otros.length + suyas.length) : !(llenos && llenos.length) && !Object.keys(franjas).length;
-    $('espera').querySelector('h3').textContent = mueve ? '⏳ ¿Preferís un horario que está ocupado?' : conFranjas ? '⏳ ¿El día o el horario que querés está ocupado?' : '⏳ ¿Querés un día que ya está completo?';
+    const l = mias(), libres = (llenos || []).filter(f => !l.some(x => x.f === f && (!x.n || x.n === ultimo.name)));
+    $('espera').hidden = !(llenos && llenos.length);
     $('espDice').textContent = '';
     $('espHora').hidden = true;
     $('espComo').hidden = false;
-    $('espComo').textContent = mueve ? 'Anotate en la lista de espera. Si se libera, te cambio el turno y te llega un mail. Mientras tanto, seguís con el que tenés.'
-      : (conFranjas ? 'Anotate en la lista de espera. ' : libres.length ? 'Tocá el día para anotarte en la lista de espera. ' : '') + (esperaSolo ? `Si se libera un lugar en el horario que podés, te anoto directamente y te llega un mail a ${ultimo.email}.` : esperaMail ? `Si se libera un lugar, te aviso por mail a ${ultimo.email} y tenés ${esperaMin} minutos para confirmarlo. Si no contestás, pasa al que sigue.` : 'Si se libera un lugar, te escribo por WhatsApp.');
-    $('espDias').innerHTML = mueve ? (libres.length + otros.length ? `<button type="button" class="ghost" data-f="${dia}">Elegir horario del ${esc(diaEspera(dia))}</button>` : '')
-      : libres.map(f => `<button type="button" class="ghost" data-f="${f}">${esc(diaEspera(f))}${conFranjas ? ', completo' : ''}${cola[f] ? ` <small>· ${cola[f]} en espera</small>` : ''}</button>`).join('') + (otros.length ? `<button type="button" class="ghost" data-otros>${libres.length ? 'Otro día, en un horario ocupado' : 'Elegir un horario ocupado'}</button>` : '');
-    $('espDias').hidden = !libresEspera();
-    $('espMias').innerHTML = suyas.map(filaEspera).join('');
+    $('espComo').textContent = (libres.length ? 'Tocá el día para anotarte en la lista de espera. ' : '') + (esperaSolo ? `Si se libera un lugar en el horario que podés, te anoto directamente y te llega un mail a ${ultimo.email}.` : esperaMail ? `Si se libera un lugar, te aviso por mail a ${ultimo.email} y tenés ${esperaMin} minutos para confirmarlo. Si no contestás, pasa al que sigue.` : 'Si se libera un lugar, te escribo por WhatsApp.');
+    $('espDias').hidden = !libres.length;
+    $('espDias').innerHTML = libres.map(f => `<button type="button" class="ghost" data-f="${f}">${esc(diaEspera(f))}${cola[f] ? ` <small>· ${cola[f]} en espera</small>` : ''}</button>`).join('');
+    $('espMias').innerHTML = l.filter(x => llenos && llenos.includes(x.f)).map(filaEspera).join('');
   }
   $('espMias').addEventListener('click', e => { const b = e.target.closest('button'); if (b) salirme(b); });
-  const horasEspera = f => horasDe[f] || (franjas[f] || {}).h || [];
   $('espDias').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
-    const varios = 'otros' in b.dataset ? partidos() : null, f = varios ? varios[0] : b.dataset.f;
-    if (!esperaSolo || !horasEspera(f).length) return anotarme(f);
+    const hs = horasDe[b.dataset.f] || [], ops = va => hs.map(h => `<option${h === va ? ' selected' : ''}>${esc(h)}</option>`).join('');
+    if (!esperaSolo || !hs.length) return anotarme(b);
     [...$('espDias').children].forEach(x => { x.setAttribute('aria-pressed', x === b); });
     $('espDice').textContent = '';
     $('espHora').hidden = false;
-    pintarHora(f, varios);
+    $('espHora').dataset.f = b.dataset.f;
+    $('espHora').innerHTML = `<b>¿Entre qué horarios podrías asistir el ${esc(diaEspera(b.dataset.f))}?</b><div class="desde"><label>Desde las<select id="espD">${ops(hs[0])}</select></label><label>Hasta las<select id="espU">${ops(hs[hs.length - 1])}</select></label></div><p>Te puede tocar cualquier horario en esa franja horaria. Si después no podés, lo cancelás desde el mail.</p><button type="button">Anotarme en la lista</button>`;
     $('espHora').scrollIntoView({ block: 'nearest' });
   });
-  function pintarHora(f, varios) {
-    const hs = horasEspera(f), ops = va => hs.map(h => `<option${h === va ? ' selected' : ''}>${esc(h)}</option>`).join('');
-    const t = moviendo() && turnos().find(x => x.uid === actual), suya = t ? new Date(new Date(t.start) - 108e5).toISOString().slice(11, 16) : '';
-    const van = suya ? [hs.filter(h => h > suya), hs.filter(h => h < suya)].find(x => x.length) || hs : hs;
-    $('espHora').dataset.f = f;
-    $('espHora').innerHTML = `<b>${varios ? '¿Qué día y entre qué horarios?' : `¿Entre qué horarios podrías asistir el ${esc(diaEspera(f))}?`}</b>` +
-      (varios ? `<div class="desde uno"><label>Día<select id="espF">${varios.map(x => `<option value="${x}"${x === f ? ' selected' : ''}>${esc(diaEspera(x))}</option>`).join('')}</select></label></div>` : '') +
-      `<div class="desde"><label>Desde las<select id="espD">${ops(van[0])}</select></label><label>Hasta las<select id="espU">${ops(van[van.length - 1])}</select></label></div><p id="espCual"></p>` +
-      (conFranjas && !moviendo() ? '<p>Si ese día ya tenés turno con este mismo mail, o sacás uno mientras esperás, te lo cambio solo por el que se libere. Si cancelás ese turno, también salís de la lista.</p>' : '') +
-      (conFranjas && moviendo() ? '<p>Si cancelás el turno que tenés ese día, también salís de la lista.</p>' : '') + '<button type="button">Anotarme en la lista</button>';
-    pintarCual();
-  }
-  function pintarCual() {
-    const f = $('espHora').dataset.f, d = $('espD').value, u = $('espU').value, entra = h => h >= d && h <= u, x = franjas[f];
-    const hs = horasEspera(f).filter(entra), li = x ? x.l.filter(entra) : [];
-    $('espCual').textContent = !x ? 'Te puede tocar cualquier horario en esa franja horaria. Si después no podés, lo cancelás desde el mail.'
-      : (hs.length > 1 ? `Te anoto apenas se libere uno de estos: ${lista(hs)}.` : `Te anoto apenas se liberen las ${hs[0]}.`) + (li.length ? ` A las ${lista(li)} hay lugar: si te sirve, elegilo en el calendario.` : '') + ' Si después no podés, lo cancelás desde el mail.';
-  }
   $('espHora').addEventListener('change', e => {
-    if (e.target.id === 'espF') { pintarHora(e.target.value, partidos()); return $('espF').focus(); }
     const d = $('espD'), u = $('espU');
     if (d.value > u.value) (e.target === d ? u : d).value = e.target.value;
-    pintarCual();
   });
   $('espHora').addEventListener('click', e => {
-    if (e.target.tagName === 'BUTTON' && !e.target.disabled) anotarme($('espHora').dataset.f, { d: $('espD').value, u: $('espU').value }, e.target);
+    if (e.target.tagName === 'BUTTON' && !e.target.disabled) anotarme([...$('espDias').children].find(x => x.dataset.f === $('espHora').dataset.f), { d: $('espD').value, u: $('espU').value }, e.target);
   });
-  async function anotarme(f, puede, boton) {
-    const todos = [...$('espDias').children, ...(boton ? [boton] : [])], mueve = moviendo(), quien = mueve ? undefined : ultimo.name;
+  async function anotarme(b, puede, boton) {
+    const todos = [...$('espDias').children, ...(boton ? [boton] : [])];
     todos.forEach(x => { x.disabled = true; });
     $('espDice').textContent = 'Anotándote…';
     let r;
     try {
-      r = await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: 'anotar', datos: { f, ...(mueve ? { uid: actual } : { n: ultimo.name, t: ultimo[CAMPO_TEL].slice(4), m: ultimo.email, s: ultimoServicio }), ...puede, ...(conFranjas && puede ? { cb: true } : {}) } }) })).json();
+      r = await (await fetch('https://script.google.com/macros/s/AKfycbwuJ4bdXdU3wRdon4yDnV1xrCi4uWgPi_c-PooZ7ym-Dp9QnApHZJeCgQOLSTZh6N4V6w/exec', { method: 'POST', credentials: 'omit', body: JSON.stringify({ espera: 'anotar', datos: { f: b.dataset.f, n: ultimo.name, t: ultimo[CAMPO_TEL].slice(4), m: ultimo.email, s: ultimoServicio, ...puede } }) })).json();
     } catch { r = { error: 'No me pude conectar. Probá de nuevo.' }; }
     todos.forEach(x => { x.disabled = false; });
     if (r.listo && r.id) {
-      if (!mias().some(x => x.id === r.id)) cola[f] = (cola[f] || 0) + 1;
+      if (!mias().some(x => x.id === r.id)) cola[b.dataset.f] = (cola[b.dataset.f] || 0) + 1;
       puestos[r.id] = r.puesto;
-      grabarMias([...mias().filter(x => x.id !== r.id), { id: r.id, f, n: quien, ...puede }]);
-      if (mueve !== moviendo() || $('paso2').hidden) return; // ya se fue de esta pantalla
+      grabarMias([...mias().filter(x => x.id !== r.id), { id: r.id, f: b.dataset.f, n: ultimo.name }]);
       pintarEspera();
-      $('espComo').hidden = mueve || !libresEspera(); // lo dice el renglón de abajo
+      $('espComo').hidden = !libresEspera(); // lo dice el renglón de abajo
     }
-    const donde = mueve ? 'tu mail' : ultimo.email;
-    $('espDice').textContent = r.listo ? 'Listo, te anoté para el ' + diaEspera(f) + '.' + (r.puesto ? ' Sos el ' + r.puesto + '.º de la lista.' : '') + (puede ? ` Si se libera un lugar ${puede.d === puede.u ? 'a las ' + puede.d : 'entre las ' + puede.d + ' y las ' + puede.u}, ${r.tiene ? `te cambio el turno de las ${r.tiene}` : 'te anoto directamente'} y te llega un mail a ${donde}.${r.tiene ? ' Mientras tanto, seguís con el que tenés.' : ''} Tenés que estar atento: mirá también en correo no deseado.` : esperaMail ? ` El aviso te llega por mail a ${donde}, y vas a tener ${esperaMin} minutos para confirmar. Tenés que estar atento: mirá también en correo no deseado.` : ' Si se libera un lugar, te escribo.') : r.error || 'No pude anotarte. Probá de nuevo.';
+    $('espDice').textContent = r.listo ? 'Listo, te anoté para el ' + diaEspera(b.dataset.f) + '.' + (r.puesto ? ' Sos el ' + r.puesto + '.º de la lista.' : '') + (puede ? ` Si se libera un lugar ${puede.d === puede.u ? 'a las ' + puede.d : 'entre las ' + puede.d + ' y las ' + puede.u}, te anoto directamente y te llega un mail a ${ultimo.email}. Tenés que estar atento: mirá también en correo no deseado.` : esperaMail ? ` El aviso te llega por mail a ${ultimo.email}, y vas a tener ${esperaMin} minutos para confirmar. Tenés que estar atento: mirá también en correo no deseado.` : ' Si se libera un lugar, te escribo.') : r.error || 'No pude anotarte. Probá de nuevo.';
   }
 
   {
@@ -1695,7 +1665,6 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     document.querySelector('main').classList.add('agenda');
     $('s1').className = ''; $('s2').className = 'on';
     mostrarAgenda(modo === 'cancelar' ? { cancel: 'true' } : {}, (modo === 'reprogramar' ? 'reschedule/' : 'booking/') + actual);
-    if (moviendo()) { if (llenos) pintarEspera(); traerLlenos(); }
     alPaso2();
   }
   let revisado = 0;
@@ -1770,13 +1739,13 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     const BOTON = { en: ['seguir'], n: 'Paso 3 de 4', t: 'Tocá acá para ver los días', x: 'Ahí elegís cuándo venir.', medio: true };
     const alBoton = () => paso(aEspera ? { ...BOTON, x: 'La lista de espera está arriba del calendario.' } : BOTON);
     const AGENDA_ = { en: ['agenda'], lugar: true, n: 'Paso 4 de 4', t: 'Elegí el día y la hora', x: 'Los días en gris no tienen lugar. Para terminar, tocá Confirmar.', no: '', si: 'Entendido' };
-    const alCalendario = () => paso(seVe('espera') ? { ...AGENDA_, x: `Para terminar, tocá Confirmar. ¿${conFranjas ? 'El día o la hora que querés está ocupada' : 'El día que querés está completo'}? Anotate acá arriba, en la lista de espera.` } : AGENDA_);
+    const alCalendario = () => paso(seVe('espera') ? { ...AGENDA_, x: 'Para terminar, tocá Confirmar. ¿El día que querés está completo? Anotate acá arriba, en la lista de espera.' } : AGENDA_);
 
     function verEspera() {
       const n = 'Lista de espera', hasta = Date.now() + 8000;
-      const DOS = { en: ['espera'], n: n + ' · 2 de 2', no: '', si: 'Entendido', ...(esperaSolo ? { t: 'Si se libera un lugar, te anoto', x: `Voy por orden y te llega un mail.${conFranjas ? ' Si ya tenés turno ese día, te lo cambio por el nuevo.' : ''} Fijate también en correo no deseado. Para salir de la lista, tocá Salirme.` }
+      const DOS = { en: ['espera'], n: n + ' · 2 de 2', no: '', si: 'Entendido', ...(esperaSolo ? { t: 'Si se libera un lugar, te anoto', x: 'Voy por orden y te llega un mail. Fijate también en correo no deseado. Para salir de la lista, tocá Salirme.' }
         : { t: 'Si se libera un lugar, te aviso', x: (esperaMail ? `Te llega un mail y tenés ${esperaMin} minutos para confirmar.` : 'Te escribo por WhatsApp.') + ' Para salir de la lista, tocá Salirme.' }) };
-      if (seVe('espera')) return paso(libresEspera() ? { en: ['espera'], n: n + ' · 1 de 2', t: partidos().length ? 'Elegí el día y la hora' : 'Tocá el día que querés', x: partidos().length ? `${libresEspera() > 1 ? 'Tocá un día completo, o el último botón si lo ocupado es solo la hora.' : 'Tocá el botón y elegí el día.'} Después poné entre qué horas podés venir y tocá Anotarme en la lista.` : esperaSolo ? 'Después elegí entre qué horas podés venir y tocá Anotarme en la lista.' : 'Con eso ya quedás en la lista.', si: 'Siguiente', va: () => paso(DOS) }
+      if (seVe('espera')) return paso(libresEspera() ? { en: ['espera'], n: n + ' · 1 de 2', t: 'Tocá el día que querés', x: esperaSolo ? 'Después elegí entre qué horas podés venir y tocá Anotarme en la lista.' : 'Con eso ya quedás en la lista.', si: 'Siguiente', va: () => paso(DOS) }
         : { en: ['espera'], n, t: 'Ya estás en la lista', x: 'Acá ves tu lugar. Si cambiás de idea, tocá Salirme.', no: '', si: 'Entendido' });
       if (llenos) return paso({ ...AGENDA_, n, t: 'Ahora no hay días completos', x: 'Elegí el día y la hora que quieras. Para terminar, tocá Confirmar.' });
       paso({ n, t: 'Un segundo…', x: 'Busco los días completos.', no: '' });
@@ -1865,7 +1834,6 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
     }
 
     function menu(algoMas) {
-      if (!enLugar()) traerLlenos(); // así ya sabe si se puede anotar también por horario
       const cuenta = ctaPrendida && !enLugar();
       paso({
         pose: 'saluda', t: algoMas === true ? '¿Algo más?' : '¿En qué te ayudo?', x: algoMas === true ? 'Si no encontraste la respuesta, escribime.' : 'Tocá una opción y te muestro.',
@@ -1912,8 +1880,7 @@ nav.fijo{background:rgba(22,22,22,.95);box-shadow:0 6px 16px #0009}
       espera() {
         if (!$('paso2').hidden && modo === 'nuevo' && !$('volver').hidden && !enCuenta()) { traerLlenos(); return verEspera(); }
         traerLlenos();
-        const hora = conFranjas && partidos().length;
-        paso({ n: 'Lista de espera', t: hora ? '¿Tu día o tu hora están ocupados?' : '¿Tu día está completo?', x: `Anotate en la lista${hora ? ', aunque ese día queden otros horarios' : ''}: si alguien cancela, el lugar puede ser tuyo. Te muestro cómo.`, si: 'Dale', va: () => llenos && !llenos.length && !Object.keys(franjas).length
+        paso({ n: 'Lista de espera', t: '¿Tu día está completo?', x: 'Anotate en la lista: si alguien cancela, el lugar puede ser tuyo. Te muestro cómo.', si: 'Dale', va: () => llenos && !llenos.length
           ? paso({ n: 'Lista de espera', t: 'Ahora no hay días completos', x: 'Podés reservar el día que quieras. Si se llena, vas a ver la lista de espera arriba del calendario.', si: 'Reservar', va: () => GUIAS.reservar() })
           : GUIAS.reservar('espera') });
       },
